@@ -1,0 +1,9 @@
+metrics:
+  - cer
+  - wer
+  - timestamp_quality
+  - latency
+  - throughput
+outputs:
+  report_dir: data/reports
+  compare_format: markdown

@@ -1,0 +1,12 @@
+engine: faster-whisper
+model: large-v3
+device: auto
+compute_type: auto
+language: auto
+vad:
+  enabled: true
+output:
+  formats:
+    - txt
+    - json
+    - srt

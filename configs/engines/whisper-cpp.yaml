@@ -1,0 +1,9 @@
+engine: whisper-cpp
+model: large-v3
+device: auto
+language: auto
+output:
+  formats:
+    - txt
+    - json
+    - srt

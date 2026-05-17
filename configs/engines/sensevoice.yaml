@@ -1,0 +1,11 @@
+engine: sensevoice
+model: iic/SenseVoiceSmall
+device: auto
+language: auto
+vad:
+  enabled: true
+output:
+  formats:
+    - txt
+    - json
+    - srt
