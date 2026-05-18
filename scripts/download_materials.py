@@ -31,30 +31,39 @@ class MaterialSpec:
     license: str
     max_duration: float | None = None
     rows_api: bool = False
+    offset: int = 0
 
 
 MATERIALS = [
-    MaterialSpec(
-        case_id="zh-clean-001",
-        dataset="TwinkStart/AISHELL-1",
-        config="default",
-        split="test",
-        language="zh",
-        source_url="https://huggingface.co/datasets/TwinkStart/AISHELL-1",
-        license="AISHELL-1 derivative on Hugging Face; keep upstream dataset license with any redistributed sample",
-        max_duration=20.0,
-        rows_api=True,
-    ),
-    MaterialSpec(
-        case_id="en-clean-001",
-        dataset="hf-internal-testing/librispeech_asr_dummy",
-        config="clean",
-        split="validation",
-        language="en",
-        source_url="https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy",
-        license="derived from LibriSpeech test fixtures; use only as a tiny engineering smoke test",
-        max_duration=20.0,
-    ),
+    *[
+        MaterialSpec(
+            case_id=f"zh-clean-{index + 1:03}",
+            dataset="TwinkStart/AISHELL-1",
+            config="default",
+            split="test",
+            language="zh",
+            source_url="https://huggingface.co/datasets/TwinkStart/AISHELL-1",
+            license="AISHELL-1 derivative on Hugging Face; keep upstream dataset license with any redistributed sample",
+            max_duration=20.0,
+            rows_api=True,
+            offset=index,
+        )
+        for index in range(5)
+    ],
+    *[
+        MaterialSpec(
+            case_id=f"en-clean-{index + 1:03}",
+            dataset="hf-internal-testing/librispeech_asr_dummy",
+            config="clean",
+            split="validation",
+            language="en",
+            source_url="https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy",
+            license="derived from LibriSpeech test fixtures; use only as a tiny engineering smoke test",
+            max_duration=20.0,
+            offset=index,
+        )
+        for index in range(3)
+    ],
 ]
 
 
@@ -77,7 +86,9 @@ def load_first_audio(spec: MaterialSpec) -> dict[str, Any]:
     dataset = load_dataset(**kwargs)
     dataset = dataset.cast_column("audio", Audio(decode=False))
 
-    for row in dataset:
+    for index, row in enumerate(dataset):
+        if index < spec.offset:
+            continue
         audio = row["audio"]
         audio_data, sample_rate = sf.read(io.BytesIO(audio["bytes"]))
         duration = len(audio_data) / sample_rate
@@ -99,8 +110,8 @@ def load_first_audio_from_rows_api(spec: MaterialSpec) -> dict[str, Any]:
             "dataset": spec.dataset,
             "config": spec.config or "default",
             "split": spec.split,
-            "offset": 0,
             "length": 1,
+            "offset": spec.offset,
         }
     )
     rows_url = f"https://datasets-server.huggingface.co/rows?{query}"
@@ -123,6 +134,7 @@ def load_first_audio_from_rows_api(spec: MaterialSpec) -> dict[str, Any]:
         "text": normalize_text(row["text"].replace(" ", "")),
         "duration": duration,
         "source_id": row.get("name") or row.get("WavPath") or spec.case_id,
+        "source_offset": spec.offset,
     }
 
 
@@ -142,6 +154,7 @@ def write_material(spec: MaterialSpec, sample: dict[str, Any]) -> dict[str, Any]
         "source_url": spec.source_url,
         "license": spec.license,
         "source_id": str(sample["source_id"]),
+        "source_offset": spec.offset,
         "audio": str(audio_path.relative_to(PROJECT_ROOT)),
         "transcript": str(transcript_path.relative_to(PROJECT_ROOT)),
         "duration_seconds": round(float(sample["duration"]), 3),

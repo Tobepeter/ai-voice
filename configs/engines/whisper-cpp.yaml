@@ -1,7 +1,11 @@
 engine: whisper-cpp
-model: large-v3
+model: base
 device: auto
 language: auto
+model_source:
+  repo: ggerganov/whisper.cpp
+  cache: ~/.cache/huggingface/hub
+  filename_pattern: ggml-{model}.bin
 output:
   formats:
     - txt
