@@ -17,6 +17,11 @@ data/transcripts/*
 !data/reports/faster-whisper-model-comparison.md
 !data/reports/sensevoice-observation.md
 !data/reports/whisper-cpp-observation.md
+!data/reports/voice-cloning-materials.md
+!data/reports/voice-cloning-observation.md
+!data/reports/voice-cloning-validation.md
+!data/reports/voice-cloning/
+!data/reports/voice-cloning/*.md
 
 external/**/.git/
 external/**/.venv/

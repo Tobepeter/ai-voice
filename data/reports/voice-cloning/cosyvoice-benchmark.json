@@ -1,0 +1,103 @@
+{
+  "engine": "cosyvoice",
+  "model_dir": "pretrained_models/CosyVoice2-0.5B",
+  "model_load_sec": 5.859,
+  "text_frontend": false,
+  "direct": [
+    {
+      "output": "data/outputs/cosyvoice-benchmark/aishell3-SSB0005/zh-basic.ref10s.direct.wav",
+      "duration_sec": 10.92,
+      "generate_sec": 15.045,
+      "rtf": 1.378,
+      "chunks": 1,
+      "text_frontend": false,
+      "mode": "direct",
+      "reference": "ref10s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.txt",
+      "target": "zh-basic",
+      "target_text": "data/input/voice-cloning/texts/zh-basic.txt"
+    }
+  ],
+  "register": [
+    {
+      "reference": "ref10s",
+      "spk_id": "aishell3-SSB0005-ref10s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.txt",
+      "register_sec": 1.03,
+      "ok": true
+    },
+    {
+      "reference": "ref27s",
+      "spk_id": "aishell3-SSB0005-ref27s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.txt",
+      "register_sec": 2.221,
+      "ok": true
+    }
+  ],
+  "cached_batch": [
+    {
+      "output": "data/outputs/cosyvoice-benchmark/aishell3-SSB0005/zh-basic.ref10s.cached.wav",
+      "duration_sec": 12.08,
+      "generate_sec": 15.582,
+      "rtf": 1.29,
+      "chunks": 1,
+      "text_frontend": false,
+      "mode": "cached",
+      "reference": "ref10s",
+      "spk_id": "aishell3-SSB0005-ref10s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.txt",
+      "target": "zh-basic",
+      "target_text": "data/input/voice-cloning/texts/zh-basic.txt"
+    },
+    {
+      "output": "data/outputs/cosyvoice-benchmark/aishell3-SSB0005/zh-mixed.ref10s.cached.wav",
+      "duration_sec": 21.56,
+      "generate_sec": 26.735,
+      "rtf": 1.24,
+      "chunks": 1,
+      "text_frontend": false,
+      "mode": "cached",
+      "reference": "ref10s",
+      "spk_id": "aishell3-SSB0005-ref10s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref10s.txt",
+      "target": "zh-mixed",
+      "target_text": "data/input/voice-cloning/texts/zh-mixed.txt"
+    },
+    {
+      "output": "data/outputs/cosyvoice-benchmark/aishell3-SSB0005/zh-basic.ref27s.cached.wav",
+      "duration_sec": 10.04,
+      "generate_sec": 22.02,
+      "rtf": 2.193,
+      "chunks": 1,
+      "text_frontend": false,
+      "mode": "cached",
+      "reference": "ref27s",
+      "spk_id": "aishell3-SSB0005-ref27s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.txt",
+      "target": "zh-basic",
+      "target_text": "data/input/voice-cloning/texts/zh-basic.txt"
+    },
+    {
+      "output": "data/outputs/cosyvoice-benchmark/aishell3-SSB0005/zh-mixed.ref27s.cached.wav",
+      "duration_sec": 34.84,
+      "generate_sec": 62.543,
+      "rtf": 1.795,
+      "chunks": 1,
+      "text_frontend": false,
+      "mode": "cached",
+      "reference": "ref27s",
+      "spk_id": "aishell3-SSB0005-ref27s",
+      "reference_wav": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.wav",
+      "reference_text": "data/input/voice-cloning/refs/aishell3-SSB0005/ref27s.txt",
+      "target": "zh-mixed",
+      "target_text": "data/input/voice-cloning/texts/zh-mixed.txt"
+    }
+  ],
+  "total_sec": 151.04
+}

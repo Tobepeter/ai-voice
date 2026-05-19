@@ -1,0 +1,36 @@
+engine: cosyvoice
+source:
+  repo: https://github.com/FunAudioLLM/CosyVoice.git
+  dir: external/CosyVoice
+  commit: ace7c47f41bbd303aa6bf1ea80e6f9fbd595cd40
+  submodules:
+    Matcha-TTS: dd9105b34bf2be2230f4aa1e4769fb586a3c824e
+runtime:
+  python: external/CosyVoice/.venv/bin/python
+  working_dir: external/CosyVoice
+  install_mode: source
+  preferred_python: "3.10"
+model:
+  default: Fun-CosyVoice3-0.5B
+  candidates:
+    Fun-CosyVoice3-0.5B:
+      huggingface: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+      modelscope: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+      expected_model_dir: external/CosyVoice/pretrained_models/Fun-CosyVoice3-0.5B
+    CosyVoice2-0.5B:
+      huggingface: FunAudioLLM/CosyVoice2-0.5B
+      modelscope: iic/CosyVoice2-0.5B
+      expected_model_dir: external/CosyVoice/pretrained_models/CosyVoice2-0.5B
+materials:
+  speaker_id: SSB0005
+  refs_dir: data/input/voice-cloning/refs/aishell3-SSB0005
+  texts_dir: data/input/voice-cloning/texts
+output:
+  dir: data/outputs/cosyvoice/aishell3-SSB0005
+validation:
+  engine: sensevoice
+  output_dir: data/outputs/voice-cloning-validation/sensevoice/cosyvoice/aishell3-SSB0005
+notes:
+  - Keep model weights in Hugging Face or ModelScope cache where possible.
+  - If CosyVoice requires pretrained_models/* paths, prefer symlinks to cached snapshots over copying model files.
+  - Do not install dependencies into the main ai-voice .venv.

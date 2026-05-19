@@ -25,6 +25,7 @@
 - [faster-whisper 模型比较](data/reports/faster-whisper-model-comparison.md)
 - [SenseVoice 观察汇总](data/reports/sensevoice-observation.md)
 - [whisper.cpp 观察汇总](data/reports/whisper-cpp-observation.md)
+- [voice cloning 物料清单](data/reports/voice-cloning-materials.md)
 - [faster-whisper 首轮总结](.temp/tasks/ai-voice/docs/faster-whisper-first-run.md)
 - [测试物料清单](data/reports/materials-manifest.md)
 
