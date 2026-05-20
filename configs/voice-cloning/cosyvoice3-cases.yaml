@@ -1,0 +1,373 @@
+engine: cosyvoice3
+model_dir: pretrained_models/Fun-CosyVoice3-0.5B
+prompt_prefix: "You are a helpful assistant.<|endofprompt|>"
+default_prompt_wav: data/input/voice-cloning/refs/user/tobe-voice.wav
+default_output_root: data/outputs/cosyvoice3
+cases:
+  - id: user-zero-zh-basic
+    group: zero-shot
+    mode: zero-shot
+    target_text: data/input/voice-cloning/texts/zh-basic.txt
+    output: data/outputs/cosyvoice3/user/zero-shot/zh-basic.wav
+
+  - id: user-zero-zh-mixed
+    group: zero-shot
+    mode: zero-shot
+    target_text: data/input/voice-cloning/texts/zh-mixed.txt
+    output: data/outputs/cosyvoice3/user/zero-shot/zh-mixed.wav
+
+  - id: user-cross-en
+    group: cross-lingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Today we are testing cross lingual voice cloning with a local AI voice workflow."
+    output: data/outputs/cosyvoice3/user/cross-lingual/en-basic.wav
+
+  - id: user-cross-cantonese-text
+    group: cross-lingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>今日我哋测试一个本地语音生成模型，听下佢讲广东话自然唔自然。"
+    output: data/outputs/cosyvoice3/user/cross-lingual/cantonese-text.wav
+
+  - id: user-multilingual-zh
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这是一个多语言声音克隆测试的中文样例。"
+    output: data/outputs/cosyvoice3/user/multilingual/zh.wav
+
+  - id: user-multilingual-en
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>This is an English sample for multilingual voice cloning."
+    output: data/outputs/cosyvoice3/user/multilingual/en.wav
+
+  - id: user-multilingual-ja
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>コレ ワ タゲンゴ オンセイ クローニング ノ テスト デス。"
+    output: data/outputs/cosyvoice3/user/multilingual/ja.wav
+
+  - id: user-multilingual-ko
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>이것은 다국어 음성 복제 테스트입니다."
+    output: data/outputs/cosyvoice3/user/multilingual/ko.wav
+
+  - id: user-multilingual-de
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Dies ist ein deutscher Testsatz fuer mehrsprachiges Voice Cloning."
+    output: data/outputs/cosyvoice3/user/multilingual/de.wav
+
+  - id: user-multilingual-es
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Esta es una prueba en español para la clonación de voz multilingüe."
+    output: data/outputs/cosyvoice3/user/multilingual/es.wav
+
+  - id: user-multilingual-fr
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Ceci est un test en français pour le clonage vocal multilingue."
+    output: data/outputs/cosyvoice3/user/multilingual/fr.wav
+
+  - id: user-multilingual-it
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Questo è un test in italiano per la clonazione vocale multilingue."
+    output: data/outputs/cosyvoice3/user/multilingual/it.wav
+
+  - id: user-multilingual-ru
+    group: multilingual
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Это тест на русском языке для многоязычного клонирования голоса."
+    output: data/outputs/cosyvoice3/user/multilingual/ru.wav
+
+  - id: user-instruct-cantonese
+    group: instruct
+    mode: instruct
+    tts_text: "好少咯，一般系放嗰啲国庆啊，中秋嗰啲可能会咯。"
+    instruction: "You are a helpful assistant. 请用广东话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/cantonese.wav
+
+  - id: user-instruct-dongbei
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用东北话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/dongbei.wav
+
+  - id: user-instruct-gansu
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用甘肃话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/gansu.wav
+
+  - id: user-instruct-guizhou
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用贵州话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/guizhou.wav
+
+  - id: user-instruct-henan
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用河南话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/henan.wav
+
+  - id: user-instruct-hubei
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用湖北话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/hubei.wav
+
+  - id: user-instruct-hunan
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用湖南话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/hunan.wav
+
+  - id: user-instruct-jiangxi
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用江西话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/jiangxi.wav
+
+  - id: user-instruct-minnan
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用闽南话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/minnan.wav
+
+  - id: user-instruct-ningxia
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用宁夏话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/ningxia.wav
+
+  - id: user-instruct-shanxi
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用山西话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/shanxi.wav
+
+  - id: user-instruct-shaanxi
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用陕西话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/shaanxi.wav
+
+  - id: user-instruct-shandong
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用山东话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/shandong.wav
+
+  - id: user-instruct-shanghai
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用上海话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/shanghai.wav
+
+  - id: user-instruct-sichuan
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用四川话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/sichuan.wav
+
+  - id: user-instruct-tianjin
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用天津话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/tianjin.wav
+
+  - id: user-instruct-yunnan
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们测试一下方言控制，看看这个声音听起来是不是自然。"
+    instruction: "You are a helpful assistant. 请用云南话表达。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/yunnan.wav
+
+  - id: user-instruct-loud
+    group: instruct
+    mode: instruct
+    tts_text: "这是一个大声说话的测试，请观察它是否变得更有力量。"
+    instruction: "You are a helpful assistant. Please say a sentence as loudly as possible.<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/loud.wav
+
+  - id: user-instruct-fast
+    group: instruct
+    mode: instruct
+    tts_text: "这是一段语速控制测试，请观察它是否真的比普通语速更快。"
+    instruction: "You are a helpful assistant. 请用尽可能快地语速说一句话。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/fast.wav
+
+  - id: user-instruct-slow
+    group: instruct
+    mode: instruct
+    tts_text: "这是一段语速控制测试，请观察它是否真的比普通语速更慢。"
+    instruction: "You are a helpful assistant. 请用尽可能慢地语速说一句话。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/slow.wav
+
+  - id: user-instruct-happy
+    group: instruct
+    mode: instruct
+    tts_text: "收到好友从远方寄来的生日礼物，那份意外的惊喜让我心里特别开心。"
+    instruction: "You are a helpful assistant. 请非常开心地说一句话。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/happy.wav
+
+  - id: user-instruct-sad
+    group: instruct
+    mode: instruct
+    tts_text: "听到这个消息以后，我沉默了很久，心里有一点说不出的难过。"
+    instruction: "You are a helpful assistant. 请非常伤心地说一句话。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/sad.wav
+
+  - id: user-instruct-angry
+    group: instruct
+    mode: instruct
+    tts_text: "这件事情不能再这样拖下去了，我们必须立刻把问题解决。"
+    instruction: "You are a helpful assistant. 请非常生气地说一句话。<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/angry.wav
+
+  - id: user-instruct-soft
+    group: instruct
+    mode: instruct
+    tts_text: "这是一个轻声说话的测试，请观察它是否变得更柔和。"
+    instruction: "You are a helpful assistant. Please say a sentence in a very soft voice.<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/soft.wav
+
+  - id: user-instruct-peppa
+    group: instruct
+    mode: instruct
+    tts_text: "今天我们一起测试一个有趣的语音风格，看看它会不会变得更活泼。"
+    instruction: "You are a helpful assistant. 我想体验一下小猪佩奇风格，可以吗？<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/peppa.wav
+
+  - id: user-instruct-robot
+    group: instruct
+    mode: instruct
+    tts_text: "系统已经准备完毕，请开始执行本地语音生成测试。"
+    instruction: "You are a helpful assistant. 你可以尝试用机器人的方式解答吗？<|endofprompt|>"
+    output: data/outputs/cosyvoice3/user/instruct/robot.wav
+
+  - id: user-fine-breath
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>[breath]因为他们那一辈人[breath]在乡里面住得要习惯一点，[breath]邻居都很熟悉。[breath]"
+    output: data/outputs/cosyvoice3/user/fine-grained/breath.wav
+
+  - id: user-fine-strong
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个功能的重点是<strong>声音相似度</strong>，其次才是生成速度。"
+    output: data/outputs/cosyvoice3/user/fine-grained/strong.wav
+
+  - id: user-fine-pinyin-hotfix
+    group: fine-grained
+    mode: zero-shot
+    tts_text: "高管也通过电话、短信、微信等方式对报道[j][ǐ]予好评。"
+    output: data/outputs/cosyvoice3/user/fine-grained/pinyin-hotfix.wav
+
+  - id: user-fine-quick-breath
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>我刚才快速看了一下结果，[quick_breath]这个样例主要测试短促换气是否明显。"
+    output: data/outputs/cosyvoice3/user/fine-grained/quick-breath.wav
+
+  - id: user-fine-laughter-token
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个测试听起来有点好笑，[laughter]但我们还是要认真判断自然度。"
+    output: data/outputs/cosyvoice3/user/fine-grained/laughter-token.wav
+
+  - id: user-fine-laughter-span
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|><laughter>我刚才差点被这个结果逗笑了</laughter>，不过我们还是继续测试。"
+    output: data/outputs/cosyvoice3/user/fine-grained/laughter-span.wav
+
+  - id: user-fine-cough
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这是一段带咳嗽标记的语音测试，[cough]请观察它会不会插入自然的咳嗽声。"
+    output: data/outputs/cosyvoice3/user/fine-grained/cough.wav
+
+  - id: user-fine-sigh
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个问题反复出现，[sigh]所以我们需要把测试范围记录清楚。"
+    output: data/outputs/cosyvoice3/user/fine-grained/sigh.wav
+
+  - id: user-fine-noise
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个样例会测试非语言噪声，[noise]看看它对整体可懂度有没有影响。"
+    output: data/outputs/cosyvoice3/user/fine-grained/noise.wav
+
+  - id: user-fine-vocalized-noise
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>我需要想一下，[vocalized-noise]这个标记更像语气填充音。"
+    output: data/outputs/cosyvoice3/user/fine-grained/vocalized-noise.wav
+
+  - id: user-fine-lipsmack
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>[lipsmack]我们现在测试嘴唇轻响或者口腔动作是否能被生成出来。"
+    output: data/outputs/cosyvoice3/user/fine-grained/lipsmack.wav
+
+  - id: user-fine-hissing
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个标记用于测试细微气声，[hissing]听感上可能会比较微弱。"
+    output: data/outputs/cosyvoice3/user/fine-grained/hissing.wav
+
+  - id: user-fine-clucking
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>[clucking]这个样例测试轻微的口腔声是否能稳定出现。"
+    output: data/outputs/cosyvoice3/user/fine-grained/clucking.wav
+
+  - id: user-fine-mn
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>我先确认一下，[mn]这个方案可以作为一个语气停顿的测试。"
+    output: data/outputs/cosyvoice3/user/fine-grained/mn.wav
+
+  - id: user-fine-accent
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>这个样例测试口音标记，[accent]观察它是否会改变发音色彩。"
+    output: data/outputs/cosyvoice3/user/fine-grained/accent.wav
+
+  - id: user-fine-pinyin-zhong
+    group: fine-grained
+    mode: zero-shot
+    tts_text: "这次要把重[zh][òng]要这个词读准确，不要读成重复的重。"
+    output: data/outputs/cosyvoice3/user/fine-grained/pinyin-zhong.wav
+
+  - id: user-fine-pinyin-xing
+    group: fine-grained
+    mode: zero-shot
+    tts_text: "这个模型的行[x][íng]为需要继续观察，尤其是发音修补是否稳定。"
+    output: data/outputs/cosyvoice3/user/fine-grained/pinyin-xing.wav
+
+  - id: user-fine-english-phoneme-web
+    group: fine-grained
+    mode: cross-lingual
+    tts_text: "You are a helpful assistant.<|endofprompt|>Please pronounce Web as [W][EH1][B], then continue with local voice cloning tests."
+    output: data/outputs/cosyvoice3/user/fine-grained/english-phoneme-web.wav

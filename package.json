@@ -1,0 +1,13 @@
+{
+  "name": "ai-voice-tools",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "clone:cosy": "node scripts/clone_voice_cosy.js",
+    "clone:qwen": "node scripts/clone_voice_qwen.js"
+  },
+  "dependencies": {
+    "commander": "^14.0.3"
+  }
+}

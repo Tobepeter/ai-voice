@@ -22,6 +22,8 @@ data/transcripts/*
 !data/reports/voice-cloning-validation.md
 !data/reports/voice-cloning/
 !data/reports/voice-cloning/*.md
+!data/reports/voice-cloning/cosyvoice3/
+!data/reports/voice-cloning/cosyvoice3/*.md
 
 external/**/.git/
 external/**/.venv/
@@ -49,6 +51,7 @@ htmlcov/
 .venv/
 .env
 .env.*
+node_modules/
 
 *.log
 *.tmp

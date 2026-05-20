@@ -1,0 +1,24 @@
+engine: qwen3-tts
+runtime:
+  install: external/qwen3-tts/.venv
+  package: qwen-tts
+  python: "3.12"
+models:
+  0.6b:
+    id: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+    role: voice-clone
+    cache: huggingface
+  1.7b:
+    id: Qwen/Qwen3-TTS-12Hz-1.7B-Base
+    role: voice-clone
+    cache: huggingface
+inputs:
+  ref_audio: required
+  ref_text: required
+  target_text: required
+outputs:
+  root: data/outputs/qwen3-tts
+notes:
+  - Base models are used for voice cloning.
+  - Model ids are Hugging Face ids; weights are downloaded to the Hugging Face cache.
+  - Use a separate Python environment to avoid changing the main STT dependencies.

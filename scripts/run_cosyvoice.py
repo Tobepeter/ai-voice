@@ -37,6 +37,17 @@ def resolve_target_text(target_text_arg: str | None, tts_text_arg: str | None) -
     raise ValueError("Provide --target-text FILE or --tts-text TEXT")
 
 
+def resolve_optional_text(path_arg: str | None, text_arg: str | None, label: str) -> tuple[str, str]:
+    if path_arg and text_arg:
+        raise ValueError(f"Use either --{label}-file or --{label}, not both")
+    if text_arg:
+        return text_arg.strip(), "inline"
+    if path_arg:
+        text_path = resolve_project_path(path_arg)
+        return read_text(text_path), str(text_path)
+    raise ValueError(f"Provide --{label}-file FILE or --{label} TEXT")
+
+
 def resolve_prompt_text(prompt_wav: Path, prompt_text_arg: str | None) -> tuple[Path, str]:
     if prompt_text_arg:
         return resolve_project_path(prompt_text_arg), "explicit"
@@ -94,22 +105,39 @@ def transcribe_prompt_wav(prompt_wav: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run a CosyVoice zero-shot voice cloning test.")
     parser.add_argument("--model-dir", default="pretrained_models/CosyVoice2-0.5B")
+    parser.add_argument("--mode", choices=["zero-shot", "cross-lingual", "instruct"], default="zero-shot")
     parser.add_argument("--prompt-wav", required=True)
     parser.add_argument("--prompt-text")
+    parser.add_argument("--prompt-prefix", default="")
     parser.add_argument("--target-text")
     parser.add_argument("--tts-text")
+    parser.add_argument("--instruction")
+    parser.add_argument("--instruction-file")
     parser.add_argument("--output", required=True)
     parser.add_argument("--text-frontend", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument("--stream", action=argparse.BooleanOptionalAction, default=False)
     args = parser.parse_args()
 
     prompt_wav = resolve_project_path(args.prompt_wav)
-    prompt_text_path, prompt_text_source = resolve_prompt_text(prompt_wav, args.prompt_text)
     target_text, target_text_source = resolve_target_text(args.target_text, args.tts_text)
     output_path = resolve_project_path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    prompt_text = read_text(prompt_text_path)
+    prompt_text_path = None
+    prompt_text_source = None
+    prompt_text = ""
+    instruction = ""
+    instruction_source = None
+    if args.mode == "zero-shot":
+        prompt_text_path, prompt_text_source = resolve_prompt_text(prompt_wav, args.prompt_text)
+        prompt_text = args.prompt_prefix + read_text(prompt_text_path)
+    elif args.mode == "instruct":
+        instruction, instruction_source = resolve_optional_text(
+            args.instruction_file,
+            args.instruction,
+            "instruction",
+        )
 
     sys.path.insert(0, str(COSYVOICE_DIR))
     sys.path.insert(0, str(COSYVOICE_DIR / "third_party" / "Matcha-TTS"))
@@ -120,18 +148,38 @@ def main() -> int:
     from cosyvoice.cli.cosyvoice import AutoModel
 
     started_at = time.perf_counter()
-    model = AutoModel(model_dir=args.model_dir, load_jit=False, load_trt=False, fp16=False)
+    model = AutoModel(model_dir=args.model_dir, load_trt=False, fp16=False)
     loaded_at = time.perf_counter()
 
+    if args.mode == "zero-shot":
+        generation = model.inference_zero_shot(
+            target_text,
+            prompt_text,
+            str(prompt_wav),
+            stream=args.stream,
+            speed=args.speed,
+            text_frontend=args.text_frontend,
+        )
+    elif args.mode == "cross-lingual":
+        generation = model.inference_cross_lingual(
+            target_text,
+            str(prompt_wav),
+            stream=args.stream,
+            speed=args.speed,
+            text_frontend=args.text_frontend,
+        )
+    else:
+        generation = model.inference_instruct2(
+            target_text,
+            instruction,
+            str(prompt_wav),
+            stream=args.stream,
+            speed=args.speed,
+            text_frontend=args.text_frontend,
+        )
+
     chunks = []
-    for item in model.inference_zero_shot(
-        target_text,
-        prompt_text,
-        str(prompt_wav),
-        stream=False,
-        speed=args.speed,
-        text_frontend=args.text_frontend,
-    ):
+    for item in generation:
         chunks.append(item["tts_speech"].detach().cpu())
 
     if not chunks:
@@ -144,10 +192,14 @@ def main() -> int:
     duration_sec = speech.shape[1] / model.sample_rate
     meta = {
         "engine": "cosyvoice",
+        "mode": args.mode,
         "model_dir": args.model_dir,
         "prompt_wav": str(prompt_wav),
-        "prompt_text": str(prompt_text_path),
+        "prompt_text": str(prompt_text_path) if prompt_text_path else None,
         "prompt_text_source": prompt_text_source,
+        "prompt_prefix": args.prompt_prefix,
+        "instruction": instruction_source,
+        "instruction_content": instruction or None,
         "target_text": target_text_source,
         "target_text_content": target_text,
         "output": str(output_path),
@@ -159,6 +211,7 @@ def main() -> int:
         "total_sec": round(finished_at - started_at, 3),
         "text_frontend": args.text_frontend,
         "speed": args.speed,
+        "stream": args.stream,
     }
     output_path.with_suffix(".json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
