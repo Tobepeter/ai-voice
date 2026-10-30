@@ -1,0 +1,12 @@
+[
+  {
+    "repo": "mlx-community/Qwen3-ASR-0.6B-8bit",
+    "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+    "download_seconds": 220.8506350517273
+  },
+  {
+    "repo": "mlx-community/whisper-large-v3-turbo",
+    "revision": "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+    "download_seconds": 281.04261922836304
+  }
+]

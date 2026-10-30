@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-30",
+  "files": [
+    {
+      "file": "fair-manifest.json",
+      "source": "data/input/fair-2026-10-30/manifest.json",
+      "sha256": "d4cb8a81b523a76a61de4cf6c55c87d58bfbe33f3268a45b492f0e45bfe97c7d",
+      "bytes": 98236,
+      "transformation": "none"
+    },
+    {
+      "file": "fair-summary.json",
+      "source": "data/outputs/fair-2026-10-30/summary.json",
+      "sha256": "ef52a9d6fe1610bda5747841a8315478d9dc79bedca352663ea167856f80f0a3",
+      "bytes": 59253,
+      "transformation": "none"
+    },
+    {
+      "file": "fair-audit.json",
+      "source": "data/outputs/fair-2026-10-30/audit.json",
+      "sha256": "d5ec62d0020920980f901e6c6d56c700286dda3db310436c79690d243bfa48ed",
+      "bytes": 402,
+      "transformation": "none"
+    },
+    {
+      "file": "mlx-requirements.txt",
+      "source": "data/outputs/mlx-probe-2026-10-30/requirements.txt",
+      "sha256": "841cfcab81f173742c87d2a9ec0d86d980571241cc988b9740821cefd7e908fc",
+      "bytes": 901,
+      "transformation": "none"
+    },
+    {
+      "file": "mlx-file-audit.json",
+      "source": "data/outputs/mlx-probe-2026-10-30/file-audit.json",
+      "sha256": "a0f25f916a68bcf36c2cc8e049ed379211f7a14ccb85b5815ca89d3655a315c6",
+      "bytes": 3342,
+      "transformation": "none"
+    },
+    {
+      "file": "mlx-audit.json",
+      "source": "data/outputs/mlx-probe-2026-10-30/audit.json",
+      "sha256": "4771ce1f7fb62c0f70c05124f8aa8d9025418fa61ae4096306ac66c549e15f57",
+      "bytes": 125,
+      "transformation": "none"
+    },
+    {
+      "file": "priority-summary.json",
+      "source": "data/outputs/priority-stt-2026-10-30/summary.json",
+      "sha256": "90622843836f05b7ff082f16f0f91a8170964435891b34bceca2e11073987f60",
+      "bytes": 3808,
+      "transformation": "none"
+    },
+    {
+      "file": "priority-audit.json",
+      "source": "data/outputs/priority-stt-2026-10-30/audit.json",
+      "sha256": "cca024b7b1e3bf912adbc8f22f2c3971896157b319f766fe0b93ef91b416400d",
+      "bytes": 640,
+      "transformation": "none"
+    },
+    {
+      "file": "priority-vad-scores.json",
+      "source": "data/outputs/priority-stt-2026-10-30/vad-scores.json",
+      "sha256": "5d4efe0d88b4ddc02fefd725f2dcbbf4c496aa666f0a7f305bcdc5ac20b4f1d7",
+      "bytes": 650,
+      "transformation": "none"
+    },
+    {
+      "file": "priority-manifest.json",
+      "source": "data/input/priority-stt-2026-10-30/manifest.json",
+      "sha256": "2cfbd3359e9cbc0d3f61ec566a34b37bd2015347116917d264d501f8e1cd540b",
+      "bytes": 1401,
+      "transformation": "none"
+    },
+    {
+      "file": "mlx-models.json",
+      "source": "data/outputs/mlx-probe-2026-10-30/models.json",
+      "sha256": "1269689bb31614dac540d5aa7380c258f7788cb38f566b2ae372ce4dac6d633b",
+      "bytes": 327,
+      "transformation": "removed_machine_absolute_path"
+    }
+  ]
+}

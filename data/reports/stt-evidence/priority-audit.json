@@ -1,0 +1,44 @@
+{
+  "long-sherpa": {
+    "rows": 4,
+    "exit_code": 0
+  },
+  "vad-asr-sherpa": {
+    "rows": 103,
+    "exit_code": 0
+  },
+  "long-nano": {
+    "rows": 4,
+    "exit_code": 0
+  },
+  "vad-asr-nano": {
+    "rows": 103,
+    "exit_code": 0
+  },
+  "long-qwen": {
+    "rows": 4,
+    "exit_code": 0
+  },
+  "vad-asr-qwen": {
+    "rows": 103,
+    "exit_code": 0
+  },
+  "qwen_full": {
+    "rows": 163,
+    "exit_code": 0
+  },
+  "apple": {
+    "rows": 8,
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "input_manifest_sha256": "d4cb8a81b523a76a61de4cf6c55c87d58bfbe33f3268a45b492f0e45bfe97c7d"
+}

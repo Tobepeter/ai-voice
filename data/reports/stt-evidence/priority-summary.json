@@ -1,0 +1,189 @@
+{
+  "qwen": {
+    "speech_seconds": 19.100708542973734,
+    "groups": {
+      "mixed": [
+        77,
+        793
+      ],
+      "zh": [
+        13,
+        565
+      ],
+      "en": [
+        7,
+        340
+      ]
+    },
+    "load_seconds": 3.117664000019431,
+    "warm_seconds": 1.1509907910367474,
+    "peak_rss_mib": 1395.671875,
+    "mlx_peak_bytes": 2163958000,
+    "silence": [
+      {
+        "case_id": "silence-10s",
+        "repeat": 0,
+        "reference": "",
+        "text": "",
+        "seconds": 0.7054804579820484,
+        "audio_seconds": 10.0
+      },
+      {
+        "case_id": "silence-3s",
+        "repeat": 0,
+        "reference": "",
+        "text": "",
+        "seconds": 0.08490962500218302,
+        "audio_seconds": 3.0
+      },
+      {
+        "case_id": "silence-25s",
+        "repeat": 0,
+        "reference": "",
+        "text": "",
+        "seconds": 0.22359825007151812,
+        "audio_seconds": 25.0
+      }
+    ],
+    "repeat_seconds": [
+      6.142497751279734,
+      5.5218296276871115,
+      10.639658332220279
+    ]
+  },
+  "vad": {
+    "silence": [
+      {
+        "case_id": "silence-10s",
+        "audio": "data/input/fair-2026-10-30/audio/silence-10s.wav",
+        "duration": 10.0,
+        "bounds_ms": [],
+        "seconds": 0.023766665952280164
+      },
+      {
+        "case_id": "silence-3s",
+        "audio": "data/input/fair-2026-10-30/audio/silence-3s.wav",
+        "duration": 3.0,
+        "bounds_ms": [],
+        "seconds": 0.012661625049076974
+      },
+      {
+        "case_id": "silence-25s",
+        "audio": "data/input/fair-2026-10-30/audio/silence-25s.wav",
+        "duration": 25.0,
+        "bounds_ms": [],
+        "seconds": 0.06133091705851257
+      }
+    ],
+    "empty_speech": [],
+    "seconds": 1.821844371734187
+  },
+  "long-sherpa": [
+    {
+      "case_id": "zh-controlled",
+      "mode": "fixed30",
+      "seconds": 1.4431980829685926,
+      "segments": 5,
+      "errors": [
+        14,
+        281
+      ]
+    },
+    {
+      "case_id": "zh-controlled",
+      "mode": "vad",
+      "seconds": 1.3506061241496354,
+      "segments": 20,
+      "errors": [
+        11,
+        281
+      ]
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "fixed30",
+      "seconds": 1.324446375016123,
+      "segments": 5,
+      "errors": null
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "vad",
+      "seconds": 1.527147833025083,
+      "segments": 19,
+      "errors": null
+    }
+  ],
+  "long-nano": [
+    {
+      "case_id": "zh-controlled",
+      "mode": "fixed30",
+      "seconds": 11.02916604198981,
+      "segments": 5,
+      "errors": [
+        26,
+        281
+      ]
+    },
+    {
+      "case_id": "zh-controlled",
+      "mode": "vad",
+      "seconds": 17.51170949905645,
+      "segments": 20,
+      "errors": [
+        2,
+        281
+      ]
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "fixed30",
+      "seconds": 9.535779291996732,
+      "segments": 5,
+      "errors": null
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "vad",
+      "seconds": 25.718524041003548,
+      "segments": 19,
+      "errors": null
+    }
+  ],
+  "long-qwen": [
+    {
+      "case_id": "zh-controlled",
+      "mode": "fixed30",
+      "seconds": 1.2481278750346974,
+      "segments": 5,
+      "errors": [
+        13,
+        281
+      ]
+    },
+    {
+      "case_id": "zh-controlled",
+      "mode": "vad",
+      "seconds": 3.1806264580227435,
+      "segments": 20,
+      "errors": [
+        7,
+        281
+      ]
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "fixed30",
+      "seconds": 2.376625250093639,
+      "segments": 5,
+      "errors": null
+    },
+    {
+      "case_id": "alice-natural",
+      "mode": "vad",
+      "seconds": 2.822521041962318,
+      "segments": 19,
+      "errors": null
+    }
+  ]
+}

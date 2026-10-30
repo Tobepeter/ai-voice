@@ -1,0 +1,27 @@
+# 外部源码与环境
+
+`external/` 的实际 checkout、环境、权重和生成文件不由外层 Git 管理；不要把它们直接 `git add` 成未配置的嵌套仓库。此文件记录已有来源，未改成 Git submodule，也不移动现有内容
+
+## CosyVoice
+
+2026-10-30 本地核对：
+
+- 源码：<https://github.com/FunAudioLLM/CosyVoice.git>
+- 提交：`ace7c47f41bbd303aa6bf1ea80e6f9fbd595cd40`
+- `third_party/Matcha-TTS` 子模块：`dd9105b34bf2be2230f4aa1e4769fb586a3c824e`
+
+在新 checkout 手动恢复源码：
+
+```bash
+git clone https://github.com/FunAudioLLM/CosyVoice.git external/CosyVoice
+git -C external/CosyVoice checkout ace7c47f41bbd303aa6bf1ea80e6f9fbd595cd40
+git -C external/CosyVoice submodule update --init --recursive
+```
+
+Python 环境和权重另行准备，已有实验入口见 [声线报告](../data/reports/voice-cloning/README.md) 和 [脚本说明](../scripts/README.md)。源码提交不等于权重版本，也不代表已经完整锁定 TTS 环境
+
+## Qwen3-TTS
+
+`external/qwen3-tts/` 当前仅存放独立 `.venv`，不是独立源码仓库。不要把在该目录执行 `git rev-parse` 得到的外层工程提交当成 Qwen3-TTS 的版本
+
+直接依赖约定见 [scripts/README.md](../scripts/README.md)，已有结果见 [VoiceDesign 报告](../data/reports/voice-cloning/qwen3-tts-voice-design.md)

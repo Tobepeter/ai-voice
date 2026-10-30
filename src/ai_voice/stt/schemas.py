@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -20,3 +21,4 @@ class Transcript:
     language: str | None = None
     language_probability: float | None = None
     elapsed_seconds: float | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)

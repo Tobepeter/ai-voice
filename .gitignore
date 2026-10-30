@@ -2,7 +2,7 @@ data/input/*
 data/segments/*
 data/outputs/*
 data/models/*
-data/reports/*
+data/reports/**
 data/transcripts/*
 
 !data/input/.gitkeep
@@ -11,35 +11,17 @@ data/transcripts/*
 !data/models/.gitkeep
 !data/reports/.gitkeep
 !data/transcripts/.gitkeep
-!data/reports/README.md
-!data/reports/materials-manifest.md
-!data/reports/faster-whisper-observation.md
-!data/reports/faster-whisper-model-comparison.md
-!data/reports/sensevoice-observation.md
-!data/reports/whisper-cpp-observation.md
-!data/reports/voice-cloning-materials.md
-!data/reports/voice-cloning-observation.md
-!data/reports/voice-cloning-validation.md
-!data/reports/voice-cloning/
-!data/reports/voice-cloning/*.md
-!data/reports/voice-cloning/cosyvoice3/
-!data/reports/voice-cloning/cosyvoice3/*.md
+# 报告正文可版本管理；机器产物只保留明确选择的证据
+!data/reports/**/
+!data/reports/**/*.md
+!data/reports/voice-cloning/cosyvoice-benchmark.json
+!data/reports/voice-cloning/cosyvoice3/run-results.json
+!data/reports/stt-evidence/*.json
+!data/reports/stt-evidence/mlx-requirements.txt
 
-external/**/.git/
-external/**/.venv/
-external/**/__pycache__/
-external/**/.cache/
-external/**/pretrained_models/
-external/**/checkpoints/
-external/**/*.pt
-external/**/*.pth
-external/**/*.ckpt
-external/**/*.safetensors
-external/**/*.onnx
-external/**/*.wav
-external/**/*.mp3
-external/**/*.flac
-external/**/*.log
+# 外部源码、环境和权重不纳入外层仓库；来源另行记录
+/external/*
+!/external/README.md
 
 __pycache__/
 .pytest_cache/
@@ -57,3 +39,7 @@ node_modules/
 *.tmp
 *.bak
 .DS_Store
+
+# 本地任务材料与命令构建；不依赖个人全局忽略规则
+/.temp/
+/dist/

@@ -1,0 +1,18 @@
+[
+  {
+    "case_id": "zh-controlled",
+    "audio": "data/input/priority-stt-2026-10-30/zh-controlled.wav",
+    "reference": "在战区上空形成有效韧的信息网络视频中国三比一大胜俄罗斯独占女排世界杯榜首如今的智能家电更多意义上是智能加上互动出事凉亭依然呈现事发时的状态几乎家家户户都会在院子里养狗生产经营方式不断优化警方证实周云露遇害却多次被身边的人将他们的行踪暴露出来按公司持有房产计征必须树立公共交通优先发展理念二零一二保障房建设印度斯坦时报二十四日援引消息人士的话报道公积金松绑接棒释压房价下跌动力趋缓至搜狐财经北京时间九月十七日想了解苹果最初的事参考消息网八月一二日报道在经历了无数次的导演和演员更换之后加快推进该区域现代农业建设李晨马震就是玩笑任何情况都力挺范冰冰也被送往医院进行抢救",
+    "duration": 135.435125,
+    "sha256": "315de59a45c586ad2d156f33becc4ca3a9d8a5e9b164aa12576c8a40bc6ce9f7",
+    "kind": "controlled_concatenation"
+  },
+  {
+    "case_id": "alice-natural",
+    "audio": "data/input/priority-stt-2026-10-30/alice-natural.wav",
+    "reference": null,
+    "duration": 124.993,
+    "sha256": "a603d2dcdbc5279a7311c0b4aff65e3e74e5064341ecda44d02addc23f38bd8d",
+    "kind": "natural_continuous"
+  }
+]

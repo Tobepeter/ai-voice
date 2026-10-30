@@ -1,0 +1,116 @@
+model: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+device: cpu
+dtype: float32
+output_root: data/outputs/qwen3-tts-voice-design
+default_language: Chinese
+default_text: data/input/voice-design/texts/audition-zh.txt
+characters:
+  - id: bright-mascot
+    name: 明亮吉祥物
+    language: Chinese
+    text: "欢迎来到星光小屋，我已经把今天的惊喜都准备好啦。请跟紧我，我们马上出发！"
+    instruct: >
+      Native Chinese. Androgynous young cartoon mascot, childlike but clear. Studio quality.
+      Persona: energetic helper. Emotion: excited, friendly, curious.
+      Bright high pitch with a slight nasal sparkle, fast but intelligible pacing, bouncy intonation, playful upward endings, clean articulation.
+      Original character voice for animation; do not imitate any existing character, celebrity, actor, or franchise voice.
+
+  - id: tiny-inventor
+    name: 小小发明家
+    language: Chinese
+    text: "等一下，我刚刚想到一个新办法。只要把这颗发光的小零件装上去，机器就能重新动起来。"
+    instruct: >
+      Native Chinese. Young teen inventor voice, slightly small and clever. Studio quality.
+      Persona: clever tinkerer. Emotion: focused, delighted, a little impatient.
+      Medium-high pitch, crisp consonants, quick thinking rhythm, occasional excited lift, energetic but not shrill.
+      Original animated role voice; avoid resemblance to any known character or performer.
+
+  - id: soft-story-guide
+    name: 柔和故事向导
+    language: Chinese
+    text: "别害怕，森林里的灯会一盏一盏亮起来。你只要听着风声，就能找到回家的路。"
+    instruct: >
+      Native Chinese. Warm young adult storyteller voice. Studio quality.
+      Persona: gentle guide. Emotion: soothing, protective, quietly magical.
+      Soft rounded timbre, relaxed pacing, smooth breath control, clear words, calm bedtime-story delivery with subtle wonder.
+      Original fantasy narration voice; do not imitate any specific actor, narrator, or character.
+
+  - id: mischievous-sidekick
+    name: 调皮伙伴
+    language: Chinese
+    text: "我没有闯祸，我只是提前测试了一下机关。你看，门不是已经打开一半了吗？"
+    instruct: >
+      Native Chinese. Young playful sidekick voice, lively and expressive. Studio quality.
+      Persona: mischievous friend. Emotion: cheeky, confident, amused.
+      Slightly raspy upper-mid pitch, nimble pacing, expressive pauses, teasing delivery, clear comedy timing without sounding mean.
+      Original animation sidekick voice; avoid copying any existing cartoon character or recognizable performer.
+
+  - id: calm-robot-helper
+    name: 温和机器人助手
+    language: Chinese
+    text: "系统检测到你有一点紧张。我会降低提示音量，并用最简单的方式陪你完成任务。"
+    instruct: >
+      Native Chinese. Friendly soft robot assistant voice. Studio quality.
+      Persona: careful assistant. Emotion: calm, patient, reassuring.
+      Smooth synthetic-leaning timbre with human warmth, even pacing, precise articulation, gentle downward intonation, no harsh metallic effects.
+      Original assistant voice; do not imitate any existing robot character or branded assistant.
+
+  - id: dramatic-villain-kid
+    name: 小反派戏剧腔
+    language: Chinese
+    text: "你们以为这样就能阻止我的计划吗？太晚了，糖果城堡的钟声已经响起来了。"
+    instruct: >
+      Native Chinese. Young theatrical antagonist voice for a lighthearted cartoon. Studio quality.
+      Persona: tiny schemer. Emotion: dramatic, proud, playful.
+      Medium-high pitch, exaggerated theatrical delivery, slow confident openings followed by quick bursts, expressive laughter-like energy without actual laughter.
+      Original comedic villain voice; avoid scary realism and avoid imitating any existing character or performer.
+
+  - id: movie-recap-fast
+    name: 快节奏电影解说
+    language: Chinese
+    text: "三分钟看完这部高分悬疑片。男人醒来时发现自己被困在一间陌生的房子里，而桌上的倒计时，只剩下最后十分钟。"
+    instruct: >
+      Native Chinese. Short-video movie recap narrator. Studio quality.
+      Persona: fast-paced entertainment narrator. Emotion: curious, energetic, slightly suspenseful.
+      Clear male-leaning neutral voice, medium pitch, fast rhythm, strong hooks at sentence openings, crisp articulation, punchy pauses, suitable for vertical video movie explanation.
+      Generic narration style only; do not imitate any specific influencer, platform creator, actor, or recognizable channel voice.
+
+  - id: movie-recap-suspense
+    name: 悬疑电影解说
+    language: Chinese
+    text: "接下来的这个细节，很多人第一次看都会忽略。镜子里的影子慢了半秒，也正是这一秒，暴露了真正的凶手。"
+    instruct: >
+      Native Chinese. Suspense movie commentary voice. Studio quality.
+      Persona: calm mystery narrator. Emotion: tense, observant, controlled.
+      Low-to-medium pitch, slightly breathy and restrained, slower pacing, deliberate pauses before key reveals, clean pronunciation, cinematic tension without horror exaggeration.
+      Original generic narration voice; avoid copying any known creator or branded movie recap style.
+
+  - id: movie-recap-warm
+    name: 温和治愈解说
+    language: Chinese
+    text: "这不是一部讲奇迹的电影，而是讲一个普通人，如何在最困难的时候，重新学会相信自己。"
+    instruct: >
+      Native Chinese. Warm cinematic narrator. Studio quality.
+      Persona: empathetic storyteller. Emotion: sincere, reflective, hopeful.
+      Warm medium pitch, smooth pacing, gentle resonance, clear words, soft emotional lift, suitable for drama films, healing stories, and character-focused commentary.
+      Original narration voice; do not imitate any real narrator, actor, or online creator.
+
+  - id: movie-recap-sharp
+    name: 犀利吐槽解说
+    language: Chinese
+    text: "看到这里你可能以为主角终于聪明了一回，结果下一秒，他又做出了全片最离谱的决定。"
+    instruct: >
+      Native Chinese. Witty short-video commentary voice. Studio quality.
+      Persona: sharp but friendly critic. Emotion: amused, sarcastic, lively.
+      Medium pitch, quick comedic timing, expressive emphasis, short punchy pauses, energetic delivery, clear articulation, suitable for humorous film recaps and light roast commentary.
+      Original generic voice; avoid imitating any specific comedian, influencer, or media account.
+
+  - id: movie-recap-documentary
+    name: 纪录片式电影解说
+    language: Chinese
+    text: "镜头从城市的上空缓缓落下，故事也从这里开始。一个看似普通的选择，最终改变了所有人的命运。"
+    instruct: >
+      Native Chinese. Documentary-style film narrator. Studio quality.
+      Persona: authoritative but calm narrator. Emotion: composed, immersive, thoughtful.
+      Mature neutral voice, medium-low pitch, steady pacing, controlled breath, polished articulation, cinematic documentary tone with subtle gravitas.
+      Original narration voice; do not imitate any known documentary host, actor, or channel.

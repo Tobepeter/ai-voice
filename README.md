@@ -1,39 +1,44 @@
 # AI Voice
 
-工程级 AI 语音实验目录，当前主线聚焦 STT：语音识别、音频预处理、VAD、分段、时间戳、批量转写、模型服务化和个人 wrapper 的持续验证
+本地语音实验与轻量 STT 命令工程。日常默认 **Qwen3-ASR 0.6B 8bit / MLX**，Nano 为质量备用，sherpa 为极速备用；保留 TTS / 声线复刻探索
 
-当前任务入口：
+当前使用判断、错误率与测量边界见 [STT 选型](docs/stt-research.md)。固定测试集上 Nano 的中文、英文错误率更低，Qwen 的日常优先级综合了用户朗读体验、速度与内存
 
-```text
-.temp/tasks/ai-voice/ai-voice.md
+## 日常 STT 命令
+
+```bash
+python3 scripts/build-stt.py
+stt --help
+stt transcribe ./audio.wav
+stt warmup
 ```
 
-接力进度：
+首次准备环境、模型和预热音频见 [复现与环境准备](docs/reproducibility.md)，完成后再执行上面的构建命令
 
-```text
-.temp/tasks/ai-voice/progress.md
-```
+构建自动软链接到 `~/.local/bin/stt`，产物 `dist/stt` 忽略提交。默认 Qwen，支持 Nano/sherpa；依赖与模型自行准备，缺失直接报错。详细命令、后台与缓存约定见 [stt 使用说明](docs/stt-cli.md)。这是使用固定本机 Python 环境的命令包，不包含 Python 运行时和模型
 
-本目录从 `speech-tools` 任务拆出。`speech-tools` 继续保留轻量 CLI 工具调研；本目录用于更重的模型工程和声线复刻专项
+下方 `ai-voice` 命令是历史实验入口，与新 `stt` 的默认模型、离线加载和输出行为不同
 
 ## 快速入口
 
-- [任务入口](.temp/tasks/ai-voice/ai-voice.md)
-- [接力进度](.temp/tasks/ai-voice/progress.md)
+- [STT 当前选型](docs/stt-research.md) / [候选完成状态](docs/stt-candidates.md)
+- [环境准备与可重建性](docs/reproducibility.md)
+- [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt-2026-10-30.md)
+- [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)
 - [报告索引](data/reports/README.md)
 - [faster-whisper 观察汇总](data/reports/faster-whisper-observation.md)
 - [faster-whisper 模型比较](data/reports/faster-whisper-model-comparison.md)
 - [SenseVoice 观察汇总](data/reports/sensevoice-observation.md)
 - [whisper.cpp 观察汇总](data/reports/whisper-cpp-observation.md)
 - [voice cloning 物料清单](data/reports/voice-cloning-materials.md)
-- [faster-whisper 首轮总结](.temp/tasks/ai-voice/docs/faster-whisper-first-run.md)
 - [测试物料清单](data/reports/materials-manifest.md)
 
-## 工程结构草案
+## 工程结构
 
 ```text
 ai-voice/
 ├── README.md
+├── docs/                  # 使用、选型、复现与评测协议
 ├── configs/               # 引擎、模型、评估、运行参数配置
 ├── data/                  # 本地样例、输入和输出，大文件默认不提交
 ├── scripts/               # 可直接执行的工程脚本
@@ -42,9 +47,48 @@ ai-voice/
 └── .temp/tasks/ai-voice/  # 任务接力文档，不放正式工程内容
 ```
 
-## 当前测试物料
+## 文件存放与 Git 边界
 
-已下载 8 条小规模公开样本，用于第一轮 STT 工程烟测：
+- 模型使用固定的用户级缓存：Hugging Face 为 `~/.cache/huggingface/hub`，现有 ModelScope 模型为 `~/.cache/modelscope/hub`；新增模型优先复用已有缓存机制，记录来源、版本和路径，不随意增加下载位置
+- 本项目统一承接实验：输入物料放 `data/input/`，参考文本放 `data/transcripts/`，中间片段放 `data/segments/`，机器结果放 `data/outputs/{engine}/{model}/`
+- Git 应保留代码、配置、依赖锁文件、下载/复现脚本、物料来源清单及精简的结论报告；模型、运行环境、音视频、中间结果和重复生成产物默认不提交
+- `data/reports/` 的 Markdown 报告与明确列入白名单的结果摘要进入版本管理；[STT 证据](data/reports/stt-evidence/README.md)保留来源、参考、哈希、版本和指标，不收录原音或完整推理输出
+- `external/` 第三方源码与环境全部忽略，只保留 [来源与固定版本](external/README.md)；`.gitignore` 不会取消对既有已跟踪文件的跟踪
+- `.temp/` 是本地辅助与任务接力目录，不进入 Git；跨机器需要的必要说明应同时体现在受版本管理的 README、配置或报告中
+
+## SenseVoice / sherpa-onnx 本地对照
+
+已完成首轮测试，见 [对照报告](data/reports/sherpa-onnx-observation.md)
+
+```bash
+uv sync
+uv run ai-voice transcribe --engine sherpa-onnx data/input/zh-clean-001.wav
+uv run python scripts/benchmark_stt.py --engine sensevoice
+uv run python scripts/benchmark_stt.py --engine sherpa-onnx
+```
+
+首次运行按固定 revision 下载官方文档链接的 SenseVoice INT8 转换模型到 Hugging Face 全局缓存，只取权重、词表和许可文件，不复制到项目。引擎使用 CPU / 4 线程 / 自动语言 / ITN，批量输入复用同一个识别器
+
+当前适配范围为非空、16 kHz、30 秒以内音频，多声道取均值；长音频需先分段。普通结果在 `data/outputs/sherpa-onnx/sensevoice-int8-2024-07-17/`；对照结果在 `data/outputs/stt-comparison/{engine}/{model}/`，均不进入 Git
+
+JSON 的 `metadata.raw_result` 保留 token、timestamps 等原始字段。SRT 仍使用整段区间，不将 token 时间点伪装成已验证的逐句字幕。YAML 配置文件仅记录引擎约定，当前 CLI 不读取这些文件
+
+## Paraformer / Fun-ASR-Nano
+
+```bash
+uv run ai-voice transcribe --engine paraformer data/input/zh-clean-001.wav
+uv run ai-voice transcribe --engine fun-asr-nano data/input/zh-clean-001.wav
+uv run python scripts/benchmark_stt.py --engine paraformer
+uv run python scripts/benchmark_stt.py --engine fun-asr-nano
+```
+
+均已完成 8 条短音频实测，详见 [对照报告](data/reports/paraformer-nano-observation.md)。CPU / 4 线程 / FP32；当前只接收非空 16 kHz、30 秒以内音频，模型一次加载后复用，结果按引擎和模型分类
+
+Paraformer 使用固定 Hugging Face revision；Nano 使用已存在的 ModelScope 全局缓存与明确 SHA256 的完整权重，两个平台的 Nano 权重不能混用。FunASR 已更新至 uv.lock 中的 1.4.17。JSON 保留原始时间区间，部分边界越界，SRT 暂仍整段输出，不代表已完成逐句字幕
+
+## 测试物料
+
+当前统一评测采用 100 条真人语音 + 3 条静音，入口见下一节；另保留 8 条历史公开样本，用于第一轮 STT 工程烟测：
 
 ```text
 data/input/zh-clean-001.wav ... zh-clean-005.wav
@@ -59,3 +103,19 @@ data/reports/materials-manifest.md
 ```bash
 uv run --extra materials python scripts/download_materials.py
 ```
+## 统一 STT 评测
+
+2026-10-30 已完成 6 引擎 / 20 配置、3260 次正式调用，该阶段质量主线选 Nano、快速模式选 sherpa；随后 Qwen 全量补测与用户朗读完成，日常改为优先 Qwen，见 [当前选型](docs/stt-research.md)。原阶段全量对照见 [报告](data/reports/fair-stt-2026-10-30.md)。原音、参考文本与固定处理后的输入放在 `data/input/fair-2026-10-30/`，逐条输出、CSV 与进程日志放在 `data/outputs/fair-2026-10-30/`，模型仍使用全局缓存
+
+```bash
+uv sync --locked --extra benchmark
+# 新采集会使用当时的数据集版本；复核旧结果应直接使用已冻结的 manifest 与音频
+uv run --extra benchmark python scripts/prepare_fair_stt.py
+mkdir -p .temp/files
+clang++ -std=c++17 -dynamiclib scripts/benchmark_whisper.cpp -o .temp/files/benchmark-whisper.dylib -I/opt/homebrew/include -L/opt/homebrew/lib -lwhisper -lggml
+uv run --extra benchmark python scripts/run_fair_stt.py
+uv run --extra benchmark python scripts/fair_stt_report.py
+uv run --extra benchmark python -m unittest discover -s tests -v
+```
+
+运行前需准备配置中对应的完整模型缓存及 Homebrew whisper.cpp 1.8.4；worker 离线加载，下载时间不计入性能。runner 会跳过已完整结束的配置，失败项会保留日志；若改变输入、模型或推理条件，应使用新的结果目录，不能混合不同轮次。评测用原生桥接仅为复用模型实例，日常 CLI 保持现有行为

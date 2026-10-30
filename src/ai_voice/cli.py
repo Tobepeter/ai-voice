@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from ai_voice.stt.engines import faster_whisper, sensevoice, whisper_cpp
+from ai_voice.stt.engines import faster_whisper, funasr_models, sensevoice, sherpa_onnx, whisper_cpp
 from ai_voice.stt.output import write_transcript_outputs
 
 
@@ -17,7 +17,7 @@ def main() -> None:
     transcribe_parser.add_argument(
         "--engine",
         default="faster-whisper",
-        choices=["faster-whisper", "sensevoice", "whisper-cpp"],
+        choices=["faster-whisper", "sensevoice", "whisper-cpp", "sherpa-onnx", "paraformer", "fun-asr-nano"],
     )
     transcribe_parser.add_argument("--model", default=None)
     transcribe_parser.add_argument("--device", default="cpu")
@@ -48,6 +48,18 @@ def main() -> None:
                 model=model,
                 model_name=model_name,
             )
+        elif args.engine in ("paraformer", "fun-asr-nano"):
+            if model_name != default_model_for_engine(args.engine):
+                parser.error(f"{args.engine} requires --model {default_model_for_engine(args.engine)}")
+            model = funasr_models.load_model(model_name=model_name, device=args.device)
+            transcribe = lambda source: funasr_models.transcribe_with_model(
+                source=source, model=model, model_name=model_name,
+            )
+        elif args.engine == "sherpa-onnx":
+            model = sherpa_onnx.load_model(model_name=model_name, device=args.device)
+            transcribe = lambda source: sherpa_onnx.transcribe_with_model(
+                source=source, model=model, model_name=model_name,
+            )
         else:
             model = whisper_cpp.load_model(model_name=model_name)
             transcribe = lambda source: whisper_cpp.transcribe_with_model(
@@ -74,6 +86,12 @@ def default_model_for_engine(engine: str) -> str:
         return "iic/SenseVoiceSmall"
     if engine == "whisper-cpp":
         return "base"
+    if engine == "sherpa-onnx":
+        return sherpa_onnx.DEFAULT_MODEL
+    if engine == "paraformer":
+        return "paraformer-zh"
+    if engine == "fun-asr-nano":
+        return "fun-asr-nano-2512"
     raise ValueError(f"Unsupported engine: {engine}")
 
 

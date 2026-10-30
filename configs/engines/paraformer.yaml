@@ -1,0 +1,10 @@
+# 记录配置；当前 CLI 尚不读取 YAML
+engine: paraformer
+model: paraformer-zh
+device: cpu
+num_threads: 4
+vad: false
+output_timestamp: true
+input:
+  sample_rate: 16000
+  max_duration_seconds: 30

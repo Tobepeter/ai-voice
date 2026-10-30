@@ -1,0 +1,10 @@
+{
+  "models": 2,
+  "rows": 10,
+  "same_case_order": true,
+  "exit_codes": [
+    0,
+    0
+  ],
+  "weight_hashes_match": true
+}

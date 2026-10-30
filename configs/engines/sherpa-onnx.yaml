@@ -1,0 +1,13 @@
+engine: sherpa-onnx
+model: sensevoice-int8-2024-07-17
+device: cpu
+language: auto
+# 与其他引擎配置一样，此文件记录约定；当前 CLI 尚不读取 YAML
+num_threads: 4
+use_itn: true
+input:
+  sample_rate: 16000
+  max_duration_seconds: 30
+output:
+  formats: [txt, json, srt]
+  segmentation: whole_clip

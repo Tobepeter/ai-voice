@@ -67,6 +67,12 @@ uv run python scripts/run_cosyvoice3_cases.py --group instruct
 uv run python scripts/run_cosyvoice3_cases.py --case user-instruct-cantonese
 ```
 
+CosyVoice3 streaming 对照测试：
+
+```bash
+external/CosyVoice/.venv/bin/python scripts/benchmark_cosyvoice3_streaming.py
+```
+
 对应配置：
 
 ```text
@@ -80,6 +86,19 @@ Qwen3-TTS 额外参数：
 --model 0.6b        更快一点的小模型
 --device cpu        默认，当前可靠
 --dtype float32     默认，当前可靠
+```
+
+Qwen3-TTS VoiceDesign 角色试镜：
+
+```bash
+external/qwen3-tts/.venv/bin/python scripts/run_qwen3_voice_design.py
+external/qwen3-tts/.venv/bin/python scripts/run_qwen3_voice_design.py --case bright-mascot
+```
+
+对应配置：
+
+```text
+configs/voice-design/qwen3-tts-characters.yaml
 ```
 
 指定输出：
@@ -109,3 +128,33 @@ node scripts/clone_voice_cosy.js \
   --target-text data/input/voice-cloning/texts/zh-basic.txt \
   --output ~/Downloads/cosy-from-file.wav
 ```
+
+## 语音横向对比页面
+
+```bash
+bash scripts/stt-ui.sh
+# 如果端口已占用
+bash scripts/stt-ui.sh --port 7861
+```
+
+打开 `http://127.0.0.1:7860`，录音或上传文件后点击「开始对比」，并排查看 Qwen、Nano、sherpa 的原文、简体与耗时。可先用「示例」测试；浏览器首次录音需要允许麦克风
+
+依赖：主工程 `.venv` 提供 Nano/sherpa/FSMN-VAD；`.temp/playground/mlx-stt/.venv` 提供 Qwen 和 Gradio，新增 UI 依赖固定在 `configs/stt-ui-requirements.txt`。后者可用 `uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt-ui-requirements.txt` 安装；模型沿用已经下载的全局缓存
+
+三个模型按相同 VAD 区间顺序处理，首次按需加载并常驻复用；原始录音的规范化 WAV 和结果保存在 `data/outputs/stt-ui/<时间-随机ID>/`，不进入 Git。页面显示识别和加载耗时，首次识别可能包含预热；进程峰值不是本次调用独占内存，也不是严格基准测试。没有参考答案时不计算准确率
+
+页面仅监听本机，不开启公网分享。停止启动命令会释放 worker；查看日志 `.temp/logs/stt-ui*.log`。录音/上传文件内容只在本机转写，长音频会自动分段；结果中的分段时间不是精确字幕边界
+
+简体转换使用 `opencc-python-reimplemented==0.1.7` 的 `t2s`，每列单独显示转换耗时（毫秒）。JSON 的 `text` 和 `segments` 保留原文，`text_simplified` 为转换结果，`simplification_seconds` 记录转换耗时；转换器初始化不计入逐次转换耗时
+
+「专有词汇（可选）」支持每行一个词，去除空行与重复词后传给 Qwen/Nano；sherpa 不使用热词。清空输入即取消下次请求的热词，常驻模型不保留上次词表。词表随当前页面保留，刷新后需重填；本次词表和各模型实际使用的词表记入 JSON
+
+## STT 构建
+
+`python3 scripts/build-stt.py`（或 `pnpm build:stt`）：构建忽略提交的 `dist/stt`，软链接到 `~/.local/bin/stt`。只使用已准备的环境，不安装依赖或下载模型。命令说明见 [stt](../docs/stt-cli.md)
+
+## STT 研究与复现
+
+环境准备、全局缓存和构建输入见 [复现说明](../docs/reproducibility.md)。Qwen / MLX / VAD / 长音频 / Apple 的历史配方已从临时目录整理到 [research/stt-2026-10-30](research/stt-2026-10-30/README.md)，日常使用不需要重跑这些实验
+
+原 20 配置评测的 `prepare_fair_stt.py`、`run_fair_stt.py`、`fair_stt_report.py` 沿用 [统一协议](../docs/stt-benchmark-protocol.md)。原始音频和全量输出不提交；报告生成与整理后的版本管理报告分开，避免覆盖当前结论

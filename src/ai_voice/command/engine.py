@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+import importlib.resources
+import json
+import os
+import select
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+from pathlib import Path
+
+from .runtime import Failure, MAX_MESSAGE, config, encode, paths
+
+
+class Engines:
+    def __init__(self):
+        self.workers = {}
+        self.ready = set()
+        self.progress = lambda stage: None
+
+    def loaded(self):
+        return sorted(name for name, process in list(self.workers.items())
+                      if name in self.ready and process.poll() is None)
+
+    def discard(self, name):
+        if name not in self.workers:
+            return
+        process = self.workers.pop(name)
+        process.kill()
+        process.wait(timeout=5)
+        for pipe in (process.stdin, process.stdout):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+        self.ready.discard(name)
+
+    def close(self):
+        for name in list(self.workers):
+            self.discard(name)
+
+    def call(self, name, payload, deadline):
+        data = encode(payload)
+        if len(data) > MAX_MESSAGE:
+            raise Failure("模型请求过大")
+        if name not in self.workers:
+            python = config()["mlx_python" if name == "qwen" else "python"]
+            if not Path(python).is_file():
+                raise Failure(f"缺少 Python 环境：{python}")
+            env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+            env.pop("PYTHONPATH", None)
+            # Worker stderr follows the daemon log, never the CLI text output.
+            self.workers[name] = subprocess.Popen(
+                [python, str(Path(sys.argv[0]).resolve()), "_worker", name],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, env=env,
+                cwd=paths()[1], bufsize=0,
+            )
+        process = self.workers[name]
+        try:
+            # Nonblocking writes share the response deadline and retry partial writes.
+            fd = process.stdin.fileno()
+            os.set_blocking(fd, False)
+            pending = memoryview(data)
+            while pending:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not select.select([], [fd], [], remaining)[1]:
+                    raise Failure("发送模型请求超时，模型进程已回收", 4)
+                try:
+                    written = os.write(fd, pending[:65536])
+                except BlockingIOError:
+                    continue
+                if written <= 0:
+                    raise Failure("模型请求管道已关闭")
+                pending = pending[written:]
+            result = bytearray()
+            while b"\n" not in result:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not select.select([process.stdout], [], [], remaining)[0]:
+                    raise Failure("识别/预热超时，模型进程已回收", 4)
+                part = os.read(process.stdout.fileno(), 65536)
+                if not part:
+                    raise Failure(f"{name} 进程退出；请检查依赖，见 {paths()[1] / 'daemon.log'}")
+                result.extend(part)
+                if len(result) > MAX_MESSAGE:
+                    raise Failure("模型响应过大")
+            response = json.loads(result.split(b"\n", 1)[0])
+            if not response["ok"]:
+                raise Failure(response["error"])
+            if payload["action"] != "prepare" and not response["result"].get("skipped"):
+                self.ready.add(name)
+            return response["result"]
+        except Exception:
+            self.discard(name)
+            raise
+
+    def execute(self, payload, deadline):
+        model = payload.get("model")
+        if model not in ("qwen", "nano", "sherpa"):
+            raise Failure("未知模型")
+        started = time.perf_counter()
+        # Private scratch is separate from the application-managed temp directory.
+        with tempfile.TemporaryDirectory(prefix="job-", dir=paths()[1]) as folder:
+            wav = Path(folder) / "audio.wav"
+            if payload["action"] == "warmup":
+                wav.write_bytes(importlib.resources.files("ai_voice.command").joinpath("warmup.wav").read_bytes())
+                with wave.open(str(wav)) as audio:
+                    frames = audio.getnframes()
+                # Preheat shared VAD too; it is needed even for a Qwen-only request.
+                self.progress("vad")
+                prepared = self.call("nano", dict(action="prepare", audio=str(wav)), deadline)
+                self.progress("model_warmup")
+                result = self.call(model, dict(action="warmup", audio=str(wav), frames=frames), deadline)
+            else:
+                source = Path(payload["audio"])
+                if not source.is_absolute() or not source.is_file():
+                    raise Failure(f"音频文件不存在或不是绝对路径：{source}")
+                self.progress("decoding")
+                try:
+                    subprocess.run(
+                        [config()["ffmpeg"], "-v", "error", "-nostdin", "-y", "-i", str(source),
+                         "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
+                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                        timeout=max(0.01, min(120, deadline - time.monotonic())),
+                    )
+                except subprocess.CalledProcessError as error:
+                    raise Failure(f"音频解码失败：{error.stderr.decode(errors='replace')[-1000:]}") from None
+                except subprocess.TimeoutExpired:
+                    raise Failure("音频解码超时", 4) from None
+                decode_seconds = time.perf_counter() - started
+                self.progress("vad")
+                prepared = self.call("nano", dict(action="prepare", audio=str(wav)), deadline)
+                self.progress("model_inference")
+                result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
+                    hotwords=payload.get("hotwords", []), raw=payload.get("raw", False)), deadline)
+                result["decode_seconds"] = decode_seconds
+            result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
+            return result

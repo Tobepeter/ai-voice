@@ -1,0 +1,8 @@
+# 安装在 .temp/playground/mlx-stt/.venv，沿用已验证的 MLX 环境
+# 实际安装版本由 scripts/stt-ui.sh 所用环境确定
+gradio==6.31.0
+mlx==0.32.4
+mlx-audio==0.6.3
+mlx-whisper==0.4.3
+soundfile==0.14.0
+opencc-python-reimplemented==0.1.7

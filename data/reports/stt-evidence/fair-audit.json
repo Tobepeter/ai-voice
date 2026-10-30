@@ -1,0 +1,18 @@
+{
+  "configurations": 20,
+  "engines": 6,
+  "devices": {
+    "cpu": 15,
+    "metal": 5
+  },
+  "calls": 3260,
+  "warmup_calls": 20,
+  "failures": 0,
+  "rows_per_config": 163,
+  "case_csv_rows": 2000,
+  "quality_csv_rows": 1920,
+  "manifest_sha256": "d4cb8a81b523a76a61de4cf6c55c87d58bfbe33f3268a45b492f0e45bfe97c7d",
+  "same_input_and_order": true,
+  "matching_totals": true,
+  "unit_tests_passed": 6
+}

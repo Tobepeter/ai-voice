@@ -15,6 +15,7 @@ external/CosyVoice/pretrained_models/Fun-CosyVoice3-0.5B
 - [multilingual.md](./multilingual.md)：官方 9 种常见语言的 user 声线样例
 - [instruct.md](./instruct.md)：26 条官方源码推荐 instruct prompt 全覆盖
 - [fine-grained.md](./fine-grained.md)：18 条文本内控制 token 和发音修补样例
+- [streaming.md](./streaming.md)：一个长文本样例的 direct vs streaming 时间线对照
 
 机器运行记录：
 
@@ -43,9 +44,11 @@ multilingual 是测试覆盖方式：把官方支持的多个语言逐个出样�
 
 ## 当前结论
 
-CosyVoice3 base 0.5B 在当前 Mac CPU 路线可以跑通。当前已生成 `57` 条音频，其中 multilingual `9` 条、instruct `26` 条、fine-grained `18` 条全部成功。单条加载大多约 `4.3s - 6.9s`，生成耗时随文本、语言和指令变化较大
+CosyVoice3 base 0.5B 在当前 Mac CPU 路线可以跑通。当前已生成 `57` 条常规分组音频，其中 multilingual `9` 条、instruct `26` 条、fine-grained `18` 条全部成功。另有 streaming 长文本对照样例 1 组。单条加载大多约 `4.3s - 6.9s`，生成耗时随文本、语言和指令变化较大
 
 SenseVoice 回转识别显示，大部分中文内容可回转；`zh-mixed` 的英文缩写 / 项目名回转较差，这更像“生成音频 + ASR 回转”共同造成的观察点，需要人工听感判断
+
+Streaming 长文本对照显示，当前 CPU 路线下首个 chunk 可以明显早于 direct 完整生成，但后续 chunk 产出远慢于播放速度，实时播放会断供；因此暂不值得先做前端播放器
 
 下一步人工听感优先听：
 
@@ -79,6 +82,8 @@ SenseVoice 回转识别显示，大部分中文内容可回转；`zh-mixed` 的�
 - `data/outputs/cosyvoice3/user/fine-grained/pinyin-hotfix.wav`
 - `data/outputs/cosyvoice3/user/fine-grained/pinyin-zhong.wav`
 - `data/outputs/cosyvoice3/user/fine-grained/english-phoneme-web.wav`
+- `data/outputs/cosyvoice3/user/streaming/long/direct.wav`
+- `data/outputs/cosyvoice3/user/streaming/long/streamed.wav`
 
 ## 输入和脚本
 

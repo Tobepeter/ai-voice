@@ -1,0 +1,2462 @@
+[
+  {
+    "config": "faster-whisper--base--cpu",
+    "engine": "faster-whisper",
+    "model": "base",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 0.976032542064786,
+    "warm_seconds": 0.5530409578932449,
+    "inference_seconds": 60.04769579169806,
+    "full_103_seconds": 63.31930241570808,
+    "speed_panel_median_seconds": 12.70853670698125,
+    "speed_panel_round_seconds": [
+      12.998567584902048,
+      12.70853670698125,
+      12.529931000201032
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.0989484000356695,
+    "audio_seconds": 569.686125,
+    "rtf": 0.10540487674980335,
+    "realtime_multiple": 9.487227069898031,
+    "peak_rss_mib": 873.65625,
+    "p50_seconds": 0.5651536250370555,
+    "p95_seconds": 0.7740579399629495,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 1,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 39,
+          "units": 151,
+          "rate": 0.2582781456953642
+        },
+        "zh": {
+          "errors": 27,
+          "units": 120,
+          "rate": 0.225
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 27,
+          "units": 120,
+          "rate": 0.225
+        },
+        "mixed": {
+          "errors": 39,
+          "units": 151,
+          "rate": 0.2582781456953642
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 27,
+          "units": 120,
+          "rate": 0.225
+        },
+        "mixed": {
+          "errors": 39,
+          "units": 151,
+          "rate": 0.2582781456953642
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 27,
+          "units": 120,
+          "rate": 0.225
+        },
+        "mixed": {
+          "errors": 39,
+          "units": 151,
+          "rate": 0.2582781456953642
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 367,
+        "units": 793,
+        "rate": 0.46279949558638084,
+        "raw_rate": 0.575031525851198
+      },
+      "zh": {
+        "errors": 116,
+        "units": 565,
+        "rate": 0.20530973451327433,
+        "raw_rate": 0.41397849462365593
+      },
+      "en": {
+        "errors": 12,
+        "units": 340,
+        "rate": 0.03529411764705882,
+        "raw_rate": 0.03529411764705882
+      }
+    },
+    "process_wall_seconds": 104.40718603134155,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "faster-whisper--large-v3--cpu",
+    "engine": "faster-whisper",
+    "model": "large-v3",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 5.5241294170264155,
+    "warm_seconds": 25.3730135000078,
+    "inference_seconds": 1326.403693621629,
+    "full_103_seconds": 1361.383953579585,
+    "speed_panel_median_seconds": 215.54078912583645,
+    "speed_panel_round_seconds": [
+      216.17654583312105,
+      214.2139300412964,
+      215.54078912583645
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 1.6781960597171854,
+    "audio_seconds": 569.686125,
+    "rtf": 2.328306124046165,
+    "realtime_multiple": 0.42949678724470525,
+    "peak_rss_mib": 3749.4375,
+    "p50_seconds": 12.704370978986844,
+    "p95_seconds": 19.852233123243785,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 120,
+        "units": 793,
+        "rate": 0.15132408575031525,
+        "raw_rate": 0.22950819672131148
+      },
+      "zh": {
+        "errors": 22,
+        "units": 565,
+        "rate": 0.03893805309734513,
+        "raw_rate": 0.07347670250896057
+      },
+      "en": {
+        "errors": 9,
+        "units": 340,
+        "rate": 0.026470588235294117,
+        "raw_rate": 0.026470588235294117
+      }
+    },
+    "process_wall_seconds": 2039.3969161510468,
+    "host_busy_samples": 6,
+    "host_sample_count": 406
+  },
+  {
+    "config": "faster-whisper--medium--cpu",
+    "engine": "faster-whisper",
+    "model": "medium",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 2.099869375000708,
+    "warm_seconds": 7.591237084008753,
+    "inference_seconds": 834.1622822013451,
+    "full_103_seconds": 872.9013436181704,
+    "speed_panel_median_seconds": 138.61981041671243,
+    "speed_panel_round_seconds": [
+      138.61981041671243,
+      143.56192987516988,
+      129.04053158673923
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 1.0792909341361645,
+    "audio_seconds": 569.686125,
+    "rtf": 1.4642489005701957,
+    "realtime_multiple": 0.6829439992139233,
+    "peak_rss_mib": 2176.578125,
+    "p50_seconds": 8.053620062535629,
+    "p95_seconds": 10.433023647620574,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 29,
+          "units": 151,
+          "rate": 0.19205298013245034
+        },
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 29,
+          "units": 151,
+          "rate": 0.19205298013245034
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 29,
+          "units": 151,
+          "rate": 0.19205298013245034
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 29,
+          "units": 151,
+          "rate": 0.19205298013245034
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 167,
+        "units": 793,
+        "rate": 0.21059268600252207,
+        "raw_rate": 0.308953341740227
+      },
+      "zh": {
+        "errors": 26,
+        "units": 565,
+        "rate": 0.04601769911504425,
+        "raw_rate": 0.1953405017921147
+      },
+      "en": {
+        "errors": 5,
+        "units": 340,
+        "rate": 0.014705882352941176,
+        "raw_rate": 0.014705882352941176
+      }
+    },
+    "process_wall_seconds": 1294.8548510074615,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "faster-whisper--small--cpu",
+    "engine": "faster-whisper",
+    "model": "small",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 1.221000040997751,
+    "warm_seconds": 1.8307125410065055,
+    "inference_seconds": 197.71739933465142,
+    "full_103_seconds": 208.7181797097437,
+    "speed_panel_median_seconds": 40.34215695632156,
+    "speed_panel_round_seconds": [
+      40.34215695632156,
+      40.094229124020785,
+      46.82069679221604
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.31410318723972686,
+    "audio_seconds": 569.686125,
+    "rtf": 0.34706374380217075,
+    "realtime_multiple": 2.8813150836349197,
+    "peak_rss_mib": 1320.625,
+    "p50_seconds": 1.9591832710430026,
+    "p95_seconds": 2.3076358534395696,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "zh": {
+          "errors": 17,
+          "units": 120,
+          "rate": 0.14166666666666666
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 17,
+          "units": 120,
+          "rate": 0.14166666666666666
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 17,
+          "units": 120,
+          "rate": 0.14166666666666666
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 17,
+          "units": 120,
+          "rate": 0.14166666666666666
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 140,
+        "units": 793,
+        "rate": 0.17654476670870115,
+        "raw_rate": 0.30138713745271123
+      },
+      "zh": {
+        "errors": 47,
+        "units": 565,
+        "rate": 0.0831858407079646,
+        "raw_rate": 0.23297491039426524
+      },
+      "en": {
+        "errors": 7,
+        "units": 340,
+        "rate": 0.020588235294117647,
+        "raw_rate": 0.020588235294117647
+      }
+    },
+    "process_wall_seconds": 340.2688570022583,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "faster-whisper--tiny--cpu",
+    "engine": "faster-whisper",
+    "model": "tiny",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 1.3565647500799969,
+    "warm_seconds": 0.2752558750798926,
+    "inference_seconds": 33.502085497486405,
+    "full_103_seconds": 36.23401720554102,
+    "speed_panel_median_seconds": 6.086153169977479,
+    "speed_panel_round_seconds": [
+      6.096397251472808,
+      6.086153169977479,
+      6.083340122597292
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.04738666082700706,
+    "audio_seconds": 569.686125,
+    "rtf": 0.05880797166595274,
+    "realtime_multiple": 17.004497378013745,
+    "peak_rss_mib": 636.703125,
+    "p50_seconds": 0.2900063955457881,
+    "p95_seconds": 0.4627596434147562,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 60,
+          "units": 151,
+          "rate": 0.3973509933774834
+        },
+        "zh": {
+          "errors": 24,
+          "units": 120,
+          "rate": 0.2
+        },
+        "en": {
+          "errors": 4,
+          "units": 118,
+          "rate": 0.03389830508474576
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 24,
+          "units": 120,
+          "rate": 0.2
+        },
+        "mixed": {
+          "errors": 60,
+          "units": 151,
+          "rate": 0.3973509933774834
+        },
+        "en": {
+          "errors": 4,
+          "units": 118,
+          "rate": 0.03389830508474576
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 24,
+          "units": 120,
+          "rate": 0.2
+        },
+        "mixed": {
+          "errors": 60,
+          "units": 151,
+          "rate": 0.3973509933774834
+        },
+        "en": {
+          "errors": 4,
+          "units": 118,
+          "rate": 0.03389830508474576
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 24,
+          "units": 120,
+          "rate": 0.2
+        },
+        "mixed": {
+          "errors": 60,
+          "units": 151,
+          "rate": 0.3973509933774834
+        },
+        "en": {
+          "errors": 4,
+          "units": 118,
+          "rate": 0.03389830508474576
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 732,
+        "units": 793,
+        "rate": 0.9230769230769231,
+        "raw_rate": 0.9962168978562421
+      },
+      "zh": {
+        "errors": 151,
+        "units": 565,
+        "rate": 0.2672566371681416,
+        "raw_rate": 0.471326164874552
+      },
+      "en": {
+        "errors": 20,
+        "units": 340,
+        "rate": 0.058823529411764705,
+        "raw_rate": 0.058823529411764705
+      }
+    },
+    "process_wall_seconds": 57.212092876434326,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "faster-whisper--turbo--cpu",
+    "engine": "faster-whisper",
+    "model": "turbo",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 2.289594916976057,
+    "warm_seconds": 8.408304875018075,
+    "inference_seconds": 832.1292175445706,
+    "full_103_seconds": 856.5983672107104,
+    "speed_panel_median_seconds": 167.21476258186158,
+    "speed_panel_round_seconds": [
+      167.21476258186158,
+      167.23929854098242,
+      167.10429033183027
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 1.3019306314573917,
+    "audio_seconds": 569.686125,
+    "rtf": 1.4606801553128412,
+    "realtime_multiple": 0.6846125733705372,
+    "peak_rss_mib": 2395.640625,
+    "p50_seconds": 8.300499604491051,
+    "p95_seconds": 8.530258773261448,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 37,
+          "units": 151,
+          "rate": 0.24503311258278146
+        },
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 37,
+          "units": 151,
+          "rate": 0.24503311258278146
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 37,
+          "units": 151,
+          "rate": 0.24503311258278146
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 37,
+          "units": 151,
+          "rate": 0.24503311258278146
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 132,
+        "units": 793,
+        "rate": 0.1664564943253468,
+        "raw_rate": 0.19167717528373265
+      },
+      "zh": {
+        "errors": 31,
+        "units": 565,
+        "rate": 0.05486725663716814,
+        "raw_rate": 0.08602150537634409
+      },
+      "en": {
+        "errors": 3,
+        "units": 340,
+        "rate": 0.008823529411764706,
+        "raw_rate": 0.008823529411764706
+      }
+    },
+    "process_wall_seconds": 1369.7511270046234,
+    "host_busy_samples": 0,
+    "host_sample_count": 272
+  },
+  {
+    "config": "fun-asr-nano--fun-asr-nano-2512--cpu",
+    "engine": "fun-asr-nano",
+    "model": "fun-asr-nano-2512",
+    "device": "cpu",
+    "dtype": "fp32",
+    "load_seconds": 13.248936249990948,
+    "warm_seconds": 0.8615071659442037,
+    "inference_seconds": 99.66636658343486,
+    "full_103_seconds": 101.97960575053003,
+    "speed_panel_median_seconds": 21.838339165202342,
+    "speed_panel_round_seconds": [
+      21.826471460051835,
+      21.958726167911664,
+      21.838339165202342
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.17003285033170093,
+    "audio_seconds": 569.686125,
+    "rtf": 0.17494961209286056,
+    "realtime_multiple": 5.7159315075772525,
+    "peak_rss_mib": 6213.75,
+    "p50_seconds": 0.924929604458157,
+    "p95_seconds": 1.5361803371750282,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 2,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 10,
+          "units": 151,
+          "rate": 0.06622516556291391
+        },
+        "zh": {
+          "errors": 1,
+          "units": 120,
+          "rate": 0.008333333333333333
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 1,
+          "units": 120,
+          "rate": 0.008333333333333333
+        },
+        "mixed": {
+          "errors": 10,
+          "units": 151,
+          "rate": 0.06622516556291391
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 1,
+          "units": 120,
+          "rate": 0.008333333333333333
+        },
+        "mixed": {
+          "errors": 10,
+          "units": 151,
+          "rate": 0.06622516556291391
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 1,
+          "units": 120,
+          "rate": 0.008333333333333333
+        },
+        "mixed": {
+          "errors": 10,
+          "units": 151,
+          "rate": 0.06622516556291391
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 82,
+        "units": 793,
+        "rate": 0.1034047919293821,
+        "raw_rate": 0.1034047919293821
+      },
+      "zh": {
+        "errors": 6,
+        "units": 565,
+        "rate": 0.010619469026548672,
+        "raw_rate": 0.023297491039426525
+      },
+      "en": {
+        "errors": 4,
+        "units": 340,
+        "rate": 0.011764705882352941,
+        "raw_rate": 0.011764705882352941
+      }
+    },
+    "process_wall_seconds": 182.68908286094666,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "paraformer--paraformer-zh--cpu",
+    "engine": "paraformer",
+    "model": "paraformer-zh",
+    "device": "cpu",
+    "dtype": "fp32",
+    "load_seconds": 3.8487422089092433,
+    "warm_seconds": 0.4710837500169873,
+    "inference_seconds": 47.55423641204834,
+    "full_103_seconds": 49.104702370008454,
+    "speed_panel_median_seconds": 9.581917583942413,
+    "speed_panel_round_seconds": [
+      9.459915127023123,
+      9.581917583942413,
+      9.601682707900181
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.0746046091745493,
+    "audio_seconds": 569.686125,
+    "rtf": 0.0834744507987593,
+    "realtime_multiple": 11.97971343843646,
+    "peak_rss_mib": 2275.21875,
+    "p50_seconds": 0.4742084165336564,
+    "p95_seconds": 0.5059737899457104,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 1,
+    "normalized_unstable_cases": 1,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "zh": {
+          "errors": 3,
+          "units": 120,
+          "rate": 0.025
+        },
+        "en": {
+          "errors": 14,
+          "units": 118,
+          "rate": 0.11864406779661017
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 3,
+          "units": 120,
+          "rate": 0.025
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 13,
+          "units": 118,
+          "rate": 0.11016949152542373
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 3,
+          "units": 120,
+          "rate": 0.025
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 13,
+          "units": 118,
+          "rate": 0.11016949152542373
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 3,
+          "units": 120,
+          "rate": 0.025
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 13,
+          "units": 118,
+          "rate": 0.11016949152542373
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 85,
+        "units": 793,
+        "rate": 0.10718789407313997,
+        "raw_rate": 0.10718789407313997
+      },
+      "zh": {
+        "errors": 9,
+        "units": 565,
+        "rate": 0.01592920353982301,
+        "raw_rate": 0.016129032258064516
+      },
+      "en": {
+        "errors": 42,
+        "units": 340,
+        "rate": 0.12352941176470589,
+        "raw_rate": 0.12352941176470589
+      }
+    },
+    "process_wall_seconds": 83.29537200927734,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "sensevoice--small--cpu",
+    "engine": "sensevoice",
+    "model": "small",
+    "device": "cpu",
+    "dtype": "fp32",
+    "load_seconds": 4.21990162495058,
+    "warm_seconds": 0.5020595830865204,
+    "inference_seconds": 51.407227376359515,
+    "full_103_seconds": 53.10895416839048,
+    "speed_panel_median_seconds": 10.33991779119242,
+    "speed_panel_round_seconds": [
+      10.33991779119242,
+      10.342108622309752,
+      10.232417125836946
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.08050638287701593,
+    "audio_seconds": 569.686125,
+    "rtf": 0.09023780836571985,
+    "realtime_multiple": 11.081829425058231,
+    "peak_rss_mib": 2325.984375,
+    "p50_seconds": 0.5140654999995604,
+    "p95_seconds": 0.5476551744155586,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 2,
+    "unstable_cases": 1,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "zh": {
+          "errors": 6,
+          "units": 120,
+          "rate": 0.05
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 6,
+          "units": 120,
+          "rate": 0.05
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 6,
+          "units": 120,
+          "rate": 0.05
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 6,
+          "units": 120,
+          "rate": 0.05
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 96,
+        "units": 793,
+        "rate": 0.1210592686002522,
+        "raw_rate": 0.1223203026481715
+      },
+      "zh": {
+        "errors": 26,
+        "units": 565,
+        "rate": 0.04601769911504425,
+        "raw_rate": 0.07885304659498207
+      },
+      "en": {
+        "errors": 8,
+        "units": 340,
+        "rate": 0.023529411764705882,
+        "raw_rate": 0.023529411764705882
+      }
+    },
+    "process_wall_seconds": 89.34873294830322,
+    "host_busy_samples": null,
+    "host_sample_count": null
+  },
+  {
+    "config": "sherpa-onnx--sensevoice-int8-2024-07-17--cpu",
+    "engine": "sherpa-onnx",
+    "model": "sensevoice-int8-2024-07-17",
+    "device": "cpu",
+    "dtype": "int8",
+    "load_seconds": 0.6538970000110567,
+    "warm_seconds": 0.057559499982744455,
+    "inference_seconds": 11.25011170876678,
+    "full_103_seconds": 12.007619999814779,
+    "speed_panel_median_seconds": 2.6843237893190235,
+    "speed_panel_round_seconds": [
+      2.8102257075952366,
+      2.6843237893190235,
+      2.4791084980824962
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.020900088676998843,
+    "audio_seconds": 569.686125,
+    "rtf": 0.0197479124294396,
+    "realtime_multiple": 50.638263845510565,
+    "peak_rss_mib": 1105.84375,
+    "p50_seconds": 0.10265454149339348,
+    "p95_seconds": 0.1936609503114596,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 0,
+    "normalized_unstable_cases": 0,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 5,
+          "units": 120,
+          "rate": 0.041666666666666664
+        },
+        "mixed": {
+          "errors": 12,
+          "units": 151,
+          "rate": 0.07947019867549669
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 96,
+        "units": 793,
+        "rate": 0.1210592686002522,
+        "raw_rate": 0.1223203026481715
+      },
+      "zh": {
+        "errors": 21,
+        "units": 565,
+        "rate": 0.03716814159292035,
+        "raw_rate": 0.06810035842293907
+      },
+      "en": {
+        "errors": 8,
+        "units": 340,
+        "rate": 0.023529411764705882,
+        "raw_rate": 0.023529411764705882
+      }
+    },
+    "process_wall_seconds": 21.093146085739136,
+    "host_busy_samples": 0,
+    "host_sample_count": 5
+  },
+  {
+    "config": "whisper-cpp--base--cpu",
+    "engine": "whisper-cpp",
+    "model": "base",
+    "device": "cpu",
+    "dtype": "f16-weights",
+    "load_seconds": 0.17133204091805965,
+    "warm_seconds": 1.220696208998561,
+    "inference_seconds": 128.0281836206559,
+    "full_103_seconds": 131.45106353668962,
+    "speed_panel_median_seconds": 25.631567875272594,
+    "speed_panel_round_seconds": [
+      25.66439058294054,
+      25.544352249242365,
+      25.631567875272594
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.1995668494446463,
+    "audio_seconds": 569.686125,
+    "rtf": 0.2247346003391884,
+    "realtime_multiple": 4.449693097950719,
+    "peak_rss_mib": 409.109375,
+    "p50_seconds": 1.2513549585128203,
+    "p95_seconds": 1.4633242979471106,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 2,
+    "unstable_cases": 17,
+    "normalized_unstable_cases": 13,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 45,
+          "units": 151,
+          "rate": 0.2980132450331126
+        },
+        "zh": {
+          "errors": 27,
+          "units": 120,
+          "rate": 0.225
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 29,
+          "units": 120,
+          "rate": 0.24166666666666667
+        },
+        "mixed": {
+          "errors": 32,
+          "units": 151,
+          "rate": 0.2119205298013245
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 26,
+          "units": 120,
+          "rate": 0.21666666666666667
+        },
+        "mixed": {
+          "errors": 42,
+          "units": 151,
+          "rate": 0.2781456953642384
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 25,
+          "units": 120,
+          "rate": 0.20833333333333334
+        },
+        "mixed": {
+          "errors": 32,
+          "units": 151,
+          "rate": 0.2119205298013245
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 204,
+        "units": 793,
+        "rate": 0.2572509457755359,
+        "raw_rate": 0.36065573770491804
+      },
+      "zh": {
+        "errors": 111,
+        "units": 565,
+        "rate": 0.19646017699115045,
+        "raw_rate": 0.4068100358422939
+      },
+      "en": {
+        "errors": 11,
+        "units": 340,
+        "rate": 0.03235294117647059,
+        "raw_rate": 0.03235294117647059
+      }
+    },
+    "process_wall_seconds": 210.8478708267212,
+    "host_busy_samples": 0,
+    "host_sample_count": 42
+  },
+  {
+    "config": "whisper-cpp--base--metal",
+    "engine": "whisper-cpp",
+    "model": "base",
+    "device": "metal",
+    "dtype": "f16-weights",
+    "load_seconds": 0.09506691701244563,
+    "warm_seconds": 0.08094570797402412,
+    "inference_seconds": 9.170786751084961,
+    "full_103_seconds": 9.318047376233153,
+    "speed_panel_median_seconds": 1.8857930388767272,
+    "speed_panel_round_seconds": [
+      1.8857930388767272,
+      1.861414625076577,
+      1.9618736647535115
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.014682745016013634,
+    "audio_seconds": 569.686125,
+    "rtf": 0.016097964034291624,
+    "realtime_multiple": 62.11965673856744,
+    "peak_rss_mib": 412.8125,
+    "p50_seconds": 0.08115881244884804,
+    "p95_seconds": 0.14125420000054872,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 2,
+    "unstable_cases": 15,
+    "normalized_unstable_cases": 12,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 41,
+          "units": 151,
+          "rate": 0.271523178807947
+        },
+        "zh": {
+          "errors": 29,
+          "units": 120,
+          "rate": 0.24166666666666667
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 26,
+          "units": 120,
+          "rate": 0.21666666666666667
+        },
+        "mixed": {
+          "errors": 31,
+          "units": 151,
+          "rate": 0.2052980132450331
+        },
+        "en": {
+          "errors": 3,
+          "units": 118,
+          "rate": 0.025423728813559324
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 25,
+          "units": 120,
+          "rate": 0.20833333333333334
+        },
+        "mixed": {
+          "errors": 41,
+          "units": 151,
+          "rate": 0.271523178807947
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 25,
+          "units": 120,
+          "rate": 0.20833333333333334
+        },
+        "mixed": {
+          "errors": 35,
+          "units": 151,
+          "rate": 0.23178807947019867
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 196,
+        "units": 793,
+        "rate": 0.2471626733921816,
+        "raw_rate": 0.3644388398486759
+      },
+      "zh": {
+        "errors": 120,
+        "units": 565,
+        "rate": 0.21238938053097345,
+        "raw_rate": 0.4032258064516129
+      },
+      "en": {
+        "errors": 12,
+        "units": 340,
+        "rate": 0.03529411764705882,
+        "raw_rate": 0.03529411764705882
+      }
+    },
+    "process_wall_seconds": 16.126453161239624,
+    "host_busy_samples": 0,
+    "host_sample_count": 4
+  },
+  {
+    "config": "whisper-cpp--large-v3--cpu",
+    "engine": "whisper-cpp",
+    "model": "large-v3",
+    "device": "cpu",
+    "dtype": "f16-weights",
+    "load_seconds": 0.788762041949667,
+    "warm_seconds": 16.6364926249953,
+    "inference_seconds": 1720.3638702967437,
+    "full_103_seconds": 1767.7468154616654,
+    "speed_panel_median_seconds": 349.33767246094067,
+    "speed_panel_round_seconds": [
+      349.33767246094067,
+      348.9055687082,
+      351.0260072108358
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 2.719935784834008,
+    "audio_seconds": 569.686125,
+    "rtf": 3.01984513015258,
+    "realtime_multiple": 0.33114280928355894,
+    "peak_rss_mib": 4058.203125,
+    "p50_seconds": 17.09711856249487,
+    "p95_seconds": 18.79444117708481,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 7,
+    "normalized_unstable_cases": 5,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 29,
+          "units": 151,
+          "rate": 0.19205298013245034
+        },
+        "zh": {
+          "errors": 9,
+          "units": 120,
+          "rate": 0.075
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 9,
+          "units": 120,
+          "rate": 0.075
+        },
+        "mixed": {
+          "errors": 24,
+          "units": 151,
+          "rate": 0.15894039735099338
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 22,
+          "units": 151,
+          "rate": 0.1456953642384106
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 24,
+          "units": 151,
+          "rate": 0.15894039735099338
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 127,
+        "units": 793,
+        "rate": 0.1601513240857503,
+        "raw_rate": 0.18789407313997478
+      },
+      "zh": {
+        "errors": 30,
+        "units": 565,
+        "rate": 0.05309734513274336,
+        "raw_rate": 0.0985663082437276
+      },
+      "en": {
+        "errors": 6,
+        "units": 340,
+        "rate": 0.01764705882352941,
+        "raw_rate": 0.01764705882352941
+      }
+    },
+    "process_wall_seconds": 2835.4067480564117,
+    "host_busy_samples": 0,
+    "host_sample_count": 562
+  },
+  {
+    "config": "whisper-cpp--large-v3--metal",
+    "engine": "whisper-cpp",
+    "model": "large-v3",
+    "device": "metal",
+    "dtype": "f16-weights",
+    "load_seconds": 0.8496987499529496,
+    "warm_seconds": 0.8695205409312621,
+    "inference_seconds": 119.03709228767548,
+    "full_103_seconds": 121.95644603762776,
+    "speed_panel_median_seconds": 27.332904958864674,
+    "speed_panel_round_seconds": [
+      26.282076413743198,
+      27.332904958864674,
+      28.81596787541639
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.21281342426472852,
+    "audio_seconds": 569.686125,
+    "rtf": 0.20895206511774442,
+    "realtime_multiple": 4.785786632146949,
+    "peak_rss_mib": 4064.15625,
+    "p50_seconds": 1.1275450414977968,
+    "p95_seconds": 1.52736095560831,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 7,
+    "normalized_unstable_cases": 4,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 25,
+          "units": 151,
+          "rate": 0.16556291390728478
+        },
+        "zh": {
+          "errors": 9,
+          "units": 120,
+          "rate": 0.075
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 23,
+          "units": 151,
+          "rate": 0.152317880794702
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 23,
+          "units": 151,
+          "rate": 0.152317880794702
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 19,
+          "units": 151,
+          "rate": 0.12582781456953643
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 121,
+        "units": 793,
+        "rate": 0.15258511979823455,
+        "raw_rate": 0.19041614123581338
+      },
+      "zh": {
+        "errors": 30,
+        "units": 565,
+        "rate": 0.05309734513274336,
+        "raw_rate": 0.1039426523297491
+      },
+      "en": {
+        "errors": 6,
+        "units": 340,
+        "rate": 0.01764705882352941,
+        "raw_rate": 0.01764705882352941
+      }
+    },
+    "process_wall_seconds": 207.78331327438354,
+    "host_busy_samples": 0,
+    "host_sample_count": 42
+  },
+  {
+    "config": "whisper-cpp--large-v3-turbo--cpu",
+    "engine": "whisper-cpp",
+    "model": "large-v3-turbo",
+    "device": "cpu",
+    "dtype": "f16-weights",
+    "load_seconds": 0.4127098749158904,
+    "warm_seconds": 15.240618458017707,
+    "inference_seconds": 1536.703443334205,
+    "full_103_seconds": 1582.0495950422483,
+    "speed_panel_median_seconds": 308.44011724891607,
+    "speed_panel_round_seconds": [
+      308.44011724891607,
+      308.2936180839315,
+      308.66261758224573
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 2.4015082784337416,
+    "audio_seconds": 569.686125,
+    "rtf": 2.697456328841088,
+    "realtime_multiple": 0.370719625488666,
+    "peak_rss_mib": 1953.421875,
+    "p50_seconds": 15.329479083477054,
+    "p95_seconds": 15.649747379490872,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 6,
+    "normalized_unstable_cases": 4,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 34,
+          "units": 151,
+          "rate": 0.2251655629139073
+        },
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 33,
+          "units": 151,
+          "rate": 0.2185430463576159
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 35,
+          "units": 151,
+          "rate": 0.23178807947019867
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 38,
+          "units": 151,
+          "rate": 0.25165562913907286
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 131,
+        "units": 793,
+        "rate": 0.16519546027742749,
+        "raw_rate": 0.19546027742749053
+      },
+      "zh": {
+        "errors": 33,
+        "units": 565,
+        "rate": 0.0584070796460177,
+        "raw_rate": 0.0913978494623656
+      },
+      "en": {
+        "errors": 4,
+        "units": 340,
+        "rate": 0.011764705882352941,
+        "raw_rate": 0.011764705882352941
+      }
+    },
+    "process_wall_seconds": 2523.8697690963745,
+    "host_busy_samples": 0,
+    "host_sample_count": 501
+  },
+  {
+    "config": "whisper-cpp--large-v3-turbo--metal",
+    "engine": "whisper-cpp",
+    "model": "large-v3-turbo",
+    "device": "metal",
+    "dtype": "f16-weights",
+    "load_seconds": 0.46921583299990743,
+    "warm_seconds": 0.48471779201645404,
+    "inference_seconds": 74.80257916788105,
+    "full_103_seconds": 76.81595245876815,
+    "speed_panel_median_seconds": 15.512270664679818,
+    "speed_panel_round_seconds": [
+      15.512270664679818,
+      15.51156703941524,
+      16.213074580882676
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.12077821377713271,
+    "audio_seconds": 569.686125,
+    "rtf": 0.1313048991106832,
+    "realtime_multiple": 7.615862064347287,
+    "peak_rss_mib": 1958.578125,
+    "p50_seconds": 0.727790916513186,
+    "p95_seconds": 0.8782110333500895,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 7,
+    "normalized_unstable_cases": 4,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 36,
+          "units": 151,
+          "rate": 0.23841059602649006
+        },
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 35,
+          "units": 151,
+          "rate": 0.23178807947019867
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 38,
+          "units": 151,
+          "rate": 0.25165562913907286
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 37,
+          "units": 151,
+          "rate": 0.24503311258278146
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 121,
+        "units": 793,
+        "rate": 0.15258511979823455,
+        "raw_rate": 0.18032786885245902
+      },
+      "zh": {
+        "errors": 35,
+        "units": 565,
+        "rate": 0.061946902654867256,
+        "raw_rate": 0.0931899641577061
+      },
+      "en": {
+        "errors": 4,
+        "units": 340,
+        "rate": 0.011764705882352941,
+        "raw_rate": 0.011764705882352941
+      }
+    },
+    "process_wall_seconds": 126.05869102478027,
+    "host_busy_samples": 0,
+    "host_sample_count": 25
+  },
+  {
+    "config": "whisper-cpp--large-v3-turbo-q5_0--cpu",
+    "engine": "whisper-cpp",
+    "model": "large-v3-turbo-q5_0",
+    "device": "cpu",
+    "dtype": "q5_0",
+    "load_seconds": 0.19165020796936005,
+    "warm_seconds": 15.366538915899582,
+    "inference_seconds": 1538.6111877112417,
+    "full_103_seconds": 1584.2893361703027,
+    "speed_panel_median_seconds": 308.3018927068915,
+    "speed_panel_round_seconds": [
+      308.4333995000925,
+      308.12069383100607,
+      308.3018927068915
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 2.40043206505101,
+    "audio_seconds": 569.686125,
+    "rtf": 2.700805092824126,
+    "realtime_multiple": 0.37025996531809674,
+    "peak_rss_mib": 951.59375,
+    "p50_seconds": 15.374290666542947,
+    "p95_seconds": 15.602882079809206,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 5,
+    "normalized_unstable_cases": 4,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 34,
+          "units": 151,
+          "rate": 0.2251655629139073
+        },
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 35,
+          "units": 151,
+          "rate": 0.23178807947019867
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 38,
+          "units": 151,
+          "rate": 0.25165562913907286
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 135,
+        "units": 793,
+        "rate": 0.17023959646910466,
+        "raw_rate": 0.2042875157629256
+      },
+      "zh": {
+        "errors": 32,
+        "units": 565,
+        "rate": 0.05663716814159292,
+        "raw_rate": 0.08781362007168458
+      },
+      "en": {
+        "errors": 6,
+        "units": 340,
+        "rate": 0.01764705882352941,
+        "raw_rate": 0.01764705882352941
+      }
+    },
+    "process_wall_seconds": 2526.084440946579,
+    "host_busy_samples": 0,
+    "host_sample_count": 501
+  },
+  {
+    "config": "whisper-cpp--large-v3-turbo-q5_0--metal",
+    "engine": "whisper-cpp",
+    "model": "large-v3-turbo-q5_0",
+    "device": "metal",
+    "dtype": "q5_0",
+    "load_seconds": 0.20477824995759875,
+    "warm_seconds": 0.5159359580138698,
+    "inference_seconds": 64.87295370781794,
+    "full_103_seconds": 66.6755576657597,
+    "speed_panel_median_seconds": 14.629653499810956,
+    "speed_panel_round_seconds": [
+      13.972258375957608,
+      14.629653499810956,
+      15.539462874643505
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.11390617505848015,
+    "audio_seconds": 569.686125,
+    "rtf": 0.11387490560318271,
+    "realtime_multiple": 8.781566006163615,
+    "peak_rss_mib": 882.15625,
+    "p50_seconds": 0.64879018755164,
+    "p95_seconds": 0.7139016295259353,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 7,
+    "normalized_unstable_cases": 6,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 34,
+          "units": 151,
+          "rate": 0.2251655629139073
+        },
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 7,
+          "units": 120,
+          "rate": 0.058333333333333334
+        },
+        "mixed": {
+          "errors": 35,
+          "units": 151,
+          "rate": 0.23178807947019867
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 31,
+          "units": 151,
+          "rate": 0.2052980132450331
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 8,
+          "units": 120,
+          "rate": 0.06666666666666667
+        },
+        "mixed": {
+          "errors": 39,
+          "units": 151,
+          "rate": 0.2582781456953642
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 127,
+        "units": 793,
+        "rate": 0.1601513240857503,
+        "raw_rate": 0.1828499369482976
+      },
+      "zh": {
+        "errors": 34,
+        "units": 565,
+        "rate": 0.06017699115044248,
+        "raw_rate": 0.0913978494623656
+      },
+      "en": {
+        "errors": 4,
+        "units": 340,
+        "rate": 0.011764705882352941,
+        "raw_rate": 0.011764705882352941
+      }
+    },
+    "process_wall_seconds": 112.91678881645203,
+    "host_busy_samples": 0,
+    "host_sample_count": 23
+  },
+  {
+    "config": "whisper-cpp--small--cpu",
+    "engine": "whisper-cpp",
+    "model": "small",
+    "device": "cpu",
+    "dtype": "f16-weights",
+    "load_seconds": 0.1649809170048684,
+    "warm_seconds": 3.675310334074311,
+    "inference_seconds": 376.84775033569895,
+    "full_103_seconds": 387.85465404274873,
+    "speed_panel_median_seconds": 76.53676895983517,
+    "speed_panel_round_seconds": [
+      76.69076595827937,
+      76.53676895983517,
+      76.51052333321422
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.5959136765380046,
+    "audio_seconds": 569.686125,
+    "rtf": 0.6615006646610868,
+    "realtime_multiple": 1.5117142784918287,
+    "peak_rss_mib": 887.296875,
+    "p50_seconds": 3.7469637710019015,
+    "p95_seconds": 4.160363216634141,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 11,
+    "normalized_unstable_cases": 8,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 25,
+          "units": 151,
+          "rate": 0.16556291390728478
+        },
+        "zh": {
+          "errors": 16,
+          "units": 120,
+          "rate": 0.13333333333333333
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 15,
+          "units": 120,
+          "rate": 0.125
+        },
+        "mixed": {
+          "errors": 26,
+          "units": 151,
+          "rate": 0.17218543046357615
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 18,
+          "units": 120,
+          "rate": 0.15
+        },
+        "mixed": {
+          "errors": 30,
+          "units": 151,
+          "rate": 0.1986754966887417
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 16,
+          "units": 120,
+          "rate": 0.13333333333333333
+        },
+        "mixed": {
+          "errors": 32,
+          "units": 151,
+          "rate": 0.2119205298013245
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 149,
+        "units": 793,
+        "rate": 0.18789407313997478,
+        "raw_rate": 0.31904161412358134
+      },
+      "zh": {
+        "errors": 50,
+        "units": 565,
+        "rate": 0.08849557522123894,
+        "raw_rate": 0.23297491039426524
+      },
+      "en": {
+        "errors": 7,
+        "units": 340,
+        "rate": 0.020588235294117647,
+        "raw_rate": 0.020588235294117647
+      }
+    },
+    "process_wall_seconds": 621.6159329414368,
+    "host_busy_samples": 0,
+    "host_sample_count": 124
+  },
+  {
+    "config": "whisper-cpp--small--metal",
+    "engine": "whisper-cpp",
+    "model": "small",
+    "device": "metal",
+    "dtype": "f16-weights",
+    "load_seconds": 0.18216462503187358,
+    "warm_seconds": 0.180369499954395,
+    "inference_seconds": 18.976475077448413,
+    "full_103_seconds": 19.397561119520105,
+    "speed_panel_median_seconds": 4.018153250101022,
+    "speed_panel_round_seconds": [
+      4.045644668280147,
+      3.9530606240732595,
+      4.018153250101022
+    ],
+    "speed_panel_audio_seconds": 128.436,
+    "speed_panel_rtf": 0.03128525686023406,
+    "audio_seconds": 569.686125,
+    "rtf": 0.033310404176419804,
+    "realtime_multiple": 30.020650446141772,
+    "peak_rss_mib": 889.921875,
+    "p50_seconds": 0.18187172897160053,
+    "p95_seconds": 0.2662725624453742,
+    "errors": 0,
+    "empty_speech_outputs": 0,
+    "silence_nonempty": 3,
+    "unstable_cases": 11,
+    "normalized_unstable_cases": 9,
+    "speed_panel_quality": {
+      "0": {
+        "mixed": {
+          "errors": 25,
+          "units": 151,
+          "rate": 0.16556291390728478
+        },
+        "zh": {
+          "errors": 19,
+          "units": 120,
+          "rate": 0.15833333333333333
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "1": {
+        "zh": {
+          "errors": 18,
+          "units": 120,
+          "rate": 0.15
+        },
+        "mixed": {
+          "errors": 27,
+          "units": 151,
+          "rate": 0.17880794701986755
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "2": {
+        "zh": {
+          "errors": 19,
+          "units": 120,
+          "rate": 0.15833333333333333
+        },
+        "mixed": {
+          "errors": 23,
+          "units": 151,
+          "rate": 0.152317880794702
+        },
+        "en": {
+          "errors": 1,
+          "units": 118,
+          "rate": 0.00847457627118644
+        }
+      },
+      "3": {
+        "zh": {
+          "errors": 18,
+          "units": 120,
+          "rate": 0.15
+        },
+        "mixed": {
+          "errors": 28,
+          "units": 151,
+          "rate": 0.18543046357615894
+        },
+        "en": {
+          "errors": 2,
+          "units": 118,
+          "rate": 0.01694915254237288
+        }
+      }
+    },
+    "scores": {
+      "mixed": {
+        "errors": 144,
+        "units": 793,
+        "rate": 0.18158890290037832,
+        "raw_rate": 0.27994955863808324
+      },
+      "zh": {
+        "errors": 52,
+        "units": 565,
+        "rate": 0.0920353982300885,
+        "raw_rate": 0.25089605734767023
+      },
+      "en": {
+        "errors": 4,
+        "units": 340,
+        "rate": 0.011764705882352941,
+        "raw_rate": 0.011764705882352941
+      }
+    },
+    "process_wall_seconds": 32.26686906814575,
+    "host_busy_samples": 0,
+    "host_sample_count": 7
+  }
+]

@@ -1,0 +1,13 @@
+# 记录配置；当前 CLI 尚不读取 YAML
+engine: fun-asr-nano
+model: fun-asr-nano-2512
+device: cpu
+num_threads: 4
+llm_dtype: fp32
+vad: false
+itn: true
+hotwords: []
+max_length: 256
+input:
+  sample_rate: 16000
+  max_duration_seconds: 30
