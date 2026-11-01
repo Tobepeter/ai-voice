@@ -16,7 +16,7 @@ from opencc import OpenCC
 from ai_voice.eval.metrics import edit_distance
 
 CONVERTER = OpenCC("t2s")
-ROOT = Path("data/outputs/fair-2026-10-30")
+ROOT = Path("data/outputs/fair-stt")
 
 
 def normalize(text, canonical=True):
@@ -45,7 +45,7 @@ def score(reference, text, group, canonical=True):
 
 
 def main():
-    manifest = json.loads(Path("data/input/fair-2026-10-30/manifest.json").read_text())
+    manifest = json.loads(Path("data/input/fair-stt/manifest.json").read_text())
     cases = {r["case_id"]: r for r in manifest["samples"]}
     speech_seconds = sum(r["duration"] for r in cases.values() if r["group"] != "silence")
     summaries, details = [], []
@@ -233,7 +233,7 @@ def example_lines(cases):
 
 
 def render(summaries, cases):
-    path = Path("data/reports/fair-stt-2026-10-30.md")
+    path = Path("data/reports/fair-stt.md")
     lines = ["# 本机 STT 统一重测", "", "日期：2026-10-30", "",
         f"已完成 {len(summaries)} / 20 配置。性能使用 100 条真人语音（569.686 秒）+ 3 条静音；质量评分使用其中 96 条完整参考，4 条含 [UNK] 的标注统一排除。所有配置使用同一冻结输入；以下结论只限本批样本", "",
         "## 统一条件", "",
@@ -272,15 +272,15 @@ def render(summaries, cases):
         "Metal 的 base/small/Q5 初次完成全部调用后，在退出阶段触发 GGML 资源释放断言；测试入口补充显式 whisper_free 后，将三组原记录归档并完整重跑。正式汇总只接收进程 exit_code=0 且记录完整的配置。修复发生在计时和峰值采集后，不改变识别参数；已成功退出的 CPU 结果仍有效。\n\n旧 faster-whisper large/turbo 的中止不能判定为推理慢：检查缓存时缺少完整 model.bin，只有配置与 .incomplete。本轮补齐权重并离线运行。新大权重经 SHA256 核验；whisper.cpp large/turbo/Q5 使用官方源权重和官方转换/量化工具生成，结果与固定 HF 发布版字节完全一致", "",
         "Whisper.cpp 使用安装的 1.8.4 动态库常驻加载，避免 CLI 每条重启。没有额外逐字对齐、分句字幕或说话人分离，因此本表不评价字幕时间戳。公开语料可能存在训练覆盖或基准适配，100 条不能代表所有应用，也不应把很小差距视为普遍优劣", "",
         "## 可复核产物", "",
-        "- [全量汇总 CSV](../outputs/fair-2026-10-30/summary.csv)",
-        "- [逐条原文、模型输出、错误率与原始音频路径 CSV](../outputs/fair-2026-10-30/cases.csv)",
-        "- [汇总 JSON：重复测速三轮、原始分数等](../outputs/fair-2026-10-30/summary.json)",
-        "- [相对 sherpa 的成对不确定性](../outputs/fair-2026-10-30/paired-uncertainty.json)：按说话人进行 2000 次 cluster bootstrap，负差值为错误率降低；仅反映本批样本的抽样波动，不包含完整的解码运行波动，也不能消除公开集偏差",
-        "- [冻结物料清单](../input/fair-2026-10-30/manifest.json)",
-        "- [物料完整性审计](../outputs/fair-2026-10-30/input-audit.json)：原始/预处理文件哈希、参考 TXT、格式、时长与去重",
-        "- [配置与输出完整性审计](../outputs/fair-2026-10-30/audit.json)：20 配置、相同输入和调用顺序、3260 次调用、汇总与明细一致",
-        "- [逐条音频与答案入口](../input/fair-2026-10-30/README.md)",
-        "- [进程状态及失败记录](../outputs/fair-2026-10-30/status.json)",
+        "- [全量汇总 CSV](../outputs/fair-stt/summary.csv)",
+        "- [逐条原文、模型输出、错误率与原始音频路径 CSV](../outputs/fair-stt/cases.csv)",
+        "- [汇总 JSON：重复测速三轮、原始分数等](../outputs/fair-stt/summary.json)",
+        "- [相对 sherpa 的成对不确定性](../outputs/fair-stt/paired-uncertainty.json)：按说话人进行 2000 次 cluster bootstrap，负差值为错误率降低；仅反映本批样本的抽样波动，不包含完整的解码运行波动，也不能消除公开集偏差",
+        "- [冻结物料清单](../input/fair-stt/manifest.json)",
+        "- [物料完整性审计](../outputs/fair-stt/input-audit.json)：原始/预处理文件哈希、参考 TXT、格式、时长与去重",
+        "- [配置与输出完整性审计](../outputs/fair-stt/audit.json)：20 配置、相同输入和调用顺序、3260 次调用、汇总与明细一致",
+        "- [逐条音频与答案入口](../input/fair-stt/README.md)",
+        "- [进程状态及失败记录](../outputs/fair-stt/status.json)",
         "- 每配置目录保留 info.json、rows.jsonl、process.log、process.json；完整 103 条总耗时与静音原始输出可查", "",
         "## 来源", "",
         "- [AISHELL-1](https://www.openslr.org/33/)：Apache 2.0；[取样镜像](https://huggingface.co/datasets/TwinkStart/AISHELL-1)",

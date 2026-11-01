@@ -1,6 +1,6 @@
 # MLX 轻量候选验证
 
-> 历史阶段：5 条探针。Qwen 全量、Apple 转写和 VAD 后续已完成，见 [补测](./priority-stt-2026-10-30.md)；日常选择以 [当前决策](../../docs/stt-research.md) 为准。下文“后续进入 100 条”等仅是当时计划
+> 历史阶段：5 条探针。Qwen 全量、Apple 转写和 VAD 后续已完成，见 [补测](./priority-stt.md)；日常选择以 [当前决策](../../docs/stt-research.md) 为准。下文“后续进入 100 条”等仅是当时计划
 
 2026-10-30，M4 Max / 64 GiB。两模型各完成 5 条、均正常退出。这是可用性小样本，不替代 100 条正式排名
 
@@ -33,7 +33,7 @@
 
 ### aishell-test-05000
 
-原音：`data/input/fair-2026-10-30/audio/aishell-test-05000.wav`
+原音：`data/input/fair-stt/audio/aishell-test-05000.wav`
 
 参考：在战区上空形成有效韧的信息网络
 
@@ -45,7 +45,7 @@
 
 ### aishell-test-06850
 
-原音：`data/input/fair-2026-10-30/audio/aishell-test-06850.wav`
+原音：`data/input/fair-stt/audio/aishell-test-06850.wav`
 
 参考：视频中国三比一大胜俄罗斯独占女排世界杯榜首
 
@@ -57,7 +57,7 @@
 
 ### ascend-test-01058
 
-原音：`data/input/fair-2026-10-30/audio/ascend-test-01058.wav`
+原音：`data/input/fair-stt/audio/ascend-test-01058.wav`
 
 参考：对因为就是有有的甚至就是老师布置作业就是他可以创建一个group
 
@@ -69,7 +69,7 @@
 
 ### ascend-test-00312
 
-原音：`data/input/fair-2026-10-30/audio/ascend-test-00312.wav`
+原音：`data/input/fair-stt/audio/ascend-test-00312.wav`
 
 参考：呃怎么之类的就是我们希望透过多轮就是monitor的方式然后最后让这个system可以帮助我们完成某一项任务
 
@@ -81,7 +81,7 @@
 
 ### librispeech-test-02130
 
-原音：`data/input/fair-2026-10-30/audio/librispeech-test-02130.wav`
+原音：`data/input/fair-stt/audio/librispeech-test-02130.wav`
 
 参考：SHE MAKES EFFORT AFTER EFFORT TREMBLING WITH EAGERNESS AND WHEN SHE FAILS TO REPRODUCE WHAT SHE SEES SHE WORKS HERSELF INTO A FRENZY OF GRIEF AND DISAPPOINTMENT
 
@@ -97,8 +97,8 @@
 - mlx-whisper 可运行且本轮识别快于音频时长，但混读省略明显、首次加载偏长；暂不优先扩大，保留已有 whisper.cpp turbo Q5 基线
 - Apple SpeechTranscriber 可用，已安装 zh_CN/zh_TW；仅完成可用性查询，未完成转写，不列入质量比较
 - 模型走固定全局 Hugging Face 缓存，主权重 SHA256 已核对；隔离环境未改变主工程依赖
-- 原始输出、版本、固定 revision、文件哈希及进程退出记录：`data/outputs/mlx-probe-2026-10-30/`
-- 脚本：`scripts/research/stt-2026-10-30/mlx-probe.py`、`run-mlx-probe.py`、`report-mlx-probe.py`；环境：`.temp/playground/mlx-stt/.venv`
+- 原始输出、版本、固定 revision、文件哈希及进程退出记录：`data/outputs/mlx-probe/`
+- 脚本：`scripts/research/stt/mlx-probe.py`、`run-mlx-probe.py`、`report-mlx-probe.py`；环境：`.temp/playground/mlx-stt/.venv`
 - 两份模型下载分别 220.85 秒与 281.04 秒；此前网络低速为历史准备问题，不作为推理性能证据
 
 ## 仓库归档

@@ -7,13 +7,14 @@ from pathlib import Path
 import mlx.core as mx
 import soundfile as sf
 kind=sys.argv[1]
-root=Path('data/outputs/mlx-probe-2026-10-30')
-models=json.loads((root/'models.json').read_text())
+root=Path('data/outputs/priority-stt')
+models=json.loads(Path('data/outputs/mlx-probe/models.json').read_text())
 model_info=next(m for m in models if ('Qwen' in m['repo'])==(kind=='qwen'))
-manifest=json.loads(Path('data/input/fair-2026-10-30/manifest.json').read_text())
-cases=[]
-for group,n in [('zh',2),('mixed',2),('en',1)]:
- cases += [c for c in manifest['samples'] if c['group']==group and '[UNK]' not in c['reference']][:n]
+manifest=json.loads(Path('data/input/fair-stt/manifest.json').read_text())
+cases=manifest['samples']
+speed=[]
+for group,n in [('zh',8),('mixed',8),('en',4)]: speed += [c for c in cases if c['group']==group][:n]
+cases=[dict(c,repeat=0) for c in cases]+[dict(c,repeat=i) for i in range(1,4) for c in speed]
 (root/'cases.json').write_text(json.dumps(cases,ensure_ascii=False,indent=2))
 def read(path):
  a,sr=sf.read(path,dtype='float32'); assert sr==16000 and a.ndim==1
@@ -46,10 +47,8 @@ try:
  _,out['warm_seconds']=guarded(lambda:run(warm_audio));save()
  for c,a in zip(cases,samples):
   text,elapsed=guarded(lambda:run(a))
-  row=dict(case_id=c['case_id'],reference=c['reference'],text=text,seconds=elapsed,audio_seconds=c['duration'])
+  row=dict(case_id=c['case_id'],repeat=c['repeat'],reference=c['reference'],text=text,seconds=elapsed,audio_seconds=c['duration'])
   out['rows'].append(row);save();print(json.dumps(row,ensure_ascii=False),flush=True)
-  if elapsed>2*c['duration']:
-   out['stopped_reason']='超过音频时长两倍';break
- out['completed']=len(out['rows'])==5;save()
+ out['completed']=len(out['rows'])==len(cases);save()
 except Exception as e:
  out['error']=repr(e);save();raise

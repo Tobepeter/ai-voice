@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-ROOT = Path("data/input/fair-2026-10-30")
+ROOT = Path("data/input/fair-stt")
 SEED = 20261030
 
 

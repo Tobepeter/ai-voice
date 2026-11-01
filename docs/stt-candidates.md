@@ -32,7 +32,7 @@
 
 VAD 与两分钟级分段验证已做，且接入 UI；简体与词表已做。自然长中文/噪声/远场/小时级会议/精确字幕/实时流式仍未完成，按实际需求推进，不再广撒网扩模型
 
-证据：[完整基线](../data/reports/fair-stt-2026-10-30.md)、[MLX 探针](../data/reports/mlx-probe-2026-10-30.md)、[补测](../data/reports/priority-stt-2026-10-30.md)、[UI](../scripts/README.md)
+证据：[完整基线](../data/reports/fair-stt.md)、[MLX 探针](../data/reports/mlx-probe.md)、[补测](../data/reports/priority-stt.md)、[UI](../scripts/README.md)
 
 ## 官方来源（本轮已查阅，非新一轮维护状态调查）
 

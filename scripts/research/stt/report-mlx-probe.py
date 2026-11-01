@@ -3,9 +3,9 @@ import json,sys
 from pathlib import Path
 sys.path.insert(0,'scripts')
 from fair_stt_report import score
-r=Path('data/outputs/mlx-probe-2026-10-30');cases=json.loads((r/'cases.json').read_text());ids={c['case_id'] for c in cases}; comparisons={}
+r=Path('data/outputs/mlx-probe');cases=json.loads((r/'cases.json').read_text());ids={c['case_id'] for c in cases}; comparisons={}
 for name in ['fun-asr-nano--fun-asr-nano-2512--cpu','sherpa-onnx--sensevoice-int8-2024-07-17--cpu','whisper-cpp--large-v3-turbo-q5_0--metal']:
- rows=[json.loads(l) for l in (Path('data/outputs/fair-2026-10-30')/name/'rows.jsonl').read_text().splitlines()]
+ rows=[json.loads(l) for l in (Path('data/outputs/fair-stt')/name/'rows.jsonl').read_text().splitlines()]
  comparisons[name]=[x for x in rows if x['case_id'] in ids and x['repeat']==0]
 for kind in ['qwen','whisper']:comparisons[kind]=json.loads((r/f'{kind}.json').read_text())['rows']
 summary=[]
@@ -25,6 +25,6 @@ for c in cases:
  lines += ['### '+c['case_id'],'','原音：`'+c['audio']+'`','','参考：'+c['reference'],'']
  for name,rows in comparisons.items():lines.append('- '+name+'：'+next(x['text'] for x in rows if x['case_id']==c['case_id']))
  lines.append('')
-lines+=['## 决策与产物','', '- Qwen 通过轻量门槛，值得后续进入冻结 100 条正式对照，但 5 条不足以替换 Nano 质量主线','- mlx-whisper 可运行且本轮识别快于音频时长，但混读省略明显、首次加载偏长；暂不优先扩大，保留已有 whisper.cpp turbo Q5 基线','- Apple SpeechTranscriber 可用，已安装 zh_CN/zh_TW；仅完成可用性查询，未完成转写，不列入质量比较','- 模型走固定全局 Hugging Face 缓存，主权重 SHA256 已核对；隔离环境未改变主工程依赖','- 原始输出、版本、固定 revision、文件哈希及进程退出记录：`data/outputs/mlx-probe-2026-10-30/`','- 脚本：`scripts/research/stt-2026-10-30/mlx-probe.py`、`run-mlx-probe.py`、`report-mlx-probe.py`；环境：`.temp/playground/mlx-stt/.venv`','- 两份模型下载分别 220.85 秒与 %.2f 秒；此前网络低速为历史准备问题，不作为推理性能证据'%json.loads((r/'models.json').read_text())[1]['download_seconds']]
+lines+=['## 决策与产物','', '- Qwen 通过轻量门槛，值得后续进入冻结 100 条正式对照，但 5 条不足以替换 Nano 质量主线','- mlx-whisper 可运行且本轮识别快于音频时长，但混读省略明显、首次加载偏长；暂不优先扩大，保留已有 whisper.cpp turbo Q5 基线','- Apple SpeechTranscriber 可用，已安装 zh_CN/zh_TW；仅完成可用性查询，未完成转写，不列入质量比较','- 模型走固定全局 Hugging Face 缓存，主权重 SHA256 已核对；隔离环境未改变主工程依赖','- 原始输出、版本、固定 revision、文件哈希及进程退出记录：`data/outputs/mlx-probe/`','- 脚本：`scripts/research/stt/mlx-probe.py`、`run-mlx-probe.py`、`report-mlx-probe.py`；环境：`.temp/playground/mlx-stt/.venv`','- 两份模型下载分别 220.85 秒与 %.2f 秒；此前网络低速为历史准备问题，不作为推理性能证据'%json.loads((r/'models.json').read_text())[1]['download_seconds']]
 (r/'report.generated.md').write_text('\n'.join(lines)+'\n')
 print(json.dumps(summary,ensure_ascii=False,indent=2))

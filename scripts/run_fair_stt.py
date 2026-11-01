@@ -10,7 +10,7 @@ from pathlib import Path
 
 import psutil
 
-ROOT = Path("data/outputs/fair-2026-10-30")
+ROOT = Path("data/outputs/fair-stt")
 CONFIGS = [("sherpa-onnx", "sensevoice-int8-2024-07-17", "cpu"),
            ("sensevoice", "small", "cpu"), ("paraformer", "paraformer-zh", "cpu"),
            ("fun-asr-nano", "fun-asr-nano-2512", "cpu")]

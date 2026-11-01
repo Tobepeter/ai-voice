@@ -59,10 +59,10 @@ python3 scripts/build-stt.py
 ## 重跑研究
 
 - 原 20 配置：[协议](stt-benchmark-protocol.md)、`scripts/prepare_fair_stt.py`、`scripts/run_fair_stt.py`、`scripts/fair_stt_report.py`
-- Qwen / MLX / VAD / 长音频 / Apple：[研究脚本与执行顺序](../scripts/research/stt-2026-10-30/README.md)
+- Qwen / MLX / VAD / 长音频 / Apple：[研究脚本与执行顺序](../scripts/research/stt/README.md)
 - 固定样本清单：[fair-manifest.json](../data/reports/stt-evidence/fair-manifest.json)，包含公开来源、许可记录、split、行号、参考和原音/处理后哈希
 
-原始音频与全量输出没有进入 Git。精确核对旧结果需要另行保留原 `data/input/fair-2026-10-30/` 和 `data/outputs/`；只有清单无法还原音频字节。可按来源/ID 再下载并逐文件校验，但原采集脚本面向当前数据集 Viewer，没有按已归档清单自动恢复所有旧字节的功能。随机种子相同也不保证数据源变化后仍是同一批样本
+原始音频与全量输出没有进入 Git。精确核对旧结果需要另行保留原 `data/input/fair-stt/` 和 `data/outputs/`；只有清单无法还原音频字节。可按来源/ID 再下载并逐文件校验，但原采集脚本面向当前数据集 Viewer，没有按已归档清单自动恢复所有旧字节的功能。随机种子相同也不保证数据源变化后仍是同一批样本
 
 复现脚本仍沿用日期目录，并非通用评测框架；重跑会覆盖部分输出。先保留旧实验或在独立 checkout 准备新一轮，不能混用不同输入、权重、依赖的结果。原 runner 跳过已有完整配置；要完整重测，应使用干净输出目录。只需日常 CLI 时无需重跑 20 配置，也无需准备所有历史模型
 

@@ -25,7 +25,7 @@ stt warmup
 
 - [STT 当前选型](docs/stt-research.md) / [候选完成状态](docs/stt-candidates.md)
 - [环境准备与可重建性](docs/reproducibility.md)
-- [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt-2026-10-30.md)
+- [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt.md)
 - [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)
 - [转写后处理研究](docs/postprocess-research.md)：改口、列表、口头禅整理的测试物料、期望与当前结论
 - [报告索引](data/reports/README.md)
@@ -108,7 +108,7 @@ uv run --extra materials python scripts/download_materials.py
 ```
 ## 统一 STT 评测
 
-2026-10-30 已完成 6 引擎 / 20 配置、3260 次正式调用，该阶段质量主线选 Nano、快速模式选 sherpa；随后 Qwen 全量补测与用户朗读完成，日常改为优先 Qwen，见 [当前选型](docs/stt-research.md)。原阶段全量对照见 [报告](data/reports/fair-stt-2026-10-30.md)。原音、参考文本与固定处理后的输入放在 `data/input/fair-2026-10-30/`，逐条输出、CSV 与进程日志放在 `data/outputs/fair-2026-10-30/`，模型仍使用全局缓存
+2026-10-30 已完成 6 引擎 / 20 配置、3260 次正式调用，该阶段质量主线选 Nano、快速模式选 sherpa；随后 Qwen 全量补测与用户朗读完成，日常改为优先 Qwen，见 [当前选型](docs/stt-research.md)。原阶段全量对照见 [报告](data/reports/fair-stt.md)。原音、参考文本与固定处理后的输入放在 `data/input/fair-stt/`，逐条输出、CSV 与进程日志放在 `data/outputs/fair-stt/`，模型仍使用全局缓存
 
 ```bash
 uv sync --locked --extra benchmark

@@ -55,21 +55,21 @@
     "silence": [
       {
         "case_id": "silence-10s",
-        "audio": "data/input/fair-2026-10-30/audio/silence-10s.wav",
+        "audio": "data/input/fair-stt/audio/silence-10s.wav",
         "duration": 10.0,
         "bounds_ms": [],
         "seconds": 0.023766665952280164
       },
       {
         "case_id": "silence-3s",
-        "audio": "data/input/fair-2026-10-30/audio/silence-3s.wav",
+        "audio": "data/input/fair-stt/audio/silence-3s.wav",
         "duration": 3.0,
         "bounds_ms": [],
         "seconds": 0.012661625049076974
       },
       {
         "case_id": "silence-25s",
-        "audio": "data/input/fair-2026-10-30/audio/silence-25s.wav",
+        "audio": "data/input/fair-stt/audio/silence-25s.wav",
         "duration": 25.0,
         "bounds_ms": [],
         "seconds": 0.06133091705851257

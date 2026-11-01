@@ -16,4 +16,4 @@
 
 清单内公开参考文本保留各数据集来源与许可记录，音频不重分发；使用、再分发前应核对原数据集条款。行号不等于不可变数据版本，已有哈希用于识别漂移，不保证源文件始终可下载
 
-完整结论见 [当前选型](../../../docs/stt-research.md)、[原基线](../fair-stt-2026-10-30.md)、[补测](../priority-stt-2026-10-30.md)、[MLX 探针](../mlx-probe-2026-10-30.md)。环境与恢复边界见 [复现说明](../../../docs/reproducibility.md)
+完整结论见 [当前选型](../../../docs/stt-research.md)、[原基线](../fair-stt.md)、[补测](../priority-stt.md)、[MLX 探针](../mlx-probe.md)。环境与恢复边界见 [复现说明](../../../docs/reproducibility.md)

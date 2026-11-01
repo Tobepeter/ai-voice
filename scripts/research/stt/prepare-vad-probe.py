@@ -2,8 +2,8 @@
 import json,hashlib,subprocess
 from pathlib import Path
 import numpy as np,soundfile as sf
-root=Path('data/input/priority-stt-2026-10-30');root.mkdir(exist_ok=True)
-m=json.loads(Path('data/input/fair-2026-10-30/manifest.json').read_text())['samples']
+root=Path('data/input/priority-stt');root.mkdir(exist_ok=True)
+m=json.loads(Path('data/input/fair-stt/manifest.json').read_text())['samples']
 selected=[c for c in m if c['group']=='zh'][:20]
 arrays=[np.zeros(16000*3,dtype='float32')];pos=3.;timeline=[]
 for c in selected:

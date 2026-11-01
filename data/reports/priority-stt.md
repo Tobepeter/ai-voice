@@ -71,10 +71,10 @@ VAD 通过本轮纯静音门槛；不同模型切段前后的准确率有得有�
 
 ## 证据与复现
 
-- 输出、逐条时间、原始文本、分段、进程状态：`data/outputs/priority-stt-2026-10-30/`
-- 原音/参考/时间轴/哈希：原冻结集与 `data/input/priority-stt-2026-10-30/`
-- Qwen 固定 revision 与依赖沿用 `data/outputs/mlx-probe-2026-10-30/models.json`、`requirements.txt`
-- 脚本位于 `scripts/research/stt-2026-10-30/`：qwen-full.py、vad-probe.py、long-probe.py、vad-asr-probe.py、run-long-probe.py、run-vad-asr-probe.py、report-priority-stt.py；Apple Swift 源码在 `scripts/research/stt-2026-10-30/apple-probe.swift`
+- 输出、逐条时间、原始文本、分段、进程状态：`data/outputs/priority-stt/`
+- 原音/参考/时间轴/哈希：原冻结集与 `data/input/priority-stt/`
+- Qwen 固定 revision 与依赖沿用 `data/outputs/mlx-probe/models.json`、`requirements.txt`
+- 脚本位于 `scripts/research/stt/`：qwen-full.py、vad-probe.py、long-probe.py、vad-asr-probe.py、run-long-probe.py、run-vad-asr-probe.py、report-priority-stt.py；Apple Swift 源码在 `scripts/research/stt/apple-probe.swift`
 - Apple API 核对：[官方文件输入接口](https://developer.apple.com/documentation/speech/speechanalyzer/start(inputaudiofile:finishafterfile:))
 - 原始 LibriVox 来源：https://archive.org/download/aliceinwonderland_drama_1310_librivox/aliceinwonderland_00_gerstenberg_128kb.mp3
 

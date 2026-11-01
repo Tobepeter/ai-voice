@@ -6,12 +6,12 @@ import json,time,sys,resource
 from pathlib import Path
 import soundfile as sf
 sys.path.insert(0,'scripts')
-name=sys.argv[1];r=Path('data/outputs/priority-stt-2026-10-30');vad=json.loads((r/'vad.json').read_text());v={c['case_id']:c for c in vad['rows']}
+name=sys.argv[1];r=Path('data/outputs/priority-stt');vad=json.loads((r/'vad.json').read_text());v={c['case_id']:c for c in vad['rows']}
 t=time.perf_counter()
 if name=='qwen':
  import mlx.core as mx
  from mlx_audio.stt import load
- model=load(json.loads(Path('data/outputs/mlx-probe-2026-10-30/models.json').read_text())[0]['path'])
+ model=load(json.loads(Path('data/outputs/mlx-probe/models.json').read_text())[0]['path'])
  def transcribe(a):return model.generate(a,max_tokens=256,temperature=0).text
 else:
  from fair_stt_worker import Engine
@@ -19,9 +19,9 @@ else:
  def transcribe(a):return engine.transcribe(a)[0]
 out=dict(engine=name,load_seconds=time.perf_counter()-t,rows=[])
 a,s=sf.read('data/input/zh-clean-001.wav',dtype='float32');transcribe(a)
-for c in json.loads(Path('data/input/priority-stt-2026-10-30/manifest.json').read_text()):
+for c in json.loads(Path('data/input/fair-stt/manifest.json').read_text())['samples']:
  a,s=sf.read(c['audio'],dtype='float32')
- for mode in ['fixed30','vad']:
+ for mode in ['vad']:
   if mode=='fixed30':bounds=[(i,min(i+30*s,len(a))) for i in range(0,len(a),30*s)]
   else:
    bounds=[]
@@ -35,4 +35,4 @@ for c in json.loads(Path('data/input/priority-stt-2026-10-30/manifest.json').rea
   row=dict(case_id=c['case_id'],mode=mode,seconds=time.perf_counter()-t,vad_seconds=v[c['case_id']]['seconds'] if mode=='vad' else 0,text=' '.join(x['text'] for x in chunks),chunks=chunks)
   out['rows'].append(row);out['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024**2
   if name=='qwen':out['mlx_peak_bytes']=mx.get_peak_memory()
-  (r/f'long-{name}.json').write_text(json.dumps(out,ensure_ascii=False,indent=2));print(name,c['case_id'],mode,row['seconds'],flush=True)
+  (r/f'vad-asr-{name}.json').write_text(json.dumps(out,ensure_ascii=False,indent=2));print(name,c['case_id'],mode,row['seconds'],flush=True)

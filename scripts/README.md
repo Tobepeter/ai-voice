@@ -155,6 +155,6 @@ bash scripts/stt-ui.sh --port 7861
 
 ## STT 研究与复现
 
-环境准备、全局缓存和构建输入见 [复现说明](../docs/reproducibility.md)。Qwen / MLX / VAD / 长音频 / Apple 的历史配方已从临时目录整理到 [research/stt-2026-10-30](research/stt-2026-10-30/README.md)，日常使用不需要重跑这些实验
+环境准备、全局缓存和构建输入见 [复现说明](../docs/reproducibility.md)。Qwen / MLX / VAD / 长音频 / Apple 的历史配方已从临时目录整理到 [research/stt](research/stt/README.md)，日常使用不需要重跑这些实验
 
 原 20 配置评测的 `prepare_fair_stt.py`、`run_fair_stt.py`、`fair_stt_report.py` 沿用 [统一协议](../docs/stt-benchmark-protocol.md)。原始音频和全量输出不提交；报告生成与整理后的版本管理报告分开，避免覆盖当前结论

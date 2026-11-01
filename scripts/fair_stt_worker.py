@@ -122,7 +122,7 @@ def main():
     parser.add_argument("--engine", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--device", default="cpu")
-    parser.add_argument("--manifest", default="data/input/fair-2026-10-30/manifest.json")
+    parser.add_argument("--manifest", default="data/input/fair-stt/manifest.json")
     parser.add_argument("--output", required=True)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--limit", type=int, default=0)

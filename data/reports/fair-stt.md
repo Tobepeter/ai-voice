@@ -84,7 +84,7 @@ M4 Max / 64 GiB / macOS 26.3；CPU 4 线程，模型独立进程顺序运行。�
 
 以下例子展示混读丢失、英语被改写和共同失败，不用同音人名作为优劣依据。它们用于解释现象，排名仍来自全部有效参考；原始录音和数据集参考未逐条人工复听
 
-### ascend-validation-00005 · [原始录音](../input/fair-2026-10-30/original/ascend-validation-00005.wav)
+### ascend-validation-00005 · [原始录音](../input/fair-stt/original/ascend-validation-00005.wav)
 
 | 来源 | 原始文字 |
 |---|---|
@@ -94,7 +94,7 @@ M4 Max / 64 GiB / macOS 26.3；CPU 4 线程，模型独立进程顺序运行。�
 | Fun-ASR-Nano | 偶尔跟friends传传message。 |
 | whisper.cpp turbo Q5 / Metal | or跟 friends傳傳 message. |
 
-### ascend-test-01019 · [原始录音](../input/fair-2026-10-30/original/ascend-test-01019.wav)
+### ascend-test-01019 · [原始录音](../input/fair-stt/original/ascend-test-01019.wav)
 
 | 来源 | 原始文字 |
 |---|---|
@@ -104,7 +104,7 @@ M4 Max / 64 GiB / macOS 26.3；CPU 4 线程，模型独立进程顺序运行。�
 | Fun-ASR-Nano | 因为他们如果要sell这个technology，他们就要take the responsibility，take the risk。 |
 | whisper.cpp turbo Q5 / Metal | 因为他们如果要sell这个technology,他们就要take the responsibility,take the risk |
 
-### ascend-validation-00315 · [原始录音](../input/fair-2026-10-30/original/ascend-validation-00315.wav)
+### ascend-validation-00315 · [原始录音](../input/fair-stt/original/ascend-validation-00315.wav)
 
 | 来源 | 原始文字 |
 |---|---|
@@ -159,15 +159,15 @@ Whisper.cpp 使用安装的 1.8.4 动态库常驻加载，避免 CLI 每条重�
 
 ## 可复核产物
 
-- [全量汇总 CSV](../outputs/fair-2026-10-30/summary.csv)
-- [逐条原文、模型输出、错误率与原始音频路径 CSV](../outputs/fair-2026-10-30/cases.csv)
-- [汇总 JSON：重复测速三轮、原始分数等](../outputs/fair-2026-10-30/summary.json)
-- [相对 sherpa 的成对不确定性](../outputs/fair-2026-10-30/paired-uncertainty.json)：按说话人进行 2000 次 cluster bootstrap，负差值为错误率降低；仅反映本批样本的抽样波动，不包含完整的解码运行波动，也不能消除公开集偏差
-- [冻结物料清单](../input/fair-2026-10-30/manifest.json)
-- [物料完整性审计](../outputs/fair-2026-10-30/input-audit.json)：原始/预处理文件哈希、参考 TXT、格式、时长与去重
-- [配置与输出完整性审计](../outputs/fair-2026-10-30/audit.json)：20 配置、相同输入和调用顺序、3260 次调用、汇总与明细一致
-- [逐条音频与答案入口](../input/fair-2026-10-30/README.md)
-- [进程状态及失败记录](../outputs/fair-2026-10-30/status.json)
+- [全量汇总 CSV](../outputs/fair-stt/summary.csv)
+- [逐条原文、模型输出、错误率与原始音频路径 CSV](../outputs/fair-stt/cases.csv)
+- [汇总 JSON：重复测速三轮、原始分数等](../outputs/fair-stt/summary.json)
+- [相对 sherpa 的成对不确定性](../outputs/fair-stt/paired-uncertainty.json)：按说话人进行 2000 次 cluster bootstrap，负差值为错误率降低；仅反映本批样本的抽样波动，不包含完整的解码运行波动，也不能消除公开集偏差
+- [冻结物料清单](../input/fair-stt/manifest.json)
+- [物料完整性审计](../outputs/fair-stt/input-audit.json)：原始/预处理文件哈希、参考 TXT、格式、时长与去重
+- [配置与输出完整性审计](../outputs/fair-stt/audit.json)：20 配置、相同输入和调用顺序、3260 次调用、汇总与明细一致
+- [逐条音频与答案入口](../input/fair-stt/README.md)
+- [进程状态及失败记录](../outputs/fair-stt/status.json)
 - 每配置目录保留 info.json、rows.jsonl、process.log、process.json；完整 103 条总耗时与静音原始输出可查
 
 ## 来源
