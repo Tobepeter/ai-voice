@@ -1,0 +1,30 @@
+"""读取 configs/postprocess 下的物料、示范和候选模型；脚本均从项目根运行"""
+from pathlib import Path
+
+import yaml
+
+CONF = Path("configs/postprocess")
+OUT = Path("data/outputs/postprocess")
+EVIDENCE = Path("data/reports/postprocess-evidence")
+
+
+def load_cases():
+    data = yaml.safe_load((CONF / "cases.yaml").read_text())
+    return [dict(case, category=cat["key"], must_not=case.get("must_not", []))
+            for cat in data["categories"] for case in cat["cases"]]
+
+
+def load_categories():
+    return yaml.safe_load((CONF / "cases.yaml").read_text())["categories"]
+
+
+def load_shots():
+    return yaml.safe_load((CONF / "fewshot.yaml").read_text())["shots"]
+
+
+def load_system_prompt():
+    return (CONF / "prompt.txt").read_text().strip()
+
+
+def load_models():
+    return yaml.safe_load((CONF / "models.yaml").read_text())["models"]

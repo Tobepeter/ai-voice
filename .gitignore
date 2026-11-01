@@ -18,6 +18,7 @@ data/transcripts/*
 !data/reports/voice-cloning/cosyvoice3/run-results.json
 !data/reports/stt-evidence/*.json
 !data/reports/stt-evidence/mlx-requirements.txt
+!data/reports/postprocess-evidence/*.json
 
 # 外部源码、环境和权重不纳入外层仓库；来源另行记录
 /external/*

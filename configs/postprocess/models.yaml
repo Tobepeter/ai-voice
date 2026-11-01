@@ -1,0 +1,30 @@
+# 候选模型：revision 固定为 HF 提交；下载走魔搭同名仓库，verify.py 逐文件对照 HF
+models:
+  - name: qwen3.5-0.8b-4bit
+    repo: mlx-community/Qwen3.5-0.8B-4bit
+    revision: da28692b5f139cb0ec58a356b437486b7dac7462
+    size_gb: 0.65
+  - name: qwen3.5-2b-4bit
+    repo: mlx-community/Qwen3.5-2B-4bit
+    revision: 674aaa7240b91e8012fcad5d791b7dfe5ba90207
+    size_gb: 1.75
+  - name: qwen3.5-2b-8bit
+    repo: mlx-community/Qwen3.5-2B-8bit
+    revision: 562fb8ea19bbe7565a3ddf5b7d49899ea2c88d2b
+    size_gb: 2.69
+  - name: qwen3.5-4b-4bit
+    repo: mlx-community/Qwen3.5-4B-4bit
+    revision: 0e7ffd5c629ef7719d4cbc04069232580bfa9d9c
+    size_gb: 3.06
+  - name: qwen3.5-9b-4bit
+    repo: mlx-community/Qwen3.5-9B-4bit
+    revision: 8b2b98c00a6b4d291155e4890773ca8f769aee53
+    size_gb: 5.98
+  - name: minicpm5-1b-4bit
+    repo: openbmb/MiniCPM5-1B-MLX
+    revision: 9879b18bf2928355fcdf4287635388a3665a40cb
+    size_gb: 0.62
+  - name: minicpm5-2b-4bit
+    repo: openbmb/MiniCPM5-2B-MLX
+    revision: 8a9ad7539ac86281d0ac2b017ba04a5de53fe9a3
+    size_gb: 1.43

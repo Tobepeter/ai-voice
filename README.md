@@ -27,6 +27,7 @@ stt warmup
 - [环境准备与可重建性](docs/reproducibility.md)
 - [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt-2026-10-30.md)
 - [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)
+- [转写后处理研究](docs/postprocess-research.md)：改口、列表、口头禅整理的测试物料、期望与当前结论
 - [报告索引](data/reports/README.md)
 - [faster-whisper 观察汇总](data/reports/faster-whisper-observation.md)
 - [faster-whisper 模型比较](data/reports/faster-whisper-model-comparison.md)

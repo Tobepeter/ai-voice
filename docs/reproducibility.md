@@ -22,7 +22,7 @@ uv venv --python 3.11 .temp/playground/mlx-stt/.venv
 uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt-ui-requirements.txt
 ```
 
-主环境 `benchmark` extra 包含 OpenCC，构建需要它；仅 `uv sync` 不够。`materials` 用于准备预热样本。主环境有 `uv.lock`；MLX UI 仅固定直接依赖，不是完整传递依赖锁。历史 MLX 探针环境快照见 [mlx-requirements.txt](../data/reports/stt-evidence/mlx-requirements.txt)，它早于 UI / OpenCC，不能直接替代 UI 依赖文件
+转写后处理研究另需 `--extra postprocess`（mlx-lm），见 [配方](../scripts/research/postprocess/README.md)。主环境 `benchmark` extra 包含 OpenCC，构建需要它；仅 `uv sync` 不够。`materials` 用于准备预热样本。主环境有 `uv.lock`；MLX UI 仅固定直接依赖，不是完整传递依赖锁。历史 MLX 探针环境快照见 [mlx-requirements.txt](../data/reports/stt-evidence/mlx-requirements.txt)，它早于 UI / OpenCC，不能直接替代 UI 依赖文件
 
 自行准备以下全局模型缓存，必要文件检查清单在 [check.py](../src/ai_voice/command/check.py)。所有 CLI 模型路径固定于用户 HOME；不要为 CLI 改成任意临时下载目录
 

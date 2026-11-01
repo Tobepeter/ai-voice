@@ -6,6 +6,7 @@
 - [高优先级补测](priority-stt-2026-10-30.md)：Qwen 163 次、Apple、VAD 和两分钟级长音频
 - [MLX 首轮探针](mlx-probe-2026-10-30.md)：5 条小样本，保留当时观察
 - [证据快照](stt-evidence/README.md)：样本清单、版本、哈希、性能与计分摘要
+- [转写后处理小模型](postprocess-llm.md)：改口、列表、口头禅整理；首选 Qwen3.5 4B 4bit + 示范对话 + 前缀缓存，每句约 0.1–0.2 秒
 - [复现说明](../../docs/reproducibility.md) / [评测协议](../../docs/stt-benchmark-protocol.md) / [研究脚本](../../scripts/research/stt-2026-10-30/README.md)
 
 本目录 Markdown 与明确允许的证据文件可提交。下文的原音、答案和完整输出路径指本机材料，不包含在 Git checkout；报告中的旧阶段结论应结合当前选型阅读

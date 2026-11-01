@@ -1,0 +1,926 @@
+[
+  {
+    "name": "qwen3.5-0.8b-4bit",
+    "prompt": "zero",
+    "repo": "mlx-community/Qwen3.5-0.8B-4bit",
+    "hf_revision": "da28692b5f139cb0ec58a356b437486b7dac7462",
+    "repo_gb": 0.65,
+    "load_seconds": 0.766,
+    "passed": 23,
+    "total": 42,
+    "by_category": {
+      "repair": "0/10",
+      "not_repair": "7/7",
+      "list": "0/5",
+      "narrative": "5/5",
+      "protect": "6/7",
+      "filler": "2/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.059,
+    "total_seconds_p90": 0.081,
+    "ttft_seconds_median": 0.035,
+    "generation_tps_median": 456.5,
+    "prompt_tokens_median": 254.0,
+    "peak_memory_gb": 0.857,
+    "truncated": 0,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果"
+      ],
+      "r02": [
+        "残留 三点",
+        "残留 不对"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 算了"
+      ],
+      "r05": [
+        "残留 五千"
+      ],
+      "r06": [
+        "残留 React"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r09": [
+        "残留 五十"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "l01": [
+        "未成列表"
+      ],
+      "l02": [
+        "未成列表"
+      ],
+      "l03": [
+        "未成列表"
+      ],
+      "l04": [
+        "未成列表"
+      ],
+      "l05": [
+        "未成列表"
+      ],
+      "p03": [
+        "缺少 GitHub"
+      ],
+      "f01": [
+        "残留 嗯",
+        "残留 就是说"
+      ],
+      "f03": [
+        "残留 这个这个"
+      ],
+      "f04": [
+        "残留 嗯"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-2b-4bit",
+    "prompt": "zero",
+    "repo": "mlx-community/Qwen3.5-2B-4bit",
+    "hf_revision": "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
+    "repo_gb": 1.75,
+    "load_seconds": 0.859,
+    "passed": 30,
+    "total": 42,
+    "by_category": {
+      "repair": "3/10",
+      "not_repair": "5/7",
+      "list": "2/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.104,
+    "total_seconds_p90": 0.143,
+    "ttft_seconds_median": 0.071,
+    "generation_tps_median": 326.6,
+    "prompt_tokens_median": 254.0,
+    "peak_memory_gb": 1.553,
+    "truncated": 0,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果"
+      ],
+      "r02": [
+        "残留 三点",
+        "残留 不对"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 小王",
+        "残留 算了"
+      ],
+      "r05": [
+        "残留 五千"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r10": [
+        "残留 九点"
+      ],
+      "n02": [
+        "缺少 他想吃苹果"
+      ],
+      "n03": [
+        "缺少 不对"
+      ],
+      "l01": [
+        "未成列表"
+      ],
+      "l03": [
+        "未成列表"
+      ],
+      "l05": [
+        "未成列表"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-2b-8bit",
+    "prompt": "zero",
+    "repo": "mlx-community/Qwen3.5-2B-8bit",
+    "hf_revision": "562fb8ea19bbe7565a3ddf5b7d49899ea2c88d2b",
+    "repo_gb": 2.69,
+    "load_seconds": 1.034,
+    "passed": 32,
+    "total": 42,
+    "by_category": {
+      "repair": "4/10",
+      "not_repair": "6/7",
+      "list": "2/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.131,
+    "total_seconds_p90": 0.201,
+    "ttft_seconds_median": 0.08,
+    "generation_tps_median": 203.6,
+    "prompt_tokens_median": 254.0,
+    "peak_memory_gb": 2.494,
+    "truncated": 0,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果"
+      ],
+      "r02": [
+        "残留 三点",
+        "残留 不对"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r06": [
+        "残留 React"
+      ],
+      "r08": [
+        "残留 这周四"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "n03": [
+        "缺少 不对"
+      ],
+      "l02": [
+        "未成列表"
+      ],
+      "l03": [
+        "未成列表"
+      ],
+      "l05": [
+        "未成列表"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "prompt": "zero",
+    "repo": "mlx-community/Qwen3.5-4B-4bit",
+    "hf_revision": "0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+    "repo_gb": 3.06,
+    "load_seconds": 1.118,
+    "passed": 37,
+    "total": 42,
+    "by_category": {
+      "repair": "8/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "6/7",
+      "filler": "4/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.363,
+    "total_seconds_p90": 0.528,
+    "ttft_seconds_median": 0.284,
+    "generation_tps_median": 140.6,
+    "prompt_tokens_median": 254.0,
+    "peak_memory_gb": 3.093,
+    "truncated": 0,
+    "failed_ids": {
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r08": [
+        "残留 这周四"
+      ],
+      "n03": [
+        "缺少 不对"
+      ],
+      "p06": [
+        "误成列表"
+      ],
+      "f04": [
+        "缺少 看一下"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "prompt": "zero",
+    "repo": "mlx-community/Qwen3.5-9B-4bit",
+    "hf_revision": "8b2b98c00a6b4d291155e4890773ca8f769aee53",
+    "repo_gb": 5.98,
+    "load_seconds": 2.302,
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 1.211,
+    "total_seconds_p90": 2.098,
+    "ttft_seconds_median": 0.78,
+    "generation_tps_median": 31.8,
+    "prompt_tokens_median": 254.0,
+    "peak_memory_gb": 5.702,
+    "truncated": 0,
+    "failed_ids": {
+      "r08": [
+        "残留 这周四"
+      ],
+      "n03": [
+        "缺少 他说",
+        "缺少 不对"
+      ]
+    }
+  },
+  {
+    "name": "minicpm5-1b-4bit",
+    "prompt": "zero",
+    "repo": "openbmb/MiniCPM5-1B-MLX",
+    "hf_revision": "9879b18bf2928355fcdf4287635388a3665a40cb",
+    "repo_gb": 0.62,
+    "load_seconds": 2.893,
+    "passed": 14,
+    "total": 42,
+    "by_category": {
+      "repair": "0/10",
+      "not_repair": "4/7",
+      "list": "1/5",
+      "narrative": "4/5",
+      "protect": "4/7",
+      "filler": "0/5",
+      "clean": "1/3"
+    },
+    "total_seconds_median": 0.372,
+    "total_seconds_p90": 3.397,
+    "ttft_seconds_median": 0.116,
+    "generation_tps_median": 75.5,
+    "prompt_tokens_median": 235.0,
+    "peak_memory_gb": 0.824,
+    "truncated": 10,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果",
+        "误成列表"
+      ],
+      "r02": [
+        "缺少 开会"
+      ],
+      "r03": [
+        "残留 周五",
+        "误成列表"
+      ],
+      "r04": [
+        "残留 小王"
+      ],
+      "r05": [
+        "残留 五千"
+      ],
+      "r06": [
+        "残留 React"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "缺少 下周四",
+        "误成列表"
+      ],
+      "r09": [
+        "缺少 三十"
+      ],
+      "r10": [
+        "缺少 十点",
+        "残留 说错"
+      ],
+      "n02": [
+        "缺少 他想吃苹果",
+        "缺少 她想吃香蕉"
+      ],
+      "n03": [
+        "缺少 他说",
+        "缺少 不对",
+        "缺少 有问题",
+        "误成列表"
+      ],
+      "n04": [
+        "缺少 不想去",
+        "缺少 没时间"
+      ],
+      "l01": [
+        "缺少 做测试"
+      ],
+      "l03": [
+        "未成列表"
+      ],
+      "l04": [
+        "缺少 两个人"
+      ],
+      "l05": [
+        "未成列表"
+      ],
+      "s04": [
+        "缺少 说完",
+        "缺少 决定",
+        "多余前缀"
+      ],
+      "p01": [
+        "误成列表"
+      ],
+      "p03": [
+        "误成列表",
+        "多余前缀"
+      ],
+      "p04": [
+        "缺少 timeout"
+      ],
+      "f01": [
+        "缺少 方案还行",
+        "多余前缀"
+      ],
+      "f02": [
+        "误成列表"
+      ],
+      "f03": [
+        "缺少 价格有点贵"
+      ],
+      "f04": [
+        "缺少 看一下",
+        "多余前缀"
+      ],
+      "f05": [
+        "缺少 周末",
+        "误成列表"
+      ],
+      "c01": [
+        "缺少 适合出去走走"
+      ],
+      "c03": [
+        "缺少 回头再跟你确认",
+        "多余前缀"
+      ]
+    }
+  },
+  {
+    "name": "minicpm5-2b-4bit",
+    "prompt": "zero",
+    "repo": "openbmb/MiniCPM5-2B-MLX",
+    "hf_revision": "8a9ad7539ac86281d0ac2b017ba04a5de53fe9a3",
+    "repo_gb": 1.43,
+    "load_seconds": 1.11,
+    "passed": 17,
+    "total": 42,
+    "by_category": {
+      "repair": "6/10",
+      "not_repair": "4/7",
+      "list": "0/5",
+      "narrative": "3/5",
+      "protect": "3/7",
+      "filler": "1/5",
+      "clean": "0/3"
+    },
+    "total_seconds_median": 0.302,
+    "total_seconds_p90": 0.589,
+    "ttft_seconds_median": 0.202,
+    "generation_tps_median": 134.5,
+    "prompt_tokens_median": 235.0,
+    "peak_memory_gb": 1.896,
+    "truncated": 0,
+    "failed_ids": {
+      "r03": [
+        "缺少 周六",
+        "残留 周五",
+        "多余前缀"
+      ],
+      "r04": [
+        "缺少 小李",
+        "多余前缀"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r10": [
+        "残留 说错"
+      ],
+      "n01": [
+        "缺少 不想吃苹果",
+        "多余前缀"
+      ],
+      "n02": [
+        "缺少 他想吃苹果",
+        "缺少 她想吃香蕉"
+      ],
+      "n04": [
+        "缺少 不想去",
+        "缺少 没时间"
+      ],
+      "l01": [
+        "未成列表",
+        "多余前缀"
+      ],
+      "l02": [
+        "未成列表"
+      ],
+      "l03": [
+        "未成列表"
+      ],
+      "l04": [
+        "未成列表"
+      ],
+      "l05": [
+        "未成列表"
+      ],
+      "s04": [
+        "缺少 说完",
+        "缺少 决定",
+        "多余前缀"
+      ],
+      "s05": [
+        "缺少 感谢大家"
+      ],
+      "p02": [
+        "缺少 陈晓",
+        "缺少 下周三",
+        "缺少 十点",
+        "多余前缀"
+      ],
+      "p03": [
+        "误成列表"
+      ],
+      "p04": [
+        "缺少 timeout",
+        "多余前缀"
+      ],
+      "p06": [
+        "缺少 小周",
+        "多余前缀"
+      ],
+      "f01": [
+        "残留 嗯",
+        "残留 就是说"
+      ],
+      "f02": [
+        "多余前缀"
+      ],
+      "f03": [
+        "缺少 价格有点贵"
+      ],
+      "f04": [
+        "缺少 看一下",
+        "缺少 报错"
+      ],
+      "c01": [
+        "缺少 今天天气不错",
+        "多余前缀"
+      ],
+      "c02": [
+        "多余前缀"
+      ],
+      "c03": [
+        "缺少 回头再跟你确认",
+        "多余前缀"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-0.8b-4bit",
+    "prompt": "fewshot",
+    "repo": "mlx-community/Qwen3.5-0.8B-4bit",
+    "hf_revision": "da28692b5f139cb0ec58a356b437486b7dac7462",
+    "repo_gb": 0.65,
+    "load_seconds": 0.695,
+    "passed": 32,
+    "total": 42,
+    "by_category": {
+      "repair": "2/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "4/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.081,
+    "total_seconds_p90": 0.116,
+    "ttft_seconds_median": 0.056,
+    "generation_tps_median": 438.5,
+    "prompt_tokens_median": 465.0,
+    "peak_memory_gb": 1.121,
+    "truncated": 0,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 小王"
+      ],
+      "r05": [
+        "残留 五千"
+      ],
+      "r06": [
+        "残留 React"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "缺少 下周四",
+        "残留 这周四"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "n03": [
+        "缺少 不对"
+      ],
+      "f04": [
+        "缺少 看一下"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-2b-4bit",
+    "prompt": "fewshot",
+    "repo": "mlx-community/Qwen3.5-2B-4bit",
+    "hf_revision": "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
+    "repo_gb": 1.75,
+    "load_seconds": 0.751,
+    "passed": 33,
+    "total": 42,
+    "by_category": {
+      "repair": "2/10",
+      "not_repair": "7/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "4/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.172,
+    "total_seconds_p90": 0.224,
+    "ttft_seconds_median": 0.137,
+    "generation_tps_median": 314.6,
+    "prompt_tokens_median": 465.0,
+    "peak_memory_gb": 1.902,
+    "truncated": 0,
+    "failed_ids": {
+      "r02": [
+        "残留 三点",
+        "残留 不对"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 小王"
+      ],
+      "r05": [
+        "残留 五千"
+      ],
+      "r06": [
+        "残留 React"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "f01": [
+        "残留 嗯",
+        "残留 就是说"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-2b-8bit",
+    "prompt": "fewshot",
+    "repo": "mlx-community/Qwen3.5-2B-8bit",
+    "hf_revision": "562fb8ea19bbe7565a3ddf5b7d49899ea2c88d2b",
+    "repo_gb": 2.69,
+    "load_seconds": 0.76,
+    "passed": 36,
+    "total": 42,
+    "by_category": {
+      "repair": "4/10",
+      "not_repair": "7/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.202,
+    "total_seconds_p90": 0.285,
+    "ttft_seconds_median": 0.142,
+    "generation_tps_median": 198.1,
+    "prompt_tokens_median": 465.0,
+    "peak_memory_gb": 2.785,
+    "truncated": 0,
+    "failed_ids": {
+      "r02": [
+        "残留 三点",
+        "残留 不对"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 小王"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "残留 这周四"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "prompt": "fewshot",
+    "repo": "mlx-community/Qwen3.5-4B-4bit",
+    "hf_revision": "0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+    "repo_gb": 3.06,
+    "load_seconds": 0.997,
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 1.218,
+    "total_seconds_p90": 2.336,
+    "ttft_seconds_median": 0.942,
+    "generation_tps_median": 39.0,
+    "prompt_tokens_median": 465.0,
+    "peak_memory_gb": 3.333,
+    "truncated": 0,
+    "failed_ids": {
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "n03": [
+        "缺少 不对"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "prompt": "fewshot",
+    "repo": "mlx-community/Qwen3.5-9B-4bit",
+    "hf_revision": "8b2b98c00a6b4d291155e4890773ca8f769aee53",
+    "repo_gb": 5.98,
+    "load_seconds": 3.619,
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 2.852,
+    "total_seconds_p90": 4.176,
+    "ttft_seconds_median": 1.877,
+    "generation_tps_median": 11.1,
+    "prompt_tokens_median": 465.0,
+    "peak_memory_gb": 5.905,
+    "truncated": 0,
+    "failed_ids": {
+      "r08": [
+        "残留 这周四"
+      ],
+      "n03": [
+        "缺少 不对"
+      ]
+    }
+  },
+  {
+    "name": "minicpm5-1b-4bit",
+    "prompt": "fewshot",
+    "repo": "openbmb/MiniCPM5-1B-MLX",
+    "hf_revision": "9879b18bf2928355fcdf4287635388a3665a40cb",
+    "repo_gb": 0.62,
+    "load_seconds": 1.271,
+    "passed": 28,
+    "total": 42,
+    "by_category": {
+      "repair": "2/10",
+      "not_repair": "6/7",
+      "list": "4/5",
+      "narrative": "5/5",
+      "protect": "6/7",
+      "filler": "3/5",
+      "clean": "2/3"
+    },
+    "total_seconds_median": 0.218,
+    "total_seconds_p90": 0.31,
+    "ttft_seconds_median": 0.165,
+    "generation_tps_median": 250.8,
+    "prompt_tokens_median": 432.0,
+    "peak_memory_gb": 1.157,
+    "truncated": 0,
+    "failed_ids": {
+      "r01": [
+        "残留 苹果",
+        "残留 哦不"
+      ],
+      "r02": [
+        "缺少 四点",
+        "残留 三点"
+      ],
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r04": [
+        "残留 小王",
+        "残留 算了"
+      ],
+      "r05": [
+        "缺少 六千",
+        "残留 五千"
+      ],
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "缺少 下周四",
+        "残留 这周四"
+      ],
+      "r10": [
+        "缺少 十点",
+        "残留 九点",
+        "残留 说错"
+      ],
+      "n04": [
+        "缺少 不想去"
+      ],
+      "l02": [
+        "未成列表"
+      ],
+      "p07": [
+        "缺少 pnpm"
+      ],
+      "f01": [
+        "残留 就是说"
+      ],
+      "f04": [
+        "残留 嗯"
+      ],
+      "c03": [
+        "缺少 回头再跟你确认"
+      ]
+    }
+  },
+  {
+    "name": "minicpm5-2b-4bit",
+    "prompt": "fewshot",
+    "repo": "openbmb/MiniCPM5-2B-MLX",
+    "hf_revision": "8a9ad7539ac86281d0ac2b017ba04a5de53fe9a3",
+    "repo_gb": 1.43,
+    "load_seconds": 0.859,
+    "passed": 33,
+    "total": 42,
+    "by_category": {
+      "repair": "7/10",
+      "not_repair": "7/7",
+      "list": "4/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "0/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.49,
+    "total_seconds_p90": 0.65,
+    "ttft_seconds_median": 0.411,
+    "generation_tps_median": 152.7,
+    "prompt_tokens_median": 460.0,
+    "peak_memory_gb": 2.205,
+    "truncated": 0,
+    "failed_ids": {
+      "r03": [
+        "残留 周五",
+        "残留 我是说"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "l02": [
+        "未成列表"
+      ],
+      "f01": [
+        "残留 嗯",
+        "残留 就是说"
+      ],
+      "f02": [
+        "残留 呃"
+      ],
+      "f03": [
+        "残留 这个这个"
+      ],
+      "f04": [
+        "残留 嗯"
+      ],
+      "f05": [
+        "残留 那个"
+      ]
+    }
+  }
+]
