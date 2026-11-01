@@ -55,13 +55,18 @@ def parser():
             sub.add_argument("audio", type=Path, help="WAV / MP3 等 FFmpeg 支持的音频")
             sub.add_argument("--hotword", action="append", default=[], help="专有词，可重复指定；sherpa 不支持")
             sub.add_argument("--raw", action="store_true", help="保留原始字形，默认输出简体")
+            sub.add_argument("--system-prompt", metavar="TEXT", help="系统提示词，最多 6000 字符；仅 qwen 支持，其他模型报错")
+            sub.add_argument("--context-stdin", action="store_true", help="从 stdin 读取上下文 JSON（v1）；仅 qwen 支持，其他模型报错；数据无效时回退")
+        else:
+            sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
+                             help="空闲保留秒数：正整数或 -1（不自动退出）；省略沿用当前设置，新后台默认 900")
         sub.add_argument("--model", choices=["qwen", "nano", "sherpa"], default="qwen")
         sub.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
-    for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止空闲后台"),
+    for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止后台；忙时当前任务结束后退出"),
                             ("temp-dir", "返回固定托管目录"), ("clean", "清空托管目录，不判断文件是否在用")]:
         sub = commands.add_parser(name, help=help_text)
-        if name == "status":
-            sub.add_argument("--json", action="store_true", help="输出 JSON（默认行为）")
+        if name in ("status", "stop"):
+            sub.add_argument("--json", action="store_true", help="输出 JSON（默认行为）" if name == "status" else "输出 JSON")
     check = commands.add_parser("check", help="只读环境检查，默认输出 JSON，不启动模型")
     check.add_argument("--model", choices=["all", "qwen", "nano", "sherpa"], default="all", help="检查范围，默认全部")
     check.add_argument("--json", action="store_true", help="输出 JSON（默认行为）")
@@ -129,15 +134,23 @@ def main():
         if args.command == "stop":
             state = probe()
             if not state:
-                print("后台未运行")
+                result = dict(accepted=True, stopped=True, deferred=False, state="not_running", message="后台未运行")
             else:
-                request({"action": "stop"}, timeout=3)
-                end = time.monotonic() + 3
-                while paths()[1].joinpath("daemon.sock").exists() and time.monotonic() < end:
-                    time.sleep(0.05)
-                print("后台已停止")
+                result = request({"action": "stop"}, timeout=3)
+                if not result.get("deferred"):
+                    end = time.monotonic() + 3
+                    while paths()[1].joinpath("daemon.sock").exists() and time.monotonic() < end:
+                        time.sleep(0.05)
+                    stopped = not paths()[1].joinpath("daemon.sock").exists()
+                    result.update(stopped=stopped, state="not_running" if stopped else "stopping",
+                                  message="后台已停止" if stopped else "已请求停止，后台正在退出")
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["message"])
             return
         payload = dict(action=args.command, model=args.model)
+        if args.command == "warmup" and args.idle_timeout is not None:
+            if args.idle_timeout != -1 and args.idle_timeout <= 0:
+                cli.error("--idle-timeout 必须是正整数或 -1")
+            payload["idle_timeout_seconds"] = args.idle_timeout
         if args.command == "transcribe":
             audio = args.audio.expanduser().resolve()
             if not audio.is_file():
@@ -145,6 +158,15 @@ def main():
             if args.model == "sherpa" and args.hotword:
                 raise Failure("sherpa 不支持热词")
             payload.update(audio=str(audio), hotwords=list(dict.fromkeys(args.hotword)), raw=args.raw)
+            from .prompts import read_context, validate_system_prompt
+            validate_system_prompt(args.system_prompt, args.model)
+            if args.context_stdin and args.model != 'qwen':
+                raise Failure("--context-stdin 当前仅支持 qwen", 2)
+            if args.system_prompt is not None:
+                payload["system_prompt"] = args.system_prompt
+            if args.context_stdin:
+                context, reason = read_context(sys.stdin.buffer)
+                payload.update(context=context, context_reason=reason, context_requested=True)
         ensure_server()
         result = request(payload)
         result["total_seconds"] = time.perf_counter() - started
@@ -152,6 +174,10 @@ def main():
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "transcribe":
             print(result["text"])
+        elif result.get("state") == "warming":
+            print(result["message"])
+        elif result.get("state") == "stopping":
+            print("预热完成；已按停止请求退出保留状态，后台正在释放")
         else:
             print(f"{args.model} 已就绪 · 本次 {result['total_seconds']:.2f} 秒")
     except (Failure, OSError, ValueError) as error:

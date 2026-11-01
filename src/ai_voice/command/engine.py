@@ -12,6 +12,7 @@ import wave
 from pathlib import Path
 
 from .runtime import Failure, MAX_MESSAGE, config, encode, paths
+from .prompts import compose_prompt, usage, validate_context, validate_system_prompt
 
 
 class Engines:
@@ -99,6 +100,16 @@ class Engines:
         model = payload.get("model")
         if model not in ("qwen", "nano", "sherpa"):
             raise Failure("未知模型")
+        system_prompt = payload.get("system_prompt")
+        validate_system_prompt(system_prompt, model)
+        if model != 'qwen' and (payload.get('context_requested') or payload.get('context') is not None):
+            raise Failure("--context-stdin 当前仅支持 qwen", 2)
+        context, reason = None, payload.get("context_reason")
+        if reason not in (None, 'empty', 'invalid', 'unsupported', 'unavailable'):
+            reason = 'invalid'
+        if payload.get("context") is not None:
+            context, reason = validate_context(payload["context"])
+        prompt = compose_prompt(system_prompt, context)
         started = time.perf_counter()
         # Private scratch is separate from the application-managed temp directory.
         with tempfile.TemporaryDirectory(prefix="job-", dir=paths()[1]) as folder:
@@ -133,7 +144,13 @@ class Engines:
                 prepared = self.call("nano", dict(action="prepare", audio=str(wav)), deadline)
                 self.progress("model_inference")
                 result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
-                    hotwords=payload.get("hotwords", []), raw=payload.get("raw", False)), deadline)
+                    hotwords=payload.get("hotwords", []), raw=payload.get("raw", False), system_prompt=prompt), deadline)
+                consumed = result.pop('prompt_used', False)
+                if payload.get('context_requested'):
+                    result['context'] = usage(bool(context), consumed, reason)
+                if system_prompt is not None:
+                    result['system_prompt'] = usage(bool(system_prompt.strip()), consumed,
+                                                   'empty' if not system_prompt.strip() else None)
                 result["decode_seconds"] = decode_seconds
             result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
             return result

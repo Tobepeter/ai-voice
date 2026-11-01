@@ -39,11 +39,14 @@ stt transcribe ./audio.wav
 stt transcribe ./audio.mp3 --model nano
 stt transcribe ./audio.wav --model sherpa
 stt transcribe ./audio.wav --hotword 千问 --hotword 飞书
+stt transcribe ./audio.wav --system-prompt "这段录音讨论员工反馈调查，注意相关术语"
 stt transcribe ./audio.wav --raw
 stt transcribe ./audio.wav --json
 stt transcribe ./audio.wav > result.txt
 
 stt warmup
+stt warmup --idle-timeout 1800  # 空闲保留 30 分钟
+stt warmup --idle-timeout -1    # 不自动释放，使用 stop 退出
 stt warmup --model nano --json
 stt check                      # 默认 JSON，检查全部三个模型
 stt check --model qwen          # 只检查 Qwen 所需条件
@@ -53,6 +56,7 @@ stt logs --tail 100             # 日志末尾 100 行
 stt logs --json                # 第三方程序读取日志
 stt logs --path                # 只获取日志文件路径
 stt stop
+stt stop --json                # 返回停止请求是否接受、是否延迟
 stt temp-dir
 stt clean
 ```
@@ -60,6 +64,42 @@ stt clean
 普通转写 stdout 只有文本，默认 OpenCC t2s 简体；错误写 stderr。`--raw` 保留原始字形；`--json` 包含原文、分段、加载、识别、转码、VAD、简体转换和总耗时。`--hotword` 可重复，Qwen/Nano 支持，sherpa 明确报不支持
 
 输入路径相对于调用命令时的目录解析，再作为绝对路径传给后台。FFmpeg 解码为 16k 单声道，VAD 自动分段；音频由外部应用提供，CLI 不录音，不实现麦克风实时转写。返回的分段边界来自 VAD，不是精确逐字字幕
+
+## Qwen 系统提示词与屏幕上下文
+
+当前仅 Qwen 支持自由文本提示，热词仍通过独立的 --hotword 传入。--system-prompt TEXT 每次最多 6000 个字符，不持久保存；Nano/sherpa 使用 --system-prompt 或 --context-stdin 均直接报错退出 2，不读取 stdin、不启动模型。适合提供主题、术语等转写参考，不承诺像聊天模型一样遵循任意改写或总结要求
+
+```bash
+stt transcribe ./audio.wav --system-prompt "主题是员工反馈调查，按音频原意转写" --hotword TalkMore --json
+```
+
+手动参数会出现在进程命令行中，屏幕 OCR 文字请用 --context-stdin，通过 stdin 发送 UTF-8 JSON 并关闭输入（EOF）。仅该参数存在时读取 stdin；最大 32 KiB，必需 schema_version=1 和 text（最多 6000 字符），可选 window_title（最多 300 字符）。application、source、captured_at 等元信息可随 TalkMore 协议发送，但不送入模型
+
+```bash
+# 示例参考文字；实际应用直接通过子进程 stdin 发送，不写临时上下文文件
+printf '%s' '{"schema_version":1,"source":"screen_ocr","text":"正在讨论员工反馈调查","window_title":"项目讨论"}' | stt transcribe ./audio.wav --model qwen --json --context-stdin
+```
+
+两种入口可同时使用，也可与热词组合。系统提示词与屏幕参考合成为 Qwen 的 system_prompt，热词仍单独交给后端；屏幕参考使用固定说明和 JSON 包装，说明它是资料而不是指令。提示包装不代表已证明任意屏幕指令都无法影响模型，仍以音频为准；本轮不宣称提高了准确率
+
+stt info 新增能力声明，保持 schema_version=1：
+
+```json
+{
+  "capabilities": {
+    "context_stdin": {"schema_version": 1, "local_only": true, "models": ["qwen"]},
+    "system_prompt": {"local_only": true, "models": ["qwen"]}
+  }
+}
+```
+
+使用 --context-stdin 时，结果增加 context: {used, reason}；使用 --system-prompt 时，结果增加 system_prompt: {used, reason}。used=true 表示本次非空语音确实向模型生成接口传入了相应提示，不代表证明了提示改变识别结果或改善准确率。原始上下文不回传
+
+context.reason 为 null（使用成功）、empty、invalid、unsupported 或 unavailable。空输入、缺字段、超限、非法 JSON/UTF-8、未知协议版本时，回退普通转写并说明原因（此处 unsupported 指上下文协议版本；模型不支持则直接报错退出 2）；纯静音没有调用识别模型、或后端没有显式 system_prompt 入口时为 unavailable。音频或模型推理本身失败仍按正常错误处理，不偷偷重跑
+
+上下文只用于当前请求，不跨请求复用，不写参数、文件或日志。带提示词的模型调用屏蔽第三方输出；异常不回显输入原文。用户主动传入 --system-prompt 的文本仍会存在 argv 中，CLI 不会把它另写日志。识别结果本身可能包含与参考相同的词，这不等于返回了上下文原文字段
+
+TalkMore 的屏幕获取、OCR 与润色仍由应用处理；CLI 不截图、不抓取窗口。更新后可让 TalkMore 重新检查能力，再按 context.used 判断本次是否实际使用；TalkMore GUI 联调与识别改善效果需单独验收
 
 ## 环境检查接口
 
@@ -87,11 +127,27 @@ stt clean
 
 ## 后台与并发
 
-首次 transcribe/warmup 自动启动独立后台，用 Unix Socket 通信。终端命令退出后后台持有模型，空闲 15 分钟退出；status 不延长空闲时间。没有开机自启、崩溃守护或外部保活工具，退出后下一次调用重新启动
+首次 transcribe/warmup 自动启动独立后台，用 Unix Socket 通信。终端命令退出后后台持有模型，默认空闲 15 分钟退出；status 不延长空闲时间。没有开机自启、崩溃守护或外部保活工具，退出后下一次调用重新启动
+
+`warmup --idle-timeout SECONDS` 接受正整数秒数或 `-1`。预热成功后更新整个后台的保留时间，并从此次任务完成重新计时；即使模型已经就绪也会更新设置、重置计时，不重复加载模型。省略参数保留当前设置，新后台默认 900 秒。后续转写完成也会按当前设置重新计时
+
+`-1` 禁用空闲退出，直到显式 stop、进程退出或系统结束；可再调用 `warmup --idle-timeout 900` 恢复默认时长。设置仅存在本次后台进程中，重启恢复 900 秒，不写配置文件。不是每模型独立计时，也不改变单次任务超时；失败的预热或繁忙拒绝不应用新设置，失败任务结束仍按原设置重新计时。0、小数及其他负数报错
+
+warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段表示当前设置，`idle_remaining_seconds` 是剩余秒数，执行任务或禁用自动退出时为 null
 
 主动 warmup 会预热共享 VAD 与选定模型；重复 warmup 复用模型。直接 transcribe 也可以自动加载，第一次真实推理承担预热。Qwen 默认按需加载；Nano 进程可仅持有共享 VAD，只有选择 Nano 时才加载 Nano 识别权重。显式用过的模型在后台内保留，stop/闲置退出统一释放
 
-启动竞争最多等 3 秒；启动就绪最多等 8 秒。后台一次只执行一个预热/转写，其他任务立即返回繁忙，不无限排队；忙时 stop 同样返回繁忙。每任务 600 秒上限，转码阶段另有 120 秒上限。模型请求写入和响应读取共用任务 deadline；发送使用非阻塞完整写入，请求不得超过 8 MiB。模型超时会终止并回收对应 worker 后恢复接单
+启动竞争最多等 3 秒；启动就绪最多等 8 秒。后台一次只执行一个预热/转写；同模型重复预热合并为控制请求，其他并发推理返回繁忙，不排队。stop 忙时登记当前任务结束后退出，空闲时立即开始退出。每任务 600 秒上限，转码阶段另有 120 秒上限。模型请求写入和响应读取共用任务 deadline；发送使用非阻塞完整写入，请求不得超过 8 MiB。模型超时会终止并回收对应 worker；若有待停止标记则退出，否则恢复接单
+
+### 可撤销的延迟停止
+
+- 正在预热/转写时调用 stop：立即接受并返回，不打断模型；设置 `stop_after_task=true`，任务成功、失败或超时结束后都退出。多次 stop 都表示要停止，不反转标记
+- 正在预热时，再次 warmup 同一个模型：撤销待停止标记，不另起任务或重载模型。若带 idle-timeout，更新待生效时长，最后一个显式值优先；省略参数保留待生效值。预热成功后统一生效并从完成时重新计时
+- 合并的 warmup 退出 0 只代表控制请求已接受，JSON 为 `accepted=true, ready=false, state="warming"`，沿用正在执行的 `task_id`。第一次等待预热的调用仍会等待实际完成；完成时若将退出，返回 `ready=false, state="stopping"`，不会显示“已就绪”
+- 切换模型的 warmup、转写期间的 warmup，以及并发 transcribe 仍返回繁忙，不撤销停止标记。进入 stopping 后无法撤销，须等后台退出再启动
+- stop --json 返回 `accepted`、`stopped`、`deferred`、`state`、`message`，忙时还有 `task_id` 与 `stop_after_task=true`。`stopped=false` 表示接受请求但进程尚未退出；空闲停止最多等 3 秒，只在 Socket 消失后报告已停止
+
+设置变更与任务完成在同一状态锁下处理，以后台实际接受顺序为准。不是取消推理，也不增加后台守护或额外任务队列。预热最终失败时不会应用待生效时长；撤销过的停止意图仍保持撤销
 
 退出码：0 成功；1 依赖/模型/输入或运行错误；2 命令用法错误；3 繁忙；4 任务超时；130 用户中断等待。Ctrl+C 断开 CLI 等待，后台已接收任务仍会完成或超时
 
@@ -107,8 +163,10 @@ stt clean
 | warming | 正在执行显式 warmup |
 | transcribing | 正在转写，首次也可能包含加载 |
 | idle | 后台空闲，models 列出仍存活且已完成至少一次推理的模型 |
-| stopping | 已请求退出 |
+| stopping | 已进入退出流程，不能再撤销 |
 | unreachable | 通信失败，无法确认是否运行，running=null，退出 1 |
+
+状态新增 `stop_after_task`：true 表示当前任务结束后将退出，任务仍运行时 state 保持 warming/transcribing；`pending_idle_timeout_seconds` 是预热成功后待应用的保留时长，null 表示没有待修改值。`idle_timeout_seconds` 始终是当前已生效值；后台未运行时 stop_after_task=false、pending_idle_timeout_seconds=null
 
 `task` 包含 id、action、model、stage、started_at、elapsed_seconds；阶段包括 preparing、decoding、vad、model_warmup、model_inference。vad 和模型阶段可能包含首次加载，当前不把内部加载与计算分别报告成实时阶段，也不估算百分比或剩余任务时间
 
@@ -118,7 +176,7 @@ stt clean
 
 `stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。日志文本混有第三方库输出和本程序 JSON 事件，不能把每行都当 JSON 解析
 
-后台增加 daemon_started、daemon_stopped、stop_requested、task_started、task_stage、task_succeeded、task_failed 事件，带 UTC 时间和适用的 task_id。正常转写文本和热词不写入事件日志，错误信息可能含本地路径。日志仍是每次后台启动覆盖，不是永久任务历史；读取有大小上限不代表文件有自动轮转
+后台增加 daemon_started、daemon_stopped、stop_requested、warmup_updated、task_started、task_stage、task_succeeded、task_failed 事件，带 UTC 时间和适用的 task_id。正常转写文本和热词不写入事件日志，错误信息可能含本地路径。日志仍是每次后台启动覆盖，不是永久任务历史；读取有大小上限不代表文件有自动轮转
 
 ## 托管目录
 
@@ -149,3 +207,11 @@ stt clean
 2026-10-30 状态/日志增强：累计 19 项单元/回归测试通过；真实预热状态、繁忙拒绝、成功/失败记录、日志任务关联和停止后的 JSON 状态通过。证据 `.temp/logs/stt-diagnostics-tests.log`、`stt-diagnostics-live.json`
 
 2026-10-30 审查修复：发送管道超时/部分写入与构建配置标识问题已修复，新增 5 项回归，累计 24 项测试通过。测试日志 `.temp/logs/stt-review-fixes-tests.log`；已重新构建并维护 ~/.local/bin/stt 软链接
+
+2026-10-31 保活设置：新增 warmup --idle-timeout，支持正整数秒数与 -1，重复预热更新设置并续期。新增 8 项回归，累计 32 项测试通过；真实 Qwen 后台验证同 PID 修改、已热模型复用、省略值沿用和 2 秒空闲退出通过。已重新构建并维护软链接，验收后台已退出。证据 `.temp/logs/stt-idle-timeout-tests.log` / `stt-idle-timeout-live.json`
+
+2026-10-31 延迟停止：stop 忙时登记任务结束后退出，同模型重复 warmup 可以撤销并更新待生效时长；status 暴露停止意图与待生效值，stop 支持 JSON。新增 8 项回归，累计 40 项通过；真实 Qwen 验证“stop → warmup 撤销并保留同 PID”和“stop → 预热完成 → 后台退出”通过。已重新构建和维护软链接，验收后台已停止。证据 `.temp/logs/stt-deferred-stop-tests.log` / `stt-deferred-stop-live.json`
+
+2026-11-02 提示词入口：已加入 Qwen --system-prompt 与 TalkMore v1 --context-stdin 能力声明，保留热词独立参数，返回实际使用标记。新增 9 项回归，累计 49 项通过；真实 Qwen 验证系统提示、上下文、组合、非法输入回退、静音和后续普通转写通过，合成校验标记未出现在后台日志中。已重新构建及维护软链接，并恢复原 Qwen 后台 -1 常驻设置。证据 `.temp/logs/stt-prompts-tests.log` / `stt-prompts-live.json`；尚未验收 TalkMore GUI 自动截图链路或识别质量提升
+
+2026-11-02 不支持模型的参数行为统一：Nano/sherpa 收到 --system-prompt 或 --context-stdin 均报错退出 2，不再对不支持的模型静默回退。新增 CLI 启动前拒绝回归，后台协议也验证模型支持范围，累计 50 项测试通过。Qwen 的无效上下文数据回退行为不变；Help 与构建已同步

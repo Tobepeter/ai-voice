@@ -58,16 +58,15 @@ class CommandTest(unittest.TestCase):
                 self.assertTrue(entered.wait(1))
                 started = time.monotonic()
                 with self.assertRaises(runtime.Failure) as caught:
-                    daemon.dispatch(dict(action='warmup', protocol=1))
+                    daemon.dispatch(dict(action='transcribe', protocol=1))
                 self.assertEqual(caught.exception.code, 3)
                 self.assertLess(time.monotonic() - started, .1)
-                with self.assertRaises(runtime.Failure):
-                    daemon.dispatch(dict(action='stop', protocol=1))
+                self.assertTrue(daemon.dispatch(dict(action='stop', protocol=1))['deferred'])
                 release.set()
                 thread.join()
                 self.assertEqual(errors, ['model failed'])
                 self.assertFalse(daemon.busy.locked())
-                self.assertEqual(daemon.dispatch(dict(action='stop', protocol=1)), {'stopped': True})
+                self.assertEqual(daemon.dispatch(dict(action='stop', protocol=1))['state'], 'stopping')
 
     def test_timeout_kills_worker_before_releasing_it(self):
         import subprocess

@@ -24,6 +24,9 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.stopping = threading.Event()
         self.started = time.monotonic()
         self.last_used = self.started
+        self.idle_timeout = IDLE_TIMEOUT
+        self.pending_idle_timeout = None
+        self.stop_after_task = False
         self.state_lock = threading.Lock()
         self.task = None
         self.last_task = None
@@ -51,11 +54,15 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 task["elapsed_seconds"] = round(now - task.pop("clock"), 3)
             state = "stopping" if self.stopping.is_set() else (
                 "warming" if task and task["action"] == "warmup" else "transcribing" if task else "idle")
-            return dict(schema_version=1, state=state,
-                message={"stopping": "后台正在退出", "warming": "正在预热", "transcribing": "正在转写", "idle": "后台空闲"}[state],
+            message = {"stopping": "后台正在退出", "warming": "正在预热", "transcribing": "正在转写", "idle": "后台空闲"}[state]
+            if task and self.stop_after_task:
+                message += "，当前任务完成后将退出"
+            return dict(schema_version=1, state=state, message=message,
                 pid=os.getpid(), busy=self.busy.locked(), models=self.engines.loaded(),
-                build=config()["build"], idle_timeout_seconds=IDLE_TIMEOUT,
-                idle_remaining_seconds=None if task else round(max(0, IDLE_TIMEOUT - (now - self.last_used)), 3),
+                stop_after_task=self.stop_after_task, pending_idle_timeout_seconds=self.pending_idle_timeout,
+                build=config()["build"], idle_timeout_seconds=self.idle_timeout,
+                idle_remaining_seconds=None if task or self.idle_timeout == -1 else
+                    round(max(0, self.idle_timeout - (now - self.last_used)), 3),
                 uptime_seconds=round(now - self.started, 3), task=task,
                 last_task=dict(self.last_task) if self.last_task else None,
                 log_path=str(paths()[1] / "daemon.log"))
@@ -68,19 +75,43 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             return self.snapshot()
         if action not in ("stop", "warmup", "transcribe"):
             raise Failure("未知命令")
-        if not self.busy.acquire(blocking=False):
-            raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3)
-        try:
-            if self.stopping.is_set():
-                raise Failure("后台正在退出，请重试", 3)
+        idle_timeout = payload.get("idle_timeout_seconds")
+        if "idle_timeout_seconds" in payload:
+            if action != "warmup" or type(idle_timeout) is not int or (idle_timeout != -1 and idle_timeout <= 0):
+                raise Failure("仅 warmup 支持 idle_timeout_seconds，必须是正整数或 -1", 2)
+        with self.state_lock:
             if action == "stop":
+                if self.task and not self.stopping.is_set():
+                    self.stop_after_task = True
+                    self.event("stop_requested", deferred=True, task_id=self.task["id"])
+                    return dict(accepted=True, stopped=False, deferred=True, stop_after_task=True,
+                                state="warming" if self.task["action"] == "warmup" else "transcribing",
+                                task_id=self.task["id"], message="已请求停止，当前任务完成后退出")
                 self.stopping.set()
-                self.event("stop_requested")
-                return dict(stopped=True)
-            with self.state_lock:
-                self.task = dict(id=uuid.uuid4().hex[:12], action=action, model=payload.get("model"),
-                                 stage="preparing", started_at=datetime.now(timezone.utc).isoformat(), clock=time.monotonic())
-                identity = self.task["id"]
+                self.event("stop_requested", deferred=False)
+                return dict(accepted=True, stopped=False, deferred=False, state="stopping", message="后台正在退出")
+            if self.stopping.is_set():
+                raise Failure("后台正在退出，请稍后重试", 3)
+            if (action == "warmup" and self.task and self.task["action"] == "warmup"
+                    and payload.get("model") == self.task["model"]):
+                cancelled = self.stop_after_task
+                self.stop_after_task = False
+                if idle_timeout is not None:
+                    self.pending_idle_timeout = idle_timeout
+                self.event("warmup_updated", task_id=self.task["id"], stop_cancelled=cancelled,
+                           pending_idle_timeout_seconds=self.pending_idle_timeout)
+                return dict(accepted=True, ready=False, state="warming", task_id=self.task["id"],
+                            stop_after_task=False, stop_cancelled=cancelled,
+                            idle_timeout_seconds=self.idle_timeout,
+                            pending_idle_timeout_seconds=self.pending_idle_timeout,
+                            message="仍在预热，已更新保留请求；完成后重新计时")
+            if not self.busy.acquire(blocking=False):
+                raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3)
+            self.pending_idle_timeout = idle_timeout
+            self.task = dict(id=uuid.uuid4().hex[:12], action=action, model=payload.get("model"),
+                             stage="preparing", started_at=datetime.now(timezone.utc).isoformat(), clock=time.monotonic())
+            identity = self.task["id"]
+        try:
             self.event("task_started", task_id=identity, action=action, model=payload.get("model"))
             try:
                 self.engines.progress = self.stage
@@ -90,11 +121,22 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 self.finish(False, str(error), getattr(error, "code", 1))
                 raise
             else:
-                self.finish(True, "任务完成", 0)
+                result.update(self.finish(True, "任务完成", 0))
                 return result
         finally:
             with self.state_lock:
                 self.last_used = time.monotonic()
+            self.busy.release()
+
+    def expire_if_idle(self):
+        # 与接单共用锁，避免在任务刚完成、计时已重置后使用旧的到期判断
+        if not self.busy.acquire(blocking=False):
+            return
+        try:
+            with self.state_lock:
+                if self.idle_timeout != -1 and time.monotonic() - self.last_used >= self.idle_timeout:
+                    self.stopping.set()
+        finally:
             self.busy.release()
 
     def finish(self, ok, message, code):
@@ -103,9 +145,20 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             task["elapsed_seconds"] = round(time.monotonic() - task.pop("clock"), 3)
             task.update(ok=ok, message=message, exit_code=code, finished_at=datetime.now(timezone.utc).isoformat())
             self.last_task = task
+            if ok and self.pending_idle_timeout is not None:
+                self.idle_timeout = self.pending_idle_timeout
+            self.pending_idle_timeout = None
             self.task = None
+            if self.stop_after_task:
+                self.stopping.set()
+            result = dict(state="stopping" if self.stopping.is_set() else "idle",
+                          stop_after_task=self.stop_after_task)
+            if task["action"] == "warmup":
+                result.update(accepted=True, ready=ok and not self.stopping.is_set(),
+                              idle_timeout_seconds=self.idle_timeout)
         self.event("task_succeeded" if ok else "task_failed", task_id=task["id"],
                    elapsed_seconds=task["elapsed_seconds"], exit_code=code, message=message)
+        return result
 
 
 class Handler(socketserver.StreamRequestHandler):
@@ -142,10 +195,7 @@ def main():
         try:
             while not server.stopping.is_set():
                 server.handle_request()
-                if time.monotonic() - server.last_used >= IDLE_TIMEOUT:
-                    if server.busy.acquire(blocking=False):
-                        server.stopping.set()
-                        server.busy.release()
+                server.expire_if_idle()
         finally:
             # Join request threads before releasing model processes or ownership.
             server.server_close()

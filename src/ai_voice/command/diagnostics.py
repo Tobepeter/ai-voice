@@ -10,6 +10,8 @@ def info():
     root, run, tmp = paths()
     return dict(schema_version=1, version='0.1.0', build=config()['build'],
         packaging='zipapp', default_model='qwen', models=['qwen', 'nano', 'sherpa'],
+        capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
+                          system_prompt=dict(local_only=True, models=['qwen'])),
         paths=dict(cache=str(root), runtime=str(run), temp=str(tmp), socket=str(run / 'daemon.sock'),
                    log=str(run / 'daemon.log'), python=config()['python'],
                    mlx_python=config()['mlx_python'], ffmpeg=config()['ffmpeg']))
@@ -24,6 +26,7 @@ def status():
             return result
         return dict(schema_version=1, ok=True, running=False, state='not_running',
                     message='后台未运行', busy=False, models=[], task=None, last_task=None,
+                    stop_after_task=False, pending_idle_timeout_seconds=None,
                     log_path=str(paths()[1] / 'daemon.log'))
     except (OSError, ValueError, Failure) as error:
         return dict(schema_version=1, ok=False, running=None, state='unreachable',

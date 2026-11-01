@@ -58,7 +58,7 @@ class Worker:
         return dict(bounds=bounds, duration=len(samples) / rate,
                     vad_seconds=time.perf_counter() - started, load_seconds=loaded)
 
-    def recognize(self, audio, bounds, hotwords=None):
+    def recognize(self, audio, bounds, hotwords=None, system_prompt=None):
         hotwords = list(hotwords or []) if self.name in ("qwen", "nano") else []
         import soundfile as sf
         if not bounds:
@@ -85,12 +85,17 @@ class Worker:
             loaded = 0
         samples, rate = sf.read(audio, dtype="float32")
         segments = []
+        prompt_args = {}
+        if system_prompt and self.name == 'qwen':
+            import inspect
+            if 'system_prompt' in inspect.signature(self.model.generate).parameters:
+                prompt_args['system_prompt'] = system_prompt
         started = time.perf_counter()
         for begin, end in bounds:
             chunk = samples[begin:end]
             if self.name == "qwen":
                 import mlx.core as mx
-                text = self.model.generate(chunk, max_tokens=512, temperature=0, hotwords=hotwords).text
+                text = self.model.generate(chunk, max_tokens=512, temperature=0, hotwords=hotwords, **prompt_args).text
                 mx.synchronize()
             elif self.name == "nano":
                 import torch
@@ -105,6 +110,7 @@ class Worker:
                 text = stream.result.text
             segments.append(dict(start=begin / rate, end=end / rate, text=text.strip()))
         result = dict(text="\n".join(x["text"] for x in segments), segments=segments, applied_hotwords=hotwords,
+                      prompt_used=bool(prompt_args),
                       seconds=time.perf_counter() - started, load_seconds=loaded,
                       process_peak_gib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**3)
         if self.name == "qwen":
