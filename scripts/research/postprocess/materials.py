@@ -1,9 +1,13 @@
-"""读取 configs/postprocess 下的物料、示范和候选模型；脚本均从项目根运行"""
+"""读取 configs/postprocess 下的物料、示范和候选模型；脚本均从项目根运行
+
+环境变量 POSTPROCESS_CONF 可以指向别的配置目录（stt 用构建时的快照）
+"""
+import os
 from pathlib import Path
 
 import yaml
 
-CONF = Path("configs/postprocess")
+CONF = Path(os.environ.get("POSTPROCESS_CONF", "configs/postprocess"))
 OUT = Path("data/outputs/postprocess")
 EVIDENCE = Path("data/reports/postprocess-evidence")
 

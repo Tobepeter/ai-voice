@@ -13,6 +13,7 @@
 - snippets：快捷短语，说出触发词就换成一段固定文字（邮箱、地址、签名）；触发词要选不会在日常说话里出现的
 - period：去掉段尾的句号
 """
+import os
 import re
 from pathlib import Path
 
@@ -21,7 +22,8 @@ import yaml
 CJK = r"一-鿿"
 LETTER_GAP = r"[\s\-·.]*"
 SPELL_GAP = r"[\s\-·.,，、]+"
-CONFIG = Path(__file__).resolve().parents[3] / "configs/postprocess/rules.yaml"
+CONFIG = Path(os.environ["POSTPROCESS_CONF"]) / "rules.yaml" if "POSTPROCESS_CONF" in os.environ else \
+    Path(__file__).resolve().parents[3] / "configs/postprocess/rules.yaml"
 RULES = {"spelled": "单词加拼读合并", "letters": "单个字母连写", "dictionary": "按词表统一写法", "replace": "替换表",
          "snippets": "快捷短语", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范",
          "spacing": "中英文空格", "period": "去段尾句号"}

@@ -54,8 +54,9 @@ def from_args(argv):
 
 
 class Cleaner:
-    def __init__(self, name="qwen3.5-4b-4bit", adapter=None, shots=True, prompt="full"):
-        self.row = {r["name"]: r for r in json.loads((OUT / "models.json").read_text())}[name]
+    def __init__(self, name="qwen3.5-4b-4bit", adapter=None, shots=True, prompt="full", path=None):
+        """path 直接给模型目录时不读 models.json（stt 用构建时记下的路径）"""
+        self.row = dict(name=name, path=path) if path else {r["name"]: r for r in json.loads((OUT / "models.json").read_text())}[name]
         self.model, self.tokenizer = load(self.row["path"], adapter_path=adapter)
         self.sampler = make_sampler(temp=0.0)
         self.shots = []

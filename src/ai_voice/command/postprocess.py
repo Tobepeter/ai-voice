@@ -1,0 +1,95 @@
+"""转写后处理：规则层在命令行进程里直接执行；模型整理在后台的 tidy 子进程里执行（MLX 环境）
+
+整理流程代码、提示词、规则配置和 LoRA 在构建时快照到 dist/stt-postprocess/，路径记在 build_config 里，
+研究代码之后再改也不会悄悄改变已构建的 stt；4B 模型或 LoRA 缺失时构建照常完成，只有用到 --tidy 时报错
+"""
+from __future__ import annotations
+
+import os
+import sys
+import time
+from pathlib import Path
+
+from .runtime import Failure, config
+
+VARIANTS = ("lora", "base")
+
+
+def settings():
+    value = config().get("postprocess")
+    if not value:
+        raise Failure("这个构建不含后处理，请重新构建", 2)
+    return value
+
+
+def use_code():
+    """让快照里的整理代码可以导入，并指向快照里的配置"""
+    value = settings()
+    os.environ["POSTPROCESS_CONF"] = value["configs"]
+    if value["code"] not in sys.path:
+        sys.path.insert(0, value["code"])
+
+
+def rule_names():
+    use_code()
+    import rules
+    return list(rules.RULES)
+
+
+def apply_rules(text, words=(), selected="all", config_path=None):
+    """selected 为 all 或逗号分隔的规则名；config_path 换一份预设，默认用快照里的 rules.yaml"""
+    use_code()
+    import rules
+    path = Path(config_path).expanduser() if config_path else Path(settings()["configs"]) / "rules.yaml"
+    if not path.is_file():
+        raise Failure(f"规则配置不存在：{path}", 2)
+    preset = rules.load_config(path)
+    if selected != "all":
+        chosen = [n.strip() for n in selected.split(",") if n.strip()]
+        unknown = [n for n in chosen if n not in rules.RULES]
+        if unknown or not chosen:
+            raise Failure(f"未知规则：{', '.join(unknown) or '（空）'}；可选：{', '.join(rules.RULES)}", 2)
+        preset["enabled"] = [n for n in rules.RULES if n in chosen]
+    started = time.perf_counter()
+    output, changed = rules.apply(text, words, preset)
+    return output, dict(enabled=preset.get("enabled", []), changed=changed, config=str(path),
+                        seconds=time.perf_counter() - started)
+
+
+class Tidy:
+    """tidy 子进程里的模型整理；两种变体按需加载、各自常驻"""
+
+    def __init__(self):
+        use_code()
+        self.cleaners = {}
+
+    def cleaner(self, variant):
+        if variant not in VARIANTS:
+            raise Failure(f"未知整理模型：{variant}")
+        if variant not in self.cleaners:
+            value = settings()
+            if not value.get("model"):
+                raise Failure("构建时没找到 4B 整理模型，--tidy 不可用；准备好模型后重新构建")
+            if variant == "lora" and not value.get("adapter"):
+                raise Failure("构建时没找到 LoRA，可以改用 --tidy-model base，或准备好 LoRA 后重新构建")
+            from pipeline import Cleaner
+            self.cleaners[variant] = Cleaner(path=value["model"], adapter=value["adapter"] if variant == "lora" else None)
+        return self.cleaners[variant]
+
+    def warmup(self, variant):
+        started = time.perf_counter()
+        already = variant in self.cleaners
+        self.cleaner(variant)
+        return dict(variant=variant, already_ready=already, load_seconds=0 if already else time.perf_counter() - started)
+
+    def tidy(self, text, variant):
+        started = time.perf_counter()
+        load = 0 if variant in self.cleaners else None
+        cleaner = self.cleaner(variant)
+        if load is None:
+            load = time.perf_counter() - started
+        if not text.strip():
+            return dict(text=text, variant=variant, chunks=0, retried=0, fallback=0, load_seconds=load, seconds=0)
+        result = cleaner.clean(text.strip())
+        return dict(text=result["output"], variant=variant, chunks=len(result["chunks"]), retried=sum(result["retried"]),
+                    fallback=sum(result["fallback"]), load_seconds=load, seconds=result["total"])

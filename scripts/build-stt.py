@@ -12,6 +12,47 @@ import zipapp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# 后处理快照：整理流程代码、提示词和规则配置、LoRA；4B 模型只记路径
+POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "scoring.py", "rules.py"]
+POSTPROCESS_CONF = ["prompt.txt", "prompt-lora.txt", "fewshot.yaml", "rules.yaml"]
+POSTPROCESS_MODEL = "qwen3.5-4b-4bit"
+POSTPROCESS_LORA = "data/models/postprocess-lora/qwen3.5-4b-v2-step300"
+
+
+def snapshot_postprocess(mlx):
+    """复制到 dist/stt-postprocess/，返回写进构建配置的路径；模型、LoRA 或 mlx-lm 缺失时 --tidy 不可用，规则层照常可用；
+    整理代码或配置本身不全时不做快照，后处理整体不可用"""
+    sources = [ROOT / "scripts/research/postprocess" / n for n in POSTPROCESS_CODE] + [ROOT / "configs/postprocess" / n for n in POSTPROCESS_CONF]
+    if not all(path.is_file() for path in sources):
+        print("提示：缺少后处理代码或配置，构建后 stt tidy、stt rules、--tidy、--rules 不可用")
+        return None
+    target = ROOT / "dist/stt-postprocess"
+    if target.exists():
+        shutil.rmtree(target)
+    for folder, names, source in (("code", POSTPROCESS_CODE, ROOT / "scripts/research/postprocess"),
+                                  ("configs", POSTPROCESS_CONF, ROOT / "configs/postprocess")):
+        (target / folder).mkdir(parents=True)
+        for name in names:
+            shutil.copy2(source / name, target / folder / name)
+    model = adapter = None
+    models = ROOT / "data/outputs/postprocess/models.json"
+    if models.is_file():
+        row = {r["name"]: r for r in json.loads(models.read_text())}.get(POSTPROCESS_MODEL)
+        if row and Path(row["path"]).is_dir():
+            model = row["path"]
+    if (ROOT / POSTPROCESS_LORA / "adapters.safetensors").is_file():
+        shutil.copytree(ROOT / POSTPROCESS_LORA, target / "lora")
+        adapter = str(target / "lora")
+    has_mlx_lm = subprocess.run([str(mlx), "-c", "import mlx_lm, yaml"], capture_output=True).returncode == 0
+    if not (model and adapter and has_mlx_lm):
+        print("提示：缺少" + "、".join(x for x, ok in (("4B 整理模型", model), ("LoRA", adapter), ("MLX 环境里的 mlx-lm", has_mlx_lm)) if not ok)
+              + "，构建后 --tidy 不可用，规则层照常可用")
+    digest = hashlib.sha256()
+    for path in sorted(target.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(target).as_posix().encode() + hashlib.sha256(path.read_bytes()).digest())
+    return dict(code=str(target / "code"), configs=str(target / "configs"), model=model if has_mlx_lm else None,
+                adapter=adapter, hash=digest.hexdigest()[:16])
 
 
 def build_id(package, settings, recipe):
@@ -49,7 +90,7 @@ def main():
         shutil.copytree(ROOT / "src/ai_voice", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         # Build resources are fixed; no dependency on test data at runtime.
         shutil.copy2(ROOT / "data/input/zh-clean-001.wav", package / "command/warmup.wav")
-        settings = dict(python=str(python), mlx_python=str(mlx), ffmpeg=ffmpeg)
+        settings = dict(python=str(python), mlx_python=str(mlx), ffmpeg=ffmpeg, postprocess=snapshot_postprocess(mlx))
         settings["build"] = build_id(package, settings, Path(__file__))
         (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")
         (stage / "__main__.py").write_text("from ai_voice.command.cli import main\nmain()\n")

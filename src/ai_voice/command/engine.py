@@ -47,7 +47,7 @@ class Engines:
         if len(data) > MAX_MESSAGE:
             raise Failure("模型请求过大")
         if name not in self.workers:
-            python = config()["mlx_python" if name == "qwen" else "python"]
+            python = config()["mlx_python" if name in ("qwen", "tidy") else "python"]
             if not Path(python).is_file():
                 raise Failure(f"缺少 Python 环境：{python}")
             env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
@@ -96,7 +96,17 @@ class Engines:
             self.discard(name)
             raise
 
+    def tidy(self, text, variant, deadline):
+        self.progress("tidy")
+        return self.call("tidy", dict(action="tidy", text=text, variant=variant), deadline)
+
     def execute(self, payload, deadline):
+        variant = payload.get("tidy_model", "lora")
+        if payload.get("action") == "tidy":
+            started = time.perf_counter()
+            result = self.tidy(payload.get("text", ""), variant, deadline)
+            result["server_seconds"] = time.perf_counter() - started
+            return result
         model = payload.get("model")
         if model not in ("qwen", "nano", "sherpa"):
             raise Failure("未知模型")
@@ -152,5 +162,14 @@ class Engines:
                     result['system_prompt'] = usage(bool(system_prompt.strip()), consumed,
                                                    'empty' if not system_prompt.strip() else None)
                 result["decode_seconds"] = decode_seconds
+            if payload.get("tidy"):
+                if payload["action"] == "warmup":
+                    self.progress("tidy_warmup")
+                    result["tidy"] = self.call("tidy", dict(action="warmup", variant=variant), deadline)
+                else:
+                    tidied = self.tidy(result["text"], variant, deadline)
+                    result["text_asr"] = result["text"]
+                    result["text"] = tidied.pop("text")
+                    result["tidy"] = tidied
             result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
             return result

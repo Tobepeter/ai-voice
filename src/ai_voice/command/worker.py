@@ -30,6 +30,24 @@ def quiet_output(enabled):
                 os.close(original)
 
 
+def tidy_loop():
+    """整理子进程：只处理文字，不碰音频"""
+    from .postprocess import Tidy
+    tidy = Tidy()
+    for line in sys.stdin:
+        try:
+            request = json.loads(line)
+            with contextlib.redirect_stdout(sys.stderr):
+                if request["action"] == "warmup":
+                    result = tidy.warmup(request.get("variant", "lora"))
+                else:
+                    result = tidy.tidy(request["text"], request.get("variant", "lora"))
+            response = dict(ok=True, result=result)
+        except Exception as error:
+            response = dict(ok=False, error=f"{type(error).__name__}: {error}")
+        print(json.dumps(response, ensure_ascii=False), flush=True)
+
+
 def main(name):
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
     # No backend may silently download missing resources.
@@ -37,6 +55,9 @@ def main(name):
         if event in ("socket.connect", "socket.getaddrinfo"):
             raise RuntimeError("离线运行：缺少模型或本地依赖，请自行准备")
     sys.addaudithook(offline)
+    if name == "tidy":
+        tidy_loop()
+        return
     from ai_voice.web.worker import Worker
     worker = Worker(name, local_only=True)
     ready = False

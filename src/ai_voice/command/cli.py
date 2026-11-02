@@ -45,6 +45,29 @@ def ensure_server():
         raise Failure("后台启动超时", 4)
 
 
+def add_rules(sub):
+    sub.add_argument("--rules", nargs="?", const="all", metavar="NAMES",
+                     help="最后套用规则层：不带值时按配置全部执行，也可以写逗号分隔的规则名（stt rules --list 查看）")
+    sub.add_argument("--rules-config", metavar="PATH", help="换一份规则预设（YAML），默认用构建时的 rules.yaml")
+
+
+def read_text(value):
+    text = value if value is not None else sys.stdin.read()
+    if not text.strip():
+        raise Failure("没有要处理的文字", 2)
+    return text
+
+
+def finish_rules(args, result, words):
+    """把规则层套在结果的 text 上；原文另存，方便对照"""
+    if args.rules is None:
+        return
+    from .postprocess import apply_rules
+    before = result["text"]
+    result["text"], result["rules"] = apply_rules(before, words, args.rules, args.rules_config)
+    result.setdefault("text_asr" if args.command == "transcribe" else "text_input", before)
+
+
 def parser():
     cli = argparse.ArgumentParser(prog="stt", description="本机语音转文字，默认 Qwen；依赖和模型需自行准备")
     cli.add_argument("--version", action="version", version="stt 0.1.0")
@@ -57,11 +80,28 @@ def parser():
             sub.add_argument("--raw", action="store_true", help="保留原始字形，默认输出简体")
             sub.add_argument("--system-prompt", metavar="TEXT", help="系统提示词，最多 6000 字符；仅 qwen 支持，其他模型报错")
             sub.add_argument("--context-stdin", action="store_true", help="从 stdin 读取上下文 JSON（v1）；仅 qwen 支持，其他模型报错；数据无效时回退")
+            sub.add_argument("--tidy", action="store_true", help="识别后用本地 4B 整理口语（去口头禅、收改口、排列表），多占约 3.5 GB 内存")
+            add_rules(sub)
         else:
             sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
                              help="空闲保留秒数：正整数或 -1（不自动退出）；省略沿用当前设置，新后台默认 900")
+            sub.add_argument("--tidy", action="store_true", help="同时加载整理模型")
+        sub.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认，4B 加 LoRA）或 base（不带 LoRA）")
         sub.add_argument("--model", choices=["qwen", "nano", "sherpa"], default="qwen")
         sub.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
+    tidy = commands.add_parser("tidy", help="整理一段文字（不识别）", description="用本地 4B 整理一段文字；省略 TEXT 时从 stdin 读取")
+    tidy.add_argument("text", nargs="?", metavar="TEXT")
+    tidy.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认）或 base")
+    tidy.add_argument("--hotword", action="append", default=[], help="英文词表，规则层按它统一写法，可重复指定")
+    add_rules(tidy)
+    tidy.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
+    rule = commands.add_parser("rules", help="只套用规则层（不启动后台）", description="对一段文字套用规则层；省略 TEXT 时从 stdin 读取")
+    rule.add_argument("text", nargs="?", metavar="TEXT")
+    rule.add_argument("--only", metavar="NAMES", default="all", help="只用这几条规则，逗号分隔；默认按配置全部执行")
+    rule.add_argument("--rules-config", metavar="PATH", help="换一份规则预设（YAML），默认用构建时的 rules.yaml")
+    rule.add_argument("--hotword", action="append", default=[], help="英文词表，按它统一写法，可重复指定")
+    rule.add_argument("--list", action="store_true", help="列出可用的规则名")
+    rule.add_argument("--json", action="store_true", help="输出 JSON")
     for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止后台；忙时当前任务结束后退出"),
                             ("temp-dir", "返回固定托管目录"), ("clean", "清空托管目录，不判断文件是否在用")]:
         sub = commands.add_parser(name, help=help_text)
@@ -76,7 +116,8 @@ def parser():
     logs.add_argument("--path", action="store_true", help="只输出日志路径")
     commands.add_parser("info", help="输出版本、构建和路径信息 JSON，不启动后台")
     helper = commands.add_parser("help", help="查看帮助，也支持 --help")
-    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "status", "stop", "temp-dir", "clean", "check", "info", "logs"])
+    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "tidy", "rules", "status", "stop", "temp-dir",
+                                                     "clean", "check", "info", "logs"])
     return cli
 
 
@@ -119,6 +160,15 @@ def main():
             report = inspect(args.model)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             sys.exit(0 if report["ok"] else 1)
+        if args.command == "rules":
+            from .postprocess import apply_rules, rule_names
+            if args.list:
+                print("\n".join(rule_names()))
+                return
+            text = read_text(args.text)
+            output, info = apply_rules(text, list(dict.fromkeys(args.hotword)), args.only, args.rules_config)
+            print(json.dumps(dict(text=output, text_input=text, rules=info), ensure_ascii=False, indent=2) if args.json else output)
+            return
         if args.command == "temp-dir":
             print(initialize()[2])
             return
@@ -146,7 +196,18 @@ def main():
                                   message="后台已停止" if stopped else "已请求停止，后台正在退出")
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["message"])
             return
+        if args.command == "tidy":
+            payload = dict(action="tidy", text=read_text(args.text), tidy_model=args.tidy_model)
+            ensure_server()
+            result = request(payload)
+            result["text_input"] = payload["text"]
+            finish_rules(args, result, list(dict.fromkeys(args.hotword)))
+            result["total_seconds"] = time.perf_counter() - started
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["text"])
+            return
         payload = dict(action=args.command, model=args.model)
+        if args.tidy:
+            payload.update(tidy=True, tidy_model=args.tidy_model)
         if args.command == "warmup" and args.idle_timeout is not None:
             if args.idle_timeout != -1 and args.idle_timeout <= 0:
                 cli.error("--idle-timeout 必须是正整数或 -1")
@@ -169,6 +230,8 @@ def main():
                 payload.update(context=context, context_reason=reason, context_requested=True)
         ensure_server()
         result = request(payload)
+        if args.command == "transcribe":
+            finish_rules(args, result, payload["hotwords"])
         result["total_seconds"] = time.perf_counter() - started
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -179,7 +242,7 @@ def main():
         elif result.get("state") == "stopping":
             print("预热完成；已按停止请求退出保留状态，后台正在释放")
         else:
-            print(f"{args.model} 已就绪 · 本次 {result['total_seconds']:.2f} 秒")
+            print(f"{args.model}{' 和整理模型' if args.tidy else ''} 已就绪 · 本次 {result['total_seconds']:.2f} 秒")
     except (Failure, OSError, ValueError) as error:
         print(f"stt: {error}", file=sys.stderr)
         sys.exit(getattr(error, "code", 1))

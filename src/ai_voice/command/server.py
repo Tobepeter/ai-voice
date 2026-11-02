@@ -53,8 +53,10 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             if task:
                 task["elapsed_seconds"] = round(now - task.pop("clock"), 3)
             state = "stopping" if self.stopping.is_set() else (
-                "warming" if task and task["action"] == "warmup" else "transcribing" if task else "idle")
-            message = {"stopping": "后台正在退出", "warming": "正在预热", "transcribing": "正在转写", "idle": "后台空闲"}[state]
+                "warming" if task and task["action"] == "warmup" else "tidying" if task and task["action"] == "tidy"
+                else "transcribing" if task else "idle")
+            message = {"stopping": "后台正在退出", "warming": "正在预热", "tidying": "正在整理", "transcribing": "正在转写",
+                       "idle": "后台空闲"}[state]
             if task and self.stop_after_task:
                 message += "，当前任务完成后将退出"
             return dict(schema_version=1, state=state, message=message,
@@ -73,7 +75,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         action = payload.get("action")
         if action == "status":
             return self.snapshot()
-        if action not in ("stop", "warmup", "transcribe"):
+        if action not in ("stop", "warmup", "transcribe", "tidy"):
             raise Failure("未知命令")
         idle_timeout = payload.get("idle_timeout_seconds")
         if "idle_timeout_seconds" in payload:
@@ -85,7 +87,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                     self.stop_after_task = True
                     self.event("stop_requested", deferred=True, task_id=self.task["id"])
                     return dict(accepted=True, stopped=False, deferred=True, stop_after_task=True,
-                                state="warming" if self.task["action"] == "warmup" else "transcribing",
+                                state={"warmup": "warming", "tidy": "tidying"}.get(self.task["action"], "transcribing"),
                                 task_id=self.task["id"], message="已请求停止，当前任务完成后退出")
                 self.stopping.set()
                 self.event("stop_requested", deferred=False)

@@ -101,6 +101,34 @@ context.reason 为 null（使用成功）、empty、invalid、unsupported 或 un
 
 TalkMore 的屏幕获取、OCR 与润色仍由应用处理；CLI 不截图、不抓取窗口。更新后可让 TalkMore 重新检查能力，再按 context.used 判断本次是否实际使用；TalkMore GUI 联调与识别改善效果需单独验收
 
+## 转写后处理
+
+识别出的原文可以再经过两层处理，都是可选的，默认不开：
+
+- **模型整理**（`--tidy`）：本地 Qwen3.5 4B 加 LoRA，去口头禅、收改口、排列表，长段落按句切块逐块整理，整理得太离谱的块退回原文。多占约 3.5 GB 内存，一句话约 1 秒。研究和评测见 [转写后处理研究](postprocess-research.md)
+- **规则层**（`--rules`）：纯文本规则，答案固定，一句话 0.01 毫秒。规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
+
+```bash
+stt transcribe ./audio.wav --tidy                   # 识别后整理
+stt transcribe ./audio.wav --tidy --rules           # 再套用全部规则
+stt transcribe ./audio.wav --rules period,letters   # 只用这两条规则
+stt transcribe ./audio.wav --tidy --tidy-model base # 换成不带 LoRA 的原模型，方便对照
+stt transcribe ./audio.wav --rules --rules-config ~/chat.yaml  # 换一份自己的规则预设
+
+stt tidy "嗯，那个，我们明天再聊吧"    # 只整理文字，不识别；省略文字时从 stdin 读
+stt tidy --rules < draft.txt
+stt rules "我用 H T M L 写啊。"        # 只套用规则，不启动后台
+stt rules --only period "我到了。"
+stt rules --list                      # 列出规则名
+stt warmup --tidy                     # 预热时把整理模型也加载好
+```
+
+- 顺序固定：识别 → 整理 → 规则。`--hotword` 既帮识别，也并进规则层的英文词表，统一成你写的大小写
+- `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则
+- 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，跟着空闲超时一起释放；`stt status` 的 `models` 里能看到 `tidy`
+- 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
+- 构建时会把整理流程的代码、提示词、规则配置和 LoRA 快照到 `dist/stt-postprocess/`，4B 模型只记路径；研究代码之后再改，不影响已构建的 `stt`，要更新就重新构建。缺少 4B 模型、LoRA 或 MLX 环境里的 mlx-lm 时构建照常完成，只是 `--tidy` 会报错；规则层不依赖它们
+
 ## 环境检查接口
 
 `stt check` 默认输出 JSON，也接受 `--json`；`--model all|qwen|nano|sherpa` 限定范围，默认 all。退出码 0 表示所选范围的静态检查通过，1 表示有检查失败，2 表示命令用法错误
