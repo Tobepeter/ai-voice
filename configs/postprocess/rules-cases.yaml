@@ -1,0 +1,95 @@
+# 规则层测试用例：每条都按 rules.yaml 的默认配置把全部规则一起套用，所以期望里也不带段尾句号
+# 字段：input 原文；expect 期望结果；words 额外的英文词表；config 覆盖默认配置的部分（比如 spacing: remove）
+# 每组都有「该改」和「不该改」两类，不该改的用来防误伤；评测见 scripts/research/postprocess/rules_eval.py
+
+groups:
+  - key: letters
+    name: 单个字母连写
+    cases:
+      - {input: "我用 H T M L 写页面", expect: "我用 html 写页面"}
+      - {input: "我用H T M L写页面", expect: "我用 html 写页面"}
+      - {input: "把 P D F 发我一下", expect: "把 pdf 发我一下"}
+      - {input: "用 E X A 搜一下", expect: "用 exa 搜一下"}
+      - {input: "接口返回的是 J S O N", expect: "接口返回的是 json"}
+      - {input: "C，L，A，U，D，E", expect: "claude"}
+      - {input: "我用 H T M L 写页面", expect: "我用 HTML 写页面", words: [HTML]}
+      - {input: "我用 H T M L 写页面", expect: "我用 HTML 写页面", config: {letters: {min: 3, case: upper}}}
+      - {input: "A B 两个方案都可以", expect: "A B 两个方案都可以", note: 只有两个字母，不合并}
+      - {input: "选 A 还是选 B", expect: "选 A 还是选 B", note: 单个字母不动}
+      - {input: "这个 API 很好用", expect: "这个 API 很好用", note: 本来就连着写的不动}
+
+  - key: spelled
+    name: 单词加拼读合并
+    cases:
+      - {input: "我们用 Claude，C L A U D E 来写代码", expect: "我们用 Claude 来写代码"}
+      - {input: "Claude C-L-A-U-D-E", expect: "Claude"}
+      - {input: "用 Cloud，C L A U D E 写", expect: "用 Cloud，claude 写", note: 单词和拼读对不上时不合并，拼读本身按单个字母连写处理}
+
+  - key: dictionary
+    name: 按词表统一写法
+    cases:
+      - {input: "代码推到 github 上", expect: "代码推到 GitHub 上", words: [GitHub]}
+      - {input: "用EXA搜一下", expect: "用 exa 搜一下", words: [exa]}
+      - {input: "装一下 PNPM", expect: "装一下 pnpm", words: [pnpm]}
+      - {input: "CPU 和 API 都正常", expect: "CPU 和 API 都正常", words: [exa], note: 词表里没有的不动}
+      - {input: "hexagon 不受影响", expect: "hexagon 不受影响", words: [exa], note: 只是其中一部分，不算同一个词}
+
+  - key: replace
+    name: 替换表
+    cases:
+      - {input: "卧槽，这个也太好用了", expect: "这个也太好用了"}
+      - {input: "这个尼玛也太贵了", expect: "这个也太贵了"}
+      - {input: "我们周末去爬山", expect: "我们周末去爬山", note: 不在替换表里的不动}
+      - {input: "微信发我", expect: "WeChat 发我", config: {replace: {微信: WeChat}}}
+
+  - key: interjection
+    name: 句首叹词
+    cases:
+      - {input: "啊，原来是这样", expect: "原来是这样"}
+      - {input: "嗯，我知道了", expect: "我知道了"}
+      - {input: "好的。呃，那我们明天见", expect: "好的。那我们明天见"}
+      - {input: "啊？你说什么", expect: "啊？你说什么", note: 单独的「啊？」是在追问，不删}
+      - {input: "我哦了一声", expect: "我哦了一声", note: 不在句首的不动}
+
+  - key: particle
+    name: 句尾啊改呀
+    cases:
+      - {input: "好啊，那就这么定了", expect: "好呀，那就这么定了"}
+      - {input: "是啊", expect: "是呀"}
+      - {input: "走啊，一起去", expect: "走呀，一起去"}
+      - {input: "我们走啦", expect: "我们走啦", note: 「啦」意思不同，不换}
+      - {input: "啊？什么", expect: "啊？什么", note: 句首的「啊」不是句尾}
+
+  - key: punct
+    name: 标点规范
+    cases:
+      - {input: "好，，我知道了。。", expect: "好，我知道了"}
+      - {input: "他说,明天再说?", expect: "他说，明天再说？"}
+      - {input: "我到了 。", expect: "我到了"}
+      - {input: "就这样，。", expect: "就这样"}
+      - {input: "，我们开始吧", expect: "我们开始吧"}
+      - {input: "版本是 1.5，config.json 也改了", expect: "版本是 1.5，config.json 也改了", note: 数字和文件名里的点不动}
+      - {input: "Hello, world", expect: "Hello, world", note: 英文里的半角逗号不动}
+
+  - key: spacing
+    name: 中英文空格
+    cases:
+      - {input: "用Claude写代码", expect: "用 Claude 写代码"}
+      - {input: "改成v2版本", expect: "改成 v2 版本"}
+      - {input: "30秒后开始", expect: "30秒后开始", note: 数字不加空格}
+      - {input: "用 Claude 写代码", expect: "用 Claude 写代码", note: 已经有空格的不重复加}
+      - {input: "用 Claude 写代码", expect: "用Claude写代码", config: {spacing: remove}}
+
+  - key: period
+    name: 去段尾句号
+    cases:
+      - {input: "我到了。", expect: "我到了"}
+      - {input: "先这样。我到了。\n\n下一段。", expect: "先这样。我到了\n\n下一段"}
+      - {input: "你到了吗？", expect: "你到了吗？", note: 问号不去}
+
+  - key: mixed
+    name: 几条规则一起
+    cases:
+      - {input: "嗯，我想用EXA，E X A搜一下资料啊。", expect: "我想用 exa 搜一下资料呀", words: [exa]}
+      - {input: "卧槽，H T M L 也太难写了啊。。", expect: "html 也太难写了呀"}
+      - {input: "啊，代码推到github上了,你看一下。", expect: "代码推到 GitHub 上了，你看一下", words: [GitHub]}

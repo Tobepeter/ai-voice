@@ -62,7 +62,10 @@ RULE_EXAMPLES = {
     "句尾的啊": ("好啊，那就这么定了，走啊。", ""),
     "中英文之间的空格": ("用Claude写代码，再改成v2版本。", ""),
     "段尾句号": ("我到了。\n\n你到哪了。", ""),
-    "全部规则一起": ("我想用EXA，E X A搜一下资料啊。", "exa"),
+    "单个字母连写": ("我用 H T M L 写页面，再导出成 P D F。", ""),
+    "替换表和句首叹词": ("啊，卧槽，这个也太好用了。", ""),
+    "标点规范": ("好，，我知道了。。他说,明天再说?", ""),
+    "全部规则一起": ("嗯，我想用EXA，E X A搜一下资料啊。", "exa"),
 }
 
 
@@ -208,19 +211,23 @@ def apply_rules(text, words_text):
     if not (text or "").strip():
         raise gr.Error("请先输入一段文字")
     words = words_of(words_text)
-    output, changed = rules.apply(text.strip(), words, list(rules.RULES))
+    output, changed = rules.apply(text.strip(), words)
     folder = save("rules", dict(input=text, words=words, output=output, changed=changed))
     note = "生效的规则：" + ("、".join(rules.RULES[n] for n in changed) if changed else "没有需要改的")
     return output, diff(text.strip(), output), f"{note} · 结果存在 `{folder}`"
 
 
-RULE_HELP = """会依次套用下面全部规则：
+RULE_HELP = """按 configs/postprocess/rules.yaml 的配置，依次套用下面的规则（完整用例和对照页：`rules_eval.py`）：
 
 | 规则 | 例子 |
 |---|---|
 | 单词后面又逐个字母拼了一遍，只留单词 | Claude，C L A U D E → Claude |
-| 英文词的写法统一成词表里的样子 | 词表写 exa：EXA、E X A → exa |
+| 单个字母连着念被拆开的合并，默认小写 | H T M L → html |
+| 英文词的写法统一成词表里的样子 | 词表写 GitHub：github → GitHub |
+| 替换表，换成空就是删掉 | 卧槽，这个好用 → 这个好用 |
+| 句首「叹词 + 逗号」去掉 | 啊，原来是这样 → 原来是这样 |
 | 句尾的「啊」换成「呀」 | 好啊 → 好呀 |
+| 标点规范 | 好，，我知道了。。→ 好，我知道了 |
 | 中文和英文之间加空格 | 用Claude写 → 用 Claude 写 |
 | 去掉段尾句号 | 我到了。→ 我到了 |"""
 

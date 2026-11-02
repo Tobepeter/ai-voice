@@ -39,13 +39,32 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(rules.period("我到了。"), "我到了")
         self.assertEqual(rules.period("先这样。我到了。\n\n下一段。"), "先这样。我到了\n\n下一段")
 
+    def test_letters_joins_three_or_more(self):
+        self.assertEqual(rules.letters("我用 H T M L 写"), "我用 html 写")
+        self.assertEqual(rules.letters("我用 H T M L 写", ["HTML"]), "我用 HTML 写")
+        self.assertEqual(rules.letters("我用 H T M L 写", case="upper"), "我用 HTML 写")
+        self.assertEqual(rules.letters("A B 两个方案"), "A B 两个方案")
+
+    def test_replace_interjection_and_punct(self):
+        self.assertEqual(rules.replace("卧槽，好用", {"卧槽": ""}), "，好用")
+        self.assertEqual(rules.interjection("啊，原来是这样。呃，好吧", ["啊", "呃"]), "原来是这样。好吧")
+        self.assertEqual(rules.interjection("啊？你说什么", ["啊"]), "啊？你说什么")
+        self.assertEqual(rules.punct("，好，，他说,明天?"), "好，他说，明天？")
+        self.assertEqual(rules.punct("版本 1.5，config.json"), "版本 1.5，config.json")
+        self.assertEqual(rules.spacing("用 Claude 写", "remove"), "用Claude写")
+
     def test_apply_runs_in_order_and_reports_changes(self):
-        text, changed = rules.apply("用EXA，E X A 搜啊", ["exa"])
+        text, changed = rules.apply("用EXA，E X A 搜啊。", ["exa"])
         self.assertEqual(text, "用 exa 搜呀")
-        self.assertEqual(changed, ["spelled", "dictionary", "particle", "spacing"])
-        text, changed = rules.apply("推到github上啊", ["GitHub"], enabled=("dictionary", "spacing"))
-        self.assertEqual((text, changed), ("推到 GitHub 上啊", ["dictionary", "spacing"]))
-        self.assertEqual(rules.apply("我到了。", enabled=("period",)), ("我到了", ["period"]))
+        self.assertEqual(changed, ["spelled", "dictionary", "particle", "spacing", "period"])
+        config = dict(rules.load_config(), enabled=["dictionary", "spacing"])
+        self.assertEqual(rules.apply("推到github上啊", ["GitHub"], config), ("推到 GitHub 上啊", ["dictionary", "spacing"]))
+
+    def test_cases_file_all_pass(self):
+        import subprocess
+        done = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "scripts/research/postprocess/rules_eval.py")],
+                              cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
 if __name__ == "__main__":

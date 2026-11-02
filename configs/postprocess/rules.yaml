@@ -1,0 +1,29 @@
+# 规则层配置：只放答案固定、触发条件很窄的格式偏好；实现见 scripts/research/postprocess/rules.py
+# 规则按下面的固定顺序执行，只执行 enabled 里列出的；测试用例见 rules-cases.yaml
+
+enabled:
+  - spelled        # 单词后面又逐个字母拼了一遍，只留单词：Claude，C L A U D E → Claude
+  - letters        # 单个字母连着念被拆开的，合并成一个词：H T M L → html
+  - dictionary     # 英文词统一成词表里的写法：词表写 GitHub，github → GitHub
+  - replace        # 替换表：原词换成指定的写法，换成空字符串就是删掉
+  - interjection   # 句首「叹词 + 逗号」去掉：啊，原来是这样 → 原来是这样
+  - particle       # 句尾的「啊」换成「呀」：好啊 → 好呀
+  - punct          # 标点规范：重复标点合并、中文里的半角标点改全角、中文标点前的空格去掉
+  - spacing        # 中英文之间的空格，方式见下面的 spacing
+  - period         # 去掉段尾句号
+
+letters:
+  min: 3           # 至少几个单个字母才合并；「A B 两个方案」只有两个，不动
+  case: lower      # 合并后的写法：lower 小写 / upper 大写 / keep 照原样；词表里有的按词表写法
+
+spacing: add       # add 加空格 / remove 去掉空格 / keep 不动
+
+interjection: [啊, 嗯, 呃, 哦, 噢, 唉, 哎]
+
+# 原词: 替换成什么。按顺序执行；英文按整词匹配，不区分大小写
+replace:
+  卧槽: ""
+  尼玛: ""
+
+# 英文词表：写成想要的样子。调试台、stt 传进来的热词会合并进来
+words: []
