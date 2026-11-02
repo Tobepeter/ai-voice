@@ -4,6 +4,9 @@
 - clean：按句切块后逐块整理，块之间不传上下文。规则判断块里有没有列举，在系统提示词末尾告诉模型要不要排成列表，
   输出和判断不符时追问一轮重来；规则拿不准时（一句话里有「首先……然后」）不加提示，让模型自己判断；分段按规则只在块之间断开；繁体转简体；某块和原文重合度太低时退回这块的原文
 - whole：整段一次交给模型，只作对照
+adapter 指向 LoRA 产物目录时加载 LoRA；shots=False 时不放示范对话
+prompt 选提示词：full 是 prompt.txt 加长版列举提示；lora 是 prompt-lora.txt 加短版提示，LoRA 就是用它训练的。
+mlx-lm 训练 Qwen3.5 时线性注意力逐个 token 计算、很占内存，训练样本必须短，所以 LoRA 配了一份短提示词
 """
 import copy
 import json
@@ -21,29 +24,51 @@ from opencc import OpenCC
 sys.path.insert(0, str(Path(__file__).parent))
 from chunking import paragraph, split
 from guard import THRESHOLD, coverage
-from materials import OUT, load_shots, load_system_prompt
+from materials import CONF, OUT, load_shots, load_system_prompt
 from scoring import is_list
 
 LIST_HINT = "8. 这次要整理的这段话里有明确的列举，把列举的各项整理为编号列表，其余部分保持句子形式。"
 PROSE_HINT = "8. 这次要整理的这段话里没有明确的列举，全部保持原来的句子形式，不要整理成列表。"
 LIST_RETRY = "这段话里有明确的列举，把列举的各项整理为编号列表，重新输出整理后的文字。"
 PROSE_RETRY = "不要排成列表，保持原来的句子形式，重新输出整理后的文字。"
+PROMPTS = {
+    "full": dict(system=load_system_prompt, list=LIST_HINT, prose=PROSE_HINT),
+    "lora": dict(system=lambda: (CONF / "prompt-lora.txt").read_text().strip(),
+                 list="这段有明确的列举，排成编号列表。", prose="这段没有列举，保持句子形式，不要排成列表。"),
+}
 t2s = OpenCC("t2s").convert
 
 
+def from_args(argv):
+    """解析 [模型名] [--adapter 目录] [--no-shots] [--prompt full|lora]，返回 Cleaner 和用于文件名的配置标签"""
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("model", nargs="?", default="qwen3.5-4b-4bit")
+    ap.add_argument("--adapter")
+    ap.add_argument("--no-shots", action="store_true")
+    ap.add_argument("--prompt", choices=list(PROMPTS), default="full")
+    args = ap.parse_args(argv)
+    tag = (args.model + (f"+{Path(args.adapter).name}" if args.adapter else "") + ("-noshot" if args.no_shots else "")
+           + ("" if args.prompt == "full" else f"-{args.prompt}prompt"))
+    return Cleaner(args.model, args.adapter, not args.no_shots, args.prompt), tag
+
+
 class Cleaner:
-    def __init__(self, name="qwen3.5-4b-4bit"):
+    def __init__(self, name="qwen3.5-4b-4bit", adapter=None, shots=True, prompt="full"):
         self.row = {r["name"]: r for r in json.loads((OUT / "models.json").read_text())}[name]
-        self.model, self.tokenizer = load(self.row["path"])
+        self.model, self.tokenizer = load(self.row["path"], adapter_path=adapter)
         self.sampler = make_sampler(temp=0.0)
         self.shots = []
-        for shot in load_shots():
+        for shot in load_shots() if shots else []:
             self.shots += [{"role": "user", "content": shot["input"]}, {"role": "assistant", "content": shot["output"]}]
-        self.prefixes = {hint: self.build_prefix(hint) for hint in (None, LIST_HINT, PROSE_HINT)}
+        p = PROMPTS[prompt]
+        self.system = p["system"]().rstrip()
+        self.hints = {True: p["list"], False: p["prose"], None: None}
+        self.prefixes = {hint: self.build_prefix(hint) for hint in self.hints.values()}
         self.generate(self.base() + [{"role": "user", "content": "嗯，那个，我们明天再聊吧"}])
 
     def base(self, hint=None):
-        system = load_system_prompt().rstrip() + ("\n" + hint if hint else "")
+        system = self.system + ("\n" + hint if hint else "")
         return [{"role": "system", "content": system}] + self.shots
 
     def encode(self, messages):
@@ -73,7 +98,7 @@ class Cleaner:
 
     def process(self, c):
         """整理一块；规则判断要不要成列表，模型输出不符时追问一轮；拿不准时不提示，也不追问"""
-        hint, retry = {True: (LIST_HINT, LIST_RETRY), False: (PROSE_HINT, PROSE_RETRY), None: (None, None)}[c["list"]]
+        hint, retry = self.hints[c["list"]], {True: LIST_RETRY, False: PROSE_RETRY, None: None}[c["list"]]
         messages = self.base(hint) + [{"role": "user", "content": c["text"]}]
         out, sec = self.generate(messages, hint)
         retried = c["list"] is not None and is_list(out) != c["list"]

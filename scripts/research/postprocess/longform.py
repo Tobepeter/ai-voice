@@ -1,6 +1,6 @@
 """长文整理：整段一次处理，对比切块逐块处理再分段；从项目根运行
 
-用法：.venv/bin/python scripts/research/postprocess/longform.py qwen3.5-4b-4bit
+用法：.venv/bin/python scripts/research/postprocess/longform.py qwen3.5-4b-4bit [--adapter 目录] [--no-shots]
 两种方式都用示范对话提示，并复用系统提示词 + 示范的前缀缓存，流程见 pipeline.py
 - whole：整段一次交给模型，作为对照
 - chunk：按句切块后逐块处理，块之间不传上下文
@@ -14,11 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from materials import OUT, load_long
-from pipeline import Cleaner
+from pipeline import from_args
 from scoring import check_long
 
-name = sys.argv[1]
-cleaner = Cleaner(name)
+cleaner, name = from_args(sys.argv[1:])
 results = []
 for case in load_long():
     src = case["input"]
@@ -33,5 +32,5 @@ for case in load_long():
               r["fails"] or "OK", flush=True)
     results.append(dict(id=case["id"], chars=len(src), chunks=chunks, runs=runs))
 
-(OUT / f"long-{name}.json").write_text(json.dumps(dict(model=cleaner.row, prefix_tokens=len(cleaner.prefixes[None][0]),
+(OUT / f"long-{name}.json").write_text(json.dumps(dict(model=dict(cleaner.row, name=name), prefix_tokens=len(cleaner.prefixes[None][0]),
                                                        results=results), indent=2, ensure_ascii=False))

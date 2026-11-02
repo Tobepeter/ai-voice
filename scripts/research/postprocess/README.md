@@ -21,6 +21,8 @@
 | `guard.py` | 兜底规则：输出和原文重合度太低时退回原文，统计在选模型的触发情况 |
 | `lora_data.py` | 生成 LoRA 训练候选：下载并核对 CS2W、TextRewrite，按规则筛选，加上按 `configs/postprocess/lora.yaml` 模板生成的自制样本，去掉和测试物料相近的 |
 | `lora_screen.py` | 用现在的整理流程把候选过一遍，分成已会、接近、不会，标出答案可疑和答非所问，生成 `lora-screen.json` |
+| `lora_build.py` | 按预筛结果组训练集和验证集（mlx-lm 对话格式，短提示词） |
+| `lora_eval.py` | 在 LoRA 验证集上评测某个配置，统计原来不会、现在已会的变化 |
 | `report.py` | 规则初筛并汇总，生成 `review.md`、`summary.json`、`prefix-cache.json`、`long.json`、`verbose.json` 和 `request.json` |
 | `view_cases.py` | 把物料渲染成 `data/outputs/postprocess/cases.html`，方便阅读 |
 | `view_long.py` | 把长文结果渲染成 `data/outputs/postprocess/long.html`，并排对比整段和切块，标出没删掉的改口 |
@@ -45,6 +47,10 @@
 .venv/bin/python scripts/research/postprocess/pipeline_eval.py
 .venv/bin/python scripts/research/postprocess/lora_data.py
 .venv/bin/python scripts/research/postprocess/lora_screen.py
+.venv/bin/python scripts/research/postprocess/lora_build.py
+.venv/bin/python -m mlx_lm lora --config configs/postprocess/lora-train.yaml --model <4B 模型目录>
+.venv/bin/python scripts/research/postprocess/lora_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
+.venv/bin/python scripts/research/postprocess/pipeline_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
 .venv/bin/python -m unittest tests.test_postprocess_rules
 ```
 
@@ -52,3 +58,6 @@
 - 每个模型单独一个进程，避免内存互相影响；第一次调用只做预热，不计入结果
 - 贪心解码，`enable_thinking=False`，最多生成 256 个 token
 - 完整输出在 `data/outputs/postprocess/`，Git 不包含；汇总在 `data/reports/postprocess-evidence/`
+
+- `pipeline_eval.py`、`longform.py`、`lora_eval.py` 都支持 `--adapter`（加载 LoRA）、`--no-shots`（不放示范）、`--prompt lora`（换成 LoRA 训练时的短提示词），结果文件名带上配置标签
+- LoRA 检查点按步数保存在 `data/models/postprocess-lora/qwen3.5-4b-v1/`；评测某一步时，把 `adapter_config.json` 和对应的 `0000300_adapters.safetensors`（改名为 `adapters.safetensors`）放进单独的目录

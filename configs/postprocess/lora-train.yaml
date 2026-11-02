@@ -1,0 +1,20 @@
+# mlx_lm.lora 的训练配置；模型路径从 data/outputs/postprocess/models.json 取，命令行用 --model 传入
+# 训练集由 scripts/research/postprocess/lora_build.py 生成；产物在 data/models/postprocess-lora/（Git 不包含）
+train: true
+data: data/outputs/postprocess/lora/data
+adapter_path: data/models/postprocess-lora/qwen3.5-4b-v1
+fine_tune_type: lora
+num_layers: 8
+lora_parameters: {rank: 8, dropout: 0.0, scale: 20.0}
+mask_prompt: true
+# mlx-lm 训练 Qwen3.5 时线性注意力不用内核、逐个 token 计算并保存中间状态，长样本会 GPU 内存不足：
+# 改用短提示词（见 configs/postprocess/prompt-lora.txt），只挂最后 8 层
+batch_size: 4
+iters: 600
+learning_rate: 2.0e-5
+max_seq_length: 256
+steps_per_report: 20
+steps_per_eval: 100
+val_batches: -1
+save_every: 100
+seed: 20261102

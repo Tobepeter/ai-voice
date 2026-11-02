@@ -1,7 +1,7 @@
 """把长文整理结果渲染成一页 HTML，并排对比整段处理和切块处理；从项目根运行
 
-用法：.venv/bin/python scripts/research/postprocess/view_long.py
-读取 data/outputs/postprocess/long-*.json，输出 data/outputs/postprocess/long.html（Git 不包含）
+用法：.venv/bin/python scripts/research/postprocess/view_long.py [配置名 ...]
+读取 data/outputs/postprocess/long-<配置名>.json，不写配置名时读取全部，输出 data/outputs/postprocess/long.html（Git 不包含）
 原文里标红的是应被删掉的改口内容（must_not），输出里标红表示没删掉
 """
 import html
@@ -39,7 +39,8 @@ def run_card(mode, r, must_not):
 {detail}</div>"""
 
 
-runs = [json.loads(p.read_text()) for p in sorted(OUT.glob("long-*.json"))]
+paths = [OUT / f"long-{n}.json" for n in sys.argv[1:]] or sorted(OUT.glob("long-*.json"))
+runs = [json.loads(p.read_text()) for p in paths]
 sections, nav = [], []
 for case in load_long():
     must_not = case.get("must_not", [])

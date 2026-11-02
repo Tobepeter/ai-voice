@@ -113,6 +113,18 @@ LoRA 不增加新能力，只让模型层更稳，等真实口述证明模型层
 
 [后处理调试台](../src/ai_voice/web/postprocess.py)（`bash scripts/postprocess-ui.sh`，端口 7862）分成识别、整理、规则三个独立选项卡，各自单独测试：识别可选提示词模板并直接修改，也能加热词；整理和规则会标出改动；每次结果存到本机 `data/outputs/postprocess-ui/`
 
+## LoRA
+
+目的是修掉提示词修不掉的错：答非所问、删过头、误删有意思的词。流程：
+
+1. 候选数据（[lora.yaml](../configs/postprocess/lora.yaml)、`lora_data.py`）：CS2W 1,200 条和 TextRewrite 1,000 条，按字数比、新增字比例筛过；自制 922 条，分提问、形似口头禅、重新起头、干净句、改口、列表 6 类，句子和测试物料错开
+2. 预筛（`lora_screen.py`）：用现在的流程跑一遍，按和答案的相似度分成已会、接近、不会
+3. 组训练集（`lora_build.py`）：不会的全取，接近的取一半，已会的取三成，用来锚住原有的好习惯；每组留 15% 做验证集
+4. 训练（[lora-train.yaml](../configs/postprocess/lora-train.yaml)）：mlx-lm，秩 8，最后 8 层，按验证损失挑检查点
+5. 评测：验证集（`lora_eval.py`）加上全部测试物料
+
+训练用短提示词 [prompt-lora.txt](../configs/postprocess/prompt-lora.txt)，因为 mlx-lm 训练 Qwen3.5 时长样本会 GPU 内存不足；推理时配原来的提示词和示范效果最好。结果见[评测报告](../data/reports/postprocess-llm.md#lora)
+
 ## 当前结论
 
 选定 Qwen3.5 4B 4bit 聊天版 + 10 条示范对话 + 复用固定前缀的 KV 缓存；长文按上面的流程切块处理，整段交给模型会被改写成汇报体或摘要。列表和分段这类结构由规则决定，模型只负责整理文字。说话啰嗦时 4B 聊天版也整理得最干净。最后加一道兜底：输出和原文的重合度太低就退回原文，拦住被注入后回答、删过头这类情况。9B、基础模型和更小的模型都已排除，理由见报告。完整数据和失败分析见 [评测报告](../data/reports/postprocess-llm.md)，复现方法见 [研究配方](../scripts/research/postprocess/README.md)
