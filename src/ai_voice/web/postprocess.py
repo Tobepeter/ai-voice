@@ -74,15 +74,16 @@ def tidy_example(label):
 
 CSS = ".gradio-container { max-width: 880px !important; margin: 0 auto !important; }"
 DIFF_COLORS = {"删掉": "#f87171", "新增": "#4ade80"}
-cleaner = None
+# 整理并排对比原模型和 LoRA；LoRA 产物不在本机时只显示原模型
+LORA = ROOT / "data/models/postprocess-lora/qwen3.5-4b-v2-step300"
+cleaners = {}
 
 
-def get_cleaner():
-    global cleaner
-    if cleaner is None:
+def get_cleaner(kind):
+    if kind not in cleaners:
         from pipeline import Cleaner
-        cleaner = Cleaner()
-    return cleaner
+        cleaners[kind] = Cleaner(adapter=str(LORA) if kind == "lora" else None)
+    return cleaners[kind]
 
 
 def transcribe(audio, prompt, hotwords):
@@ -179,17 +180,28 @@ def recognize(audio, prompt, words_text):
     return text, f"{note} · 结果存在 `{folder}`"
 
 
-def tidy(text):
-    if not (text or "").strip():
-        raise gr.Error("请先输入一段文字")
-    result = get_cleaner().clean(text.strip())
+def tidy_one(kind, text):
+    result = get_cleaner(kind).clean(text)
     note = f"用时 {result['total']:.2f} 秒 · 切成 {len(result['chunks'])} 块"
     if any(result["retried"]):
         note += f" · {sum(result['retried'])} 块列表判断不符，重新整理了一次"
     if any(result["fallback"]):
         note += f" · {sum(result['fallback'])} 块改动太大，退回了原文"
-    folder = save("tidy", dict(input=text, **result))
-    return result["output"], diff(text.strip(), result["output"]), f"{note} · 结果存在 `{folder}`"
+    return result, note
+
+
+def tidy(text):
+    if not (text or "").strip():
+        raise gr.Error("请先输入一段文字")
+    text = text.strip()
+    base, base_note = tidy_one("base", text)
+    if LORA.exists():
+        lora, lora_note = tidy_one("lora", text)
+    else:
+        lora, lora_note = dict(output=""), "本机没有 LoRA 产物，只显示原模型"
+    folder = save("tidy", dict(input=text, base=base, lora=lora))
+    return (base["output"], diff(text, base["output"]), base_note, lora["output"],
+            diff(text, lora["output"]) if lora["output"] else [], f"{lora_note} · 结果存在 `{folder}`")
 
 
 def apply_rules(text, words_text):
@@ -234,13 +246,20 @@ def build():
             asr_out = gr.Textbox(label="识别结果", lines=6, interactive=False, buttons=["copy"])
             asr_note = gr.Markdown("")
         with gr.Tab("整理"):
-            gr.Markdown("用本地 4B 模型整理口语：去口头禅、收改口、排列表。长的话会自动切成小块逐块整理，第一次要加载十几秒")
+            gr.Markdown("用本地 4B 模型整理口语：去口头禅、收改口、排列表。长的话会自动切成小块逐块整理。"
+                        "同时显示原模型和 LoRA（第二版）两份结果，方便对比；第一次要加载两个模型，约半分钟")
             tidy_pick = gr.Dropdown(list(TIDY_EXAMPLES), value=None, label="示例（选一个自动填入，可以再改）")
             tidy_in = gr.Textbox(label="要整理的文字", lines=6, placeholder="例如：嗯，那个，我们，我们下周去苏州玩啊，首先订酒店，然后买车票，最后查天气")
             go_tidy = gr.Button("整理", variant="primary")
-            tidy_out = gr.Textbox(label="整理结果", lines=6, interactive=False, buttons=["copy"])
-            tidy_diff = gr.HighlightedText(label="改了哪里（红色删掉，绿色新增）", color_map=DIFF_COLORS, combine_adjacent=True)
-            tidy_note = gr.Markdown("")
+            tidy_outputs = []
+            with gr.Row():
+                for label in ("原模型", "LoRA（第二版）"):
+                    with gr.Column(min_width=280):
+                        tidy_outputs += [
+                            gr.Textbox(label=label, lines=6, interactive=False, buttons=["copy"]),
+                            gr.HighlightedText(label="改了哪里（红色删掉，绿色新增）", color_map=DIFF_COLORS, combine_adjacent=True),
+                            gr.Markdown(""),
+                        ]
         with gr.Tab("规则"):
             gr.Markdown(RULE_HELP)
             rules_pick = gr.Dropdown(list(RULE_EXAMPLES), value=None, label="示例（选一个自动填入文字和词表，可以再改）")
@@ -261,7 +280,7 @@ def build():
         go_synth.click(synthesize, inputs=[speech_text, voice, rate], outputs=audio, api_name="synthesize")
         go_asr.click(recognize, inputs=[audio, prompt, hotwords], outputs=[asr_out, asr_note], concurrency_limit=1,
                      concurrency_id="model", api_name="recognize")
-        go_tidy.click(tidy, inputs=tidy_in, outputs=[tidy_out, tidy_diff, tidy_note], concurrency_limit=1,
+        go_tidy.click(tidy, inputs=tidy_in, outputs=tidy_outputs, concurrency_limit=1,
                       concurrency_id="model", api_name="tidy")
         go_rules.click(apply_rules, inputs=[rules_in, rule_words], outputs=[rules_out, rules_diff, rules_note],
                        api_name="rules")
