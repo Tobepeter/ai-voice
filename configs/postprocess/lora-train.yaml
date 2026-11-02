@@ -1,4 +1,5 @@
 # mlx_lm.lora 的训练配置；模型路径从 data/outputs/postprocess/models.json 取，命令行用 --model 传入
+# 用 scripts/research/postprocess/lora_train.py 启动（不锁内存、低优先级、每步停 0.5 秒），训练期间不拖慢日常使用
 # 训练集由 scripts/research/postprocess/lora_build.py 生成；产物在 data/models/postprocess-lora/（Git 不包含）
 train: true
 data: data/outputs/postprocess/lora/data
