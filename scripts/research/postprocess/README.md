@@ -19,6 +19,8 @@
 | `longform.py` | 长文：整段处理作对照；切块逐块处理，规则提示是否成列表、不符时追问一轮，再按规则分段 |
 | `completion.py` | 基础模型：不用聊天模板，用「原文：… / 整理：…」续写格式跑短句和长文 |
 | `guard.py` | 兜底规则：输出和原文重合度太低时退回原文，统计在选模型的触发情况 |
+| `lora_data.py` | 生成 LoRA 训练候选：下载并核对 CS2W、TextRewrite，按规则筛选，加上按 `configs/postprocess/lora.yaml` 模板生成的自制样本，去掉和测试物料相近的 |
+| `lora_screen.py` | 用现在的整理流程把候选过一遍，分成已会、接近、不会，标出答案可疑和答非所问，生成 `lora-screen.json` |
 | `report.py` | 规则初筛并汇总，生成 `review.md`、`summary.json`、`prefix-cache.json`、`long.json`、`verbose.json` 和 `request.json` |
 | `view_cases.py` | 把物料渲染成 `data/outputs/postprocess/cases.html`，方便阅读 |
 | `view_long.py` | 把长文结果渲染成 `data/outputs/postprocess/long.html`，并排对比整段和切块，标出没删掉的改口 |
@@ -41,6 +43,8 @@
 .venv/bin/python scripts/research/postprocess/report.py
 .venv/bin/python scripts/research/postprocess/guard.py qwen3.5-4b-4bit
 .venv/bin/python scripts/research/postprocess/pipeline_eval.py
+.venv/bin/python scripts/research/postprocess/lora_data.py
+.venv/bin/python scripts/research/postprocess/lora_screen.py
 .venv/bin/python -m unittest tests.test_postprocess_rules
 ```
 
