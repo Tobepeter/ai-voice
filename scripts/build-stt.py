@@ -43,7 +43,9 @@ def snapshot_postprocess(mlx):
     if (ROOT / POSTPROCESS_LORA / "adapters.safetensors").is_file():
         shutil.copytree(ROOT / POSTPROCESS_LORA, target / "lora")
         adapter = str(target / "lora")
-    has_mlx_lm = subprocess.run([str(mlx), "-c", "import mlx_lm, yaml"], capture_output=True).returncode == 0
+    # 只查包在不在，不真的导入（导入 mlx-lm 要 1.5 秒左右）
+    has_mlx_lm = subprocess.run([str(mlx), "-c", "import importlib.util as u, sys; sys.exit(not all(u.find_spec(m) for m in ('mlx_lm', 'yaml')))"],
+                                capture_output=True).returncode == 0
     if not (model and adapter and has_mlx_lm):
         print("提示：缺少" + "、".join(x for x, ok in (("4B 整理模型", model), ("LoRA", adapter), ("MLX 环境里的 mlx-lm", has_mlx_lm)) if not ok)
               + "，构建后 --tidy 不可用，规则层照常可用")
