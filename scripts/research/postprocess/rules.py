@@ -4,11 +4,13 @@
 - spelled：「Claude，C L A U D E」这种先说一遍再逐个字母拼读，合并成一个词
 - letters：连着念的单个字母被拆开（H T M L），至少 min 个才合并，按词表写法，否则按 case 统一大小写
 - dictionary：词表里的英文词统一成词表写法，不区分大小写，也认拆开的字母；词表里没有的不动
-- replace：替换表，原词换成指定写法，换成空就是删掉；英文按整词匹配
+- replace：替换表。每条可以写几种错写指向同一个结果，换成空就是删掉；长的先匹配；可以限定只在句首、句尾或整句只有这个词时替换；
+  英文按整词、不区分大小写匹配，输出按配置里写的大小写；网址、邮箱、反引号里的代码不替换
 - interjection：句首「叹词 + 逗号」去掉；「啊？」这种单独成句的不动
 - particle：句尾的「啊」换成「呀」；「啦」是「了 + 啊」，意思不同，不自动换
 - punct：重复标点合并、中文之间的半角标点改全角、中文标点前的空格去掉、行首多余的逗号去掉
 - spacing：中英文之间加空格（add）、去掉空格（remove）或不动（keep）；数字不加
+- snippets：快捷短语，说出触发词就换成一段固定文字（邮箱、地址、签名）；触发词要选不会在日常说话里出现的
 - period：去掉段尾的句号
 """
 import re
@@ -21,8 +23,11 @@ LETTER_GAP = r"[\s\-·.]*"
 SPELL_GAP = r"[\s\-·.,，、]+"
 CONFIG = Path(__file__).resolve().parents[3] / "configs/postprocess/rules.yaml"
 RULES = {"spelled": "单词加拼读合并", "letters": "单个字母连写", "dictionary": "按词表统一写法", "replace": "替换表",
-         "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范", "spacing": "中英文空格",
-         "period": "去段尾句号"}
+         "snippets": "快捷短语", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范",
+         "spacing": "中英文空格", "period": "去段尾句号"}
+# 网址、邮箱、反引号里的代码不参与替换
+PROTECT = re.compile(r"https?://\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`[^`\n]*`")
+SENTENCE_END = r"[。！？!?]"
 
 
 def load_config(path=CONFIG):
@@ -62,12 +67,47 @@ def dictionary(text, words):
     return text
 
 
+def _outside(text, fn):
+    """只对保护区以外的部分执行 fn"""
+    parts, last = [], 0
+    for m in PROTECT.finditer(text):
+        parts += [fn(text[last:m.start()]), m.group(0)]
+        last = m.end()
+    return "".join(parts + [fn(text[last:])])
+
+
+def _entries(table, key="from", value="to"):
+    """替换表的两种写法：{原词: 替换} 或 [{from: 原词或列表, to: 替换, where: 位置}]，展开后长的在前"""
+    items = table.items() if isinstance(table, dict) else ((e[key], e[value], e.get("where", "anywhere")) for e in table or [])
+    flat = []
+    for item in items:
+        sources, target, where = (*item, "anywhere") if len(item) == 2 else item
+        for source in [sources] if isinstance(sources, str) else sources:
+            flat.append((source, target, where))
+    return sorted(flat, key=lambda e: len(e[0]), reverse=True)
+
+
+def _sub(text, source, target, where):
+    english = re.fullmatch(r"[A-Za-z][A-Za-z .'-]*", source)
+    core = rf"(?<![A-Za-z]){re.escape(source)}(?![A-Za-z])" if english else re.escape(source)
+    pattern = {
+        "anywhere": core,
+        "start": rf"(?:^|(?<={SENTENCE_END}))\s*{core}",
+        "end": rf"{core}(?={SENTENCE_END}?\s*(?:\n|$))",
+        "whole": rf"^\s*{core}(?={SENTENCE_END}?\s*$)",
+    }[where]
+    return re.sub(pattern, lambda m: target, text, flags=re.I if english else 0)
+
+
 def replace(text, table):
-    for old, new in (table or {}).items():
-        if re.fullmatch(r"[A-Za-z][A-Za-z ]*", old):
-            text = re.sub(rf"(?<![A-Za-z]){re.escape(old)}(?![A-Za-z])", new, text, flags=re.I)
-        else:
-            text = text.replace(old, new)
+    for source, target, where in _entries(table):
+        text = _outside(text, lambda part: _sub(part, source, target, where)) if where != "whole" else _sub(text, source, target, where)
+    return text
+
+
+def snippets(text, items):
+    for trigger, expansion, where in _entries(items, "trigger", "text"):
+        text = _sub(text, trigger, expansion, where) if where == "whole" else _outside(text, lambda part: _sub(part, trigger, expansion, where))
     return text
 
 
@@ -118,6 +158,7 @@ def apply(text, words=(), config=None):
         "particle": particle,
         "punct": punct,
         "spacing": lambda t: spacing(t, config.get("spacing", "add")),
+        "snippets": lambda t: snippets(t, config.get("snippets")),
         "period": period,
     }
     changed = []

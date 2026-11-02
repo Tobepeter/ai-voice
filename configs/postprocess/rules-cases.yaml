@@ -41,6 +41,24 @@ groups:
       - {input: "这个尼玛也太贵了", expect: "这个也太贵了"}
       - {input: "我们周末去爬山", expect: "我们周末去爬山", note: 不在替换表里的不动}
       - {input: "微信发我", expect: "WeChat 发我", config: {replace: {微信: WeChat}}}
+      - {input: "握草，这也行", expect: "这也行", note: 几种错写指向同一个结果}
+      - {input: "用微信支付付款，再发个微信", expect: "用 WeChat Pay 付款，再发个 WeChat", config: {replace: [{from: 微信, to: WeChat}, {from: 微信支付, to: WeChat Pay}]}, note: 长的先匹配}
+      - {input: "我的 Todo 清单", expect: "我的 TODO 清单", config: {replace: [{from: todo, to: TODO}]}, note: 英文不区分大小写，输出按配置写法}
+      - {input: "打开 https://weixin.qq.com/微信 看看", expect: "打开 https://weixin.qq.com/微信 看看", config: {replace: [{from: 微信, to: WeChat}]}, note: 网址里的不替换}
+      - {input: "发到 weixin@qq.com", expect: "发到 weixin@qq.com", config: {replace: [{from: weixin, to: WeChat}]}, note: 邮箱里的不替换}
+      - {input: "就这样吧哈哈", expect: "就这样吧", config: {replace: [{from: [哈哈哈, 哈哈], to: "", where: end}]}, note: 只在句尾}
+      - {input: "哈哈，太好了", expect: "哈哈，太好了", config: {replace: [{from: [哈哈哈, 哈哈], to: "", where: end}]}, note: 不在句尾的不动}
+      - {input: "好的。", expect: "收到", config: {replace: [{from: 好的, to: 收到, where: whole}]}, note: 整句只有这个词才替换}
+      - {input: "好的，我马上看", expect: "好的，我马上看", config: {replace: [{from: 好的, to: 收到, where: whole}]}, note: 句子里还有别的话，不替换}
+      - {input: "我靠在墙上休息", expect: "我靠在墙上休息", note: 「我靠」有正常意思，所以没放进默认替换表}
+
+  - key: snippets
+    name: 快捷短语
+    cases:
+      - {input: "发到我的邮箱地址", expect: "发到 name@example.com", config: {snippets: [{trigger: 我的邮箱地址, text: name@example.com}]}}
+      - {input: "插入邮件签名", expect: "祝好\n张三", config: {snippets: [{trigger: 插入邮件签名, text: "祝好\n张三"}]}}
+      - {input: "签名", expect: "张三", config: {snippets: [{trigger: 签名, text: 张三, where: whole}]}, note: 触发词太常见时用 whole}
+      - {input: "这个签名不对", expect: "这个签名不对", config: {snippets: [{trigger: 签名, text: 张三, where: whole}]}, note: 句子里顺口说到的不触发}
 
   - key: interjection
     name: 句首叹词
