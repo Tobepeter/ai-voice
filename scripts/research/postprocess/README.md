@@ -49,7 +49,7 @@
 .venv/bin/python scripts/research/postprocess/lora_data.py
 .venv/bin/python scripts/research/postprocess/lora_screen.py
 .venv/bin/python scripts/research/postprocess/lora_build.py
-.venv/bin/python scripts/research/postprocess/lora_train.py --config configs/postprocess/lora-train.yaml --model <4B 模型目录>
+.venv/bin/python scripts/research/postprocess/lora_train.py --config configs/postprocess/lora-train-v2.yaml --model <4B 模型目录>
 .venv/bin/python scripts/research/postprocess/lora_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
 .venv/bin/python scripts/research/postprocess/pipeline_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
 .venv/bin/python -m unittest tests.test_postprocess_rules

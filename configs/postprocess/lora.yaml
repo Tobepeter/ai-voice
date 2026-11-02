@@ -40,7 +40,7 @@ slots:
   place: [杭州, 成都, 公司楼下, 三楼会议室, 机场, 地铁站, 图书馆, 健身房, 小区门口]
   thing: [报告, 合同, 钥匙, 快递, 电脑, 发票, 简历, 设计稿, 周报, 车票]
   doc: [报告, 合同, 发票, 简历, 设计稿, 周报, 表格]
-  food: [苹果, 橙子, 鸡蛋, 牛奶, 面包, 青菜, 排骨]
+  food: [苹果, 橙子, 鸡蛋, 葡萄, 面包, 青菜, 排骨]
   amount: [两斤, 三斤, 五斤, 一箱, 两盒, 半斤]
   topic: [秋天, 大海, 故乡, 春天, 月亮, 雨天]
   lang: [英文, 日语, 韩语, 法语]
@@ -51,6 +51,8 @@ slots:
   verb: [迟到, 生气, 去, 答应, 搬走, 同意]
   stuff: [这个插件, 这台打印机, 那款耳机, 这个软件, 那个网站]
   filler: ["嗯，", "那个，", "呃，", "就是，", "嗯，那个，"]
+  act: [回邮件, 改方案, 开周会, 买菜, 交水电费, 给车加油, 洗衣服, 写周报, 打扫房间, 订机票, 取快递, 约医生]
+  transport: [坐地铁, 打车, 骑车, 走路, 开车, 坐公交]
 
 # 自制样本：每类写明对应的问题和期望行为；count 是这一类要生成的条数
 made:
@@ -143,7 +145,7 @@ made:
   repair:
     name: 改口收敛
     problem: 公开数据里真正的改口很少
-    count: 150
+    count: 200
     patterns:
       - {input: "{day}交，不对，{day2}交", target: "{day2}交。"}
       - {input: "{day}交{thing}，不对，是{day2}", target: "{day2}交{thing}。"}
@@ -155,14 +157,62 @@ made:
       - {input: "把{thing}发给{person}，说错了，发给{person2}", target: "把{thing}发给{person2}。"}
       - {input: "我想吃{food}，算了，还是吃{food2}吧", target: "我想吃{food2}。"}
       - {input: "{filler}{time}出发，不对，{time2}出发", target: "{time2}出发。"}
+      # 第二版补充：改口在长一点的句子中间、跨句改口、改口后补充说明
+      - {input: "我们{time}在{place}集合，我是说{place2}，大家别走错了", target: "我们{time}在{place2}集合，大家别走错了。"}
+      - {input: "{thing}放在{place}了。不对，是放在{place2}了", target: "{thing}放在{place2}了。"}
+      - {input: "帮我约{person}，哦不，约{person2}{time}见面", target: "帮我约{person2}{time}见面。"}
+      - {input: "这次一共{amount}，不对，应该是{amount2}，你再核一下", target: "这次一共{amount2}，你再核一下。"}
+      - {input: "{person}{day}请假，说错了，是{day2}请假，那天的会挪一下", target: "{person}{day2}请假，那天的会挪一下。"}
+      - {input: "先去{place}再去{place2}，算了，直接去{place2}吧", target: "直接去{place2}吧。"}
 
   list:
     name: 口述列表
     problem: 统一成同一种列表格式
-    count: 100
+    count: 150
     patterns:
       - {input: "{time}要做三件事，首先去{place}，然后取{thing}，最后买{food}", target: "{time}要做三件事：\n1. 去{place}\n2. 取{thing}\n3. 买{food}"}
       - {input: "要带三样东西，一是{thing}，二是{thing2}，三是{thing3}", target: "要带三样东西：\n1. {thing}\n2. {thing2}\n3. {thing3}"}
       - {input: "步骤是这样的，第一，先打开{stuff}，第二，登录账号，第三，导出{doc}", target: "步骤是这样的：\n1. 先打开{stuff}\n2. 登录账号\n3. 导出{doc}"}
       - {input: "{filler}今天的安排，首先找{person}签{doc}，然后去{place}，最后写周报", target: "今天的安排：\n1. 找{person}签{doc}\n2. 去{place}\n3. 写周报"}
       - {input: "需要注意几点，一是别迟到，二是带上{thing}，三是提前跟{person}说一声", target: "需要注意几点：\n1. 别迟到\n2. 带上{thing}\n3. 提前跟{person}说一声"}
+      # 第二版补充：没有引导句、分号隔开、四项、「接着」
+      - {input: "第一，{act}；第二，{act2}；第三，{act3}", target: "1. {act}\n2. {act2}\n3. {act3}"}
+      - {input: "{time}的事情是先{act}，接着{act2}，然后{act3}，最后{act4}", target: "{time}的事情：\n1. {act}\n2. {act2}\n3. {act3}\n4. {act4}"}
+      - {input: "首先{act}，其次{act2}，最后{act3}", target: "1. {act}\n2. {act2}\n3. {act3}"}
+      - {input: "{filler}我列一下，一是{act}，二是{act2}，三是{act3}，四是{act4}", target: "我列一下：\n1. {act}\n2. {act2}\n3. {act3}\n4. {act4}"}
+
+  contrast:
+    name: 形似改口要两半都保留
+    problem: 第一版把「他想吃苹果，她想吃香蕉」删成「他想吃香蕉」
+    count: 200
+    patterns:
+      - {input: "{person}喜欢吃{food}，{person2}喜欢吃{food2}", target: "{person}喜欢吃{food}，{person2}喜欢吃{food2}。"}
+      - {input: "我不想去{place}，我想去{place2}", target: "我不想去{place}，我想去{place2}。"}
+      - {input: "{person}不是不来，是{time}有事", target: "{person}不是不来，是{time}有事。"}
+      - {input: "原来定的是{day}，后来改到了{day2}", target: "原来定的是{day}，后来改到了{day2}。"}
+      - {input: "{food}不便宜，{food2}也不便宜", target: "{food}不便宜，{food2}也不便宜。"}
+      - {input: "我本来想{transport}，后来还是{transport2}了", target: "我本来想{transport}，后来还是{transport2}了。"}
+      - {input: "{person}说不对，这个数要再核一下", target: "{person}说：“不对，这个数要再核一下。”"}
+      - {input: "{person}不同意，{person2}同意", target: "{person}不同意，{person2}同意。"}
+      - {input: "上次是{person}去的，这次换{person2}去", target: "上次是{person}去的，这次换{person2}去。"}
+      - {input: "{thing}在{place}，不在{place2}", target: "{thing}在{place}，不在{place2}。"}
+      - {input: "要么{day}，要么{day2}，你来定", target: "要么{day}，要么{day2}，你来定。"}
+      - {input: "{person}以为是{day}，其实是{day2}", target: "{person}以为是{day}，其实是{day2}。"}
+      - {input: "{filler}{person}负责{act}，{person2}负责{act2}", target: "{person}负责{act}，{person2}负责{act2}。"}
+      - {input: "不是{person}弄丢的，是{person2}弄丢的", target: "不是{person}弄丢的，是{person2}弄丢的。"}
+
+  verbose:
+    name: 啰嗦口语清理
+    problem: 第一版整理力度变弱，「然后呢」「我想想」这类留着
+    count: 150
+    patterns:
+      - {input: "{filler}我想想啊，{time}应该是在{place}", target: "{time}应该是在{place}。"}
+      - {input: "怎么说呢，{stuff}还是挺好用的", target: "{stuff}还是挺好用的。"}
+      - {input: "就是说，就是说{person}{time}要过来", target: "{person}{time}要过来。"}
+      - {input: "然后呢，然后我们就去了{place}", target: "然后我们就去了{place}。"}
+      - {input: "你知道吧，{place}那边{time}要停电", target: "{place}那边{time}要停电。"}
+      - {input: "这个，这个{thing}吧，我觉得还可以", target: "这个{thing}我觉得还可以。"}
+      - {input: "我跟你说啊，{thing}已经弄好了", target: "{thing}已经弄好了。"}
+      - {input: "反正就是那个，那个{doc}得{day}之前交", target: "反正{doc}得{day}之前交。"}
+      - {input: "{filler}那我们，我们{time}先{act}吧", target: "那我们{time}先{act}吧。"}
+      - {input: "嗯，对对对，就是{person}，{person}说的那个{thing}", target: "就是{person}说的那个{thing}。"}

@@ -3,6 +3,7 @@
 用法：.venv/bin/python scripts/research/postprocess/lora_build.py
 读取 lora_screen.py 的 data/outputs/postprocess/lora/screened.jsonl，选样规则：
 - 不会的全取，去掉答案可疑的；接近的取一半；已会的取三成，用来锚住原有的好习惯
+- 形似改口、形似口头禅这两类已会的取八成：第一版 LoRA 学了改口后把「他想吃苹果，她想吃香蕉」删成一半，要多给反例对冲
 - CS2W 里标注为口语词改写的不要（会把模型训成书面腔）；只要切块后只有一块的，和实际逐块整理时的输入一致
 每组再留 15% 做验证集。格式是 mlx-lm 的对话格式：短提示词 prompt-lora.txt（按切块规则加短版列举提示）+ 原文 → 答案，不放示范对话
 （mlx-lm 训练 Qwen3.5 时线性注意力逐个 token 计算，长提示词会让内存爆掉，见 pipeline.py）
@@ -20,6 +21,7 @@ from lora_data import INPUT, LORA, cfg
 from pipeline import PROMPTS
 
 TAKE = {"不会": 1.0, "接近": 0.5, "已会": 0.3}
+ANCHOR = {"contrast": 0.8, "keep": 0.8}
 VALID = 0.15
 
 
@@ -56,7 +58,8 @@ def main():
     train, valid = [], []
     for (source, category, bucket), items in sorted(groups.items()):
         rng.shuffle(items)
-        items = items[:round(len(items) * TAKE[bucket])]
+        take = ANCHOR.get(category, TAKE[bucket]) if bucket == "已会" else TAKE[bucket]
+        items = items[:round(len(items) * take)]
         n_valid = round(len(items) * VALID)
         valid += [sample(r) for r in items[:n_valid]]
         train += [sample(r) for r in items[n_valid:]]

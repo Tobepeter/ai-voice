@@ -7,7 +7,7 @@
 - 不会：其余；答案里还留着「从而从而」这类重复的另标「答案可疑」，人工看一眼，多半是数据本身没标好
 自制的提问、指令类另看有没有答非所问：模型输出和原文的重合度低于兜底阈值就记为答非所问，归入不会
 （这时最终结果是兜底退回的原文，看着和答案一样，但模型本身没做对）
-加 --summary 只按已有的 screened.jsonl 重算汇总，不重跑模型
+原文和答案都和上次一样的候选直接沿用上次的结果，只跑新增或改动过的；加 --summary 只重算汇总，不跑模型
 完整结果写入 data/outputs/postprocess/lora/screened.jsonl，汇总写入 data/reports/postprocess-evidence/lora-screen.json
 """
 import difflib
@@ -76,9 +76,20 @@ def main():
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         return summarize(rows, name)
     rows = [json.loads(line) for line in (LORA / "candidates.jsonl").read_text().splitlines()]
+    previous = {}
+    if (LORA / "screened.jsonl").exists():
+        for line in (LORA / "screened.jsonl").read_text().splitlines():
+            r = json.loads(line)
+            previous[r["input"], r["target"]] = r
+    print("沿用上次结果", sum((r["input"], r["target"]) in previous for r in rows), "条，新跑",
+          sum((r["input"], r["target"]) not in previous for r in rows), "条", flush=True)
     cleaner = Cleaner(name)
     out = []
     for i, row in enumerate(rows, 1):
+        if (row["input"], row["target"]) in previous:
+            old = previous[row["input"], row["target"]]
+            out.append(dict(old, id=row["id"], source=row["source"], category=row["category"]))
+            continue
         result = cleaner.clean(row["input"])
         row = dict(row, output=result["output"], seconds=result["total"], fallback=any(result["fallback"]))
         row["similarity"] = round(similarity(row["output"], row["target"]), 3)

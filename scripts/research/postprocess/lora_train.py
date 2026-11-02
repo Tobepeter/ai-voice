@@ -1,7 +1,7 @@
 """限速版 LoRA 训练入口：训练期间尽量不拖慢日常使用；从项目根运行
 
 用法：.venv/bin/python scripts/research/postprocess/lora_train.py [--pause 秒] [--memory-gb GB] [--nice N] \\
-      --config configs/postprocess/lora-train.yaml --model <4B 模型目录>
+      --config configs/postprocess/lora-train-v2.yaml --model <4B 模型目录>
 除下面三项外，其余参数原样交给 mlx_lm lora：
 - 不锁内存：mlx-lm 训练时会把可锁定内存设到系统建议上限（64 GB 的机器上约 52 GB），锁住的内存不能换出，
   其他程序就容易卡；这里跳过这一步，并用 --memory-gb 给 MLX 设上限（默认 16 GB）

@@ -556,6 +556,183 @@
     "tail_seconds": 2.6
   },
   {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.83,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 14.536,
+    "tail_seconds": 14.536
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [
+      "残留 三个比较严重",
+      "残留 不对，"
+    ],
+    "ratio": 0.95,
+    "paragraphs": 3,
+    "retried": 0,
+    "total_seconds": 17.015,
+    "tail_seconds": 4.966
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 性价比高一点",
+      "未成列表",
+      "段落数 1"
+    ],
+    "ratio": 0.98,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 13.577,
+    "tail_seconds": 13.577
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [
+      "残留 性价比高一点"
+    ],
+    "ratio": 0.95,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 11.745,
+    "tail_seconds": 4.446
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.91,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 12.28,
+    "tail_seconds": 12.28
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.91,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 11.557,
+    "tail_seconds": 2.328
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "whole",
+    "fails": [
+      "残留 效果最好"
+    ],
+    "ratio": 0.89,
+    "paragraphs": 4,
+    "retried": 0,
+    "total_seconds": 36.736,
+    "tail_seconds": 36.736
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "chunk",
+    "fails": [
+      "残留 效果最好"
+    ],
+    "ratio": 0.89,
+    "paragraphs": 5,
+    "retried": 0,
+    "total_seconds": 62.07,
+    "tail_seconds": 9.022
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.73,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 10.241,
+    "tail_seconds": 10.241
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.77,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 3.564,
+    "tail_seconds": 1.017
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.8,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 6.404,
+    "tail_seconds": 6.404
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.88,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 6.667,
+    "tail_seconds": 2.609
+  },
+  {
     "name": "qwen3.5-4b-4bit",
     "id": "long-weekly",
     "chars": 304,

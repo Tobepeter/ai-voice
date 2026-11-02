@@ -292,5 +292,67 @@
     },
     "failed_ids": {},
     "fallback_ids": []
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "cases": "cases",
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "failed_ids": {
+      "r08": [
+        "残留 这周四"
+      ],
+      "n03": [
+        "缺少 不对"
+      ]
+    },
+    "fallback_ids": []
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "cases": "verbose",
+    "passed": 20,
+    "total": 24,
+    "by_category": {
+      "repeat": "6/6",
+      "marker": "4/6",
+      "redundant": "3/5",
+      "keep": "7/7"
+    },
+    "failed_ids": {
+      "m03": [
+        "残留 就是说呢"
+      ],
+      "m05": [
+        "残留 你懂我意思吧"
+      ],
+      "d04": [
+        "残留 我跟你讲，我跟你说"
+      ],
+      "d05": [
+        "残留 人真的挺好"
+      ]
+    },
+    "fallback_ids": []
+  },
+  {
+    "name": "qwen3.5-4b-4bit+qwen3.5-4b-v2-step300",
+    "cases": "request",
+    "passed": 10,
+    "total": 10,
+    "by_category": {
+      "request": "10/10"
+    },
+    "failed_ids": {},
+    "fallback_ids": []
   }
 ]

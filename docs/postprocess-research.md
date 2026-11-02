@@ -120,7 +120,7 @@ LoRA 不增加新能力，只让模型层更稳，等真实口述证明模型层
 1. 候选数据（[lora.yaml](../configs/postprocess/lora.yaml)、`lora_data.py`）：CS2W 1,200 条和 TextRewrite 1,000 条，按字数比、新增字比例筛过；自制 922 条，分提问、形似口头禅、重新起头、干净句、改口、列表 6 类，句子和测试物料错开
 2. 预筛（`lora_screen.py`）：用现在的流程跑一遍，按和答案的相似度分成已会、接近、不会
 3. 组训练集（`lora_build.py`）：不会的全取，接近的取一半，已会的取三成，用来锚住原有的好习惯；每组留 15% 做验证集
-4. 训练（[lora-train.yaml](../configs/postprocess/lora-train.yaml)）：mlx-lm，秩 8，最后 8 层，按验证损失挑检查点
+4. 训练（[第一版](../configs/postprocess/lora-train-v1.yaml)、[第二版](../configs/postprocess/lora-train-v2.yaml)）：mlx-lm，秩 8，最后 8 层，按验证损失挑检查点；用 `lora_train.py` 限速启动
 5. 评测：验证集（`lora_eval.py`）加上全部测试物料
 
 训练用短提示词 [prompt-lora.txt](../configs/postprocess/prompt-lora.txt)，因为 mlx-lm 训练 Qwen3.5 时长样本会 GPU 内存不足；推理时配原来的提示词和示范效果最好。结果见[评测报告](../data/reports/postprocess-llm.md#lora)
