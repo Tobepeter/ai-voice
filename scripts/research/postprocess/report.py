@@ -1,41 +1,18 @@
 """汇总各模型结果：规则计分、速度与内存；从项目根运行
 
 规则检查只是初筛，最终结论以人工复核为准
-输出：data/outputs/.../review.md（逐条对照，本机）与 data/reports/postprocess-evidence/summary.json（可提交）
+输出：data/outputs/.../review.md（逐条对照，本机）与 data/reports/postprocess-evidence/ 下的汇总（可提交）
 """
 import json
-import re
 import statistics
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from materials import EVIDENCE, OUT, load_cases, load_models
+from scoring import check
 
 cases = {c["id"]: c for c in load_cases()}
-# 分行且每行带序号才算列表；「第一，」「一是」开头的分行也算，只是编号风格不同
-LIST_LINE = re.compile(r"^\s*(\d+[.、)）]|[-*•]|[（(]\d+[)）]|第[一二三四五六七八九十]+[，、.：:]|[一二三四五六七八九十]是)\s*\S", re.M)
-PREAMBLE = ("好的", "整理后", "以下是", "原文", "输出：")
-
-
-def check(case, text):
-    fails = []
-    for need in case["must"]:
-        alts = need if isinstance(need, list) else [need]
-        if not any(a in text for a in alts):
-            fails.append(f"缺少 {alts[0]}")
-    fails += [f"残留 {w}" for w in case["must_not"] if w in text]
-    is_list = len(LIST_LINE.findall(text)) >= 2
-    want_list = case.get("list", case["category"] == "list")
-    if want_list and not is_list:
-        fails.append("未成列表")
-    if not want_list and is_list:
-        fails.append("误成列表")
-    if text.startswith(PREAMBLE):
-        fails.append("多余前缀")
-    return fails
-
-
 def pct(xs, q):
     xs = sorted(xs)
     return xs[min(len(xs) - 1, int(round(q * (len(xs) - 1))))]
@@ -81,6 +58,15 @@ EVIDENCE.mkdir(parents=True, exist_ok=True)
 (EVIDENCE / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
 prefix = [json.loads(p.read_text())["summary"] for p in sorted(OUT.glob("*--prefix-cache.json"))]
 (EVIDENCE / "prefix-cache.json").write_text(json.dumps(prefix, indent=2, ensure_ascii=False))
+long = []
+for path in sorted(OUT.glob("long-*.json")):
+    data = json.loads(path.read_text())
+    for r in data["results"]:
+        for mode, run in r["runs"].items():
+            long.append(dict(name=data["model"]["name"], id=r["id"], chars=r["chars"], chunks=len(r["chunks"]), mode=mode,
+                             fails=run["fails"], ratio=run["ratio"], paragraphs=run["paragraphs"],
+                             retried=sum(run.get("retried", [])), total_seconds=run["total"], tail_seconds=run["tail_seconds"]))
+(EVIDENCE / "long.json").write_text(json.dumps(long, indent=2, ensure_ascii=False))
 (OUT / "review.md").write_text("\n".join(review) + "\n")
 
 cats = ["repair", "not_repair", "list", "narrative", "protect", "filler", "clean"]

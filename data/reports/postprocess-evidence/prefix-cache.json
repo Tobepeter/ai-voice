@@ -1,48 +1,48 @@
 [
   {
     "name": "qwen3.5-2b-8bit",
-    "prefix_tokens": 446,
-    "build_seconds": 0.124,
+    "prefix_tokens": 572,
+    "build_seconds": 0.172,
     "same": 41,
     "total": 42,
-    "full_ttft_median": 0.329,
-    "full_total_median": 0.415,
-    "cached_ttft_median": 0.044,
-    "cached_total_median": 0.123,
+    "full_ttft_median": 0.451,
+    "full_total_median": 0.583,
+    "cached_ttft_median": 0.049,
+    "cached_total_median": 0.143,
     "diffs": {
       "f05": [
-        "周末去爬山怎么样",
-        "周末去爬山怎么样。"
+        "就是，那个，咱们周末去爬山怎么样",
+        "就是，咱们周末去爬山怎么样"
       ]
     }
   },
   {
     "name": "qwen3.5-4b-4bit",
-    "prefix_tokens": 446,
-    "build_seconds": 0.372,
-    "same": 42,
+    "prefix_tokens": 572,
+    "build_seconds": 0.472,
+    "same": 41,
     "total": 42,
-    "full_ttft_median": 0.795,
-    "full_total_median": 0.973,
-    "cached_ttft_median": 0.074,
-    "cached_total_median": 0.164,
-    "diffs": {}
+    "full_ttft_median": 1.156,
+    "full_total_median": 1.26,
+    "cached_ttft_median": 0.079,
+    "cached_total_median": 0.173,
+    "diffs": {
+      "l05": [
+        "发布步骤如下：\n1. 合并代码\n2. 跑测试\n3. 打标签\n4. 部署到生产环境",
+        "发布步骤是：\n1. 合并代码\n2. 跑测试\n3. 打标签\n4. 部署到生产环境"
+      ]
+    }
   },
   {
     "name": "qwen3.5-9b-4bit",
-    "prefix_tokens": 446,
-    "build_seconds": 0.601,
-    "same": 41,
+    "prefix_tokens": 572,
+    "build_seconds": 0.928,
+    "same": 42,
     "total": 42,
-    "full_ttft_median": 1.764,
-    "full_total_median": 1.992,
-    "cached_ttft_median": 0.134,
-    "cached_total_median": 0.28,
-    "diffs": {
-      "n03": [
-        "他说这个方案有问题。",
-        "他说：“哦不对，这个方案有问题。”"
-      ]
-    }
+    "full_ttft_median": 1.904,
+    "full_total_median": 2.078,
+    "cached_ttft_median": 0.11,
+    "cached_total_median": 0.231,
+    "diffs": {}
   }
 ]

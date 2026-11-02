@@ -1,0 +1,233 @@
+[
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [],
+    "ratio": 0.88,
+    "paragraphs": 3,
+    "retried": 0,
+    "total_seconds": 6.054,
+    "tail_seconds": 6.054
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.86,
+    "paragraphs": 3,
+    "retried": 2,
+    "total_seconds": 4.91,
+    "tail_seconds": 0.743
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 性价比高一点",
+      "段落数 1"
+    ],
+    "ratio": 0.94,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 2.812,
+    "tail_seconds": 2.812
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.88,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 3.442,
+    "tail_seconds": 1.676
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 我是说",
+      "擅加标题或加粗",
+      "段落数 7"
+    ],
+    "ratio": 1.03,
+    "paragraphs": 7,
+    "retried": 0,
+    "total_seconds": 3.848,
+    "tail_seconds": 3.848
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.91,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 3.243,
+    "tail_seconds": 0.681
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "whole",
+    "fails": [
+      "缺少 真实的转写",
+      "缺少 句号",
+      "擅加标题或加粗"
+    ],
+    "ratio": 0.72,
+    "paragraphs": 5,
+    "retried": 0,
+    "total_seconds": 5.756,
+    "tail_seconds": 5.756
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "chunk",
+    "fails": [
+      "残留 效果最好"
+    ],
+    "ratio": 0.87,
+    "paragraphs": 5,
+    "retried": 1,
+    "total_seconds": 7.167,
+    "tail_seconds": 0.742
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [],
+    "ratio": 0.88,
+    "paragraphs": 3,
+    "retried": 0,
+    "total_seconds": 8.156,
+    "tail_seconds": 8.156
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.88,
+    "paragraphs": 3,
+    "retried": 0,
+    "total_seconds": 9.32,
+    "tail_seconds": 2.462
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 性价比高一点",
+      "段落数 1"
+    ],
+    "ratio": 0.93,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 9.288,
+    "tail_seconds": 9.288
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [
+      "残留 性价比高一点"
+    ],
+    "ratio": 0.92,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 8.728,
+    "tail_seconds": 3.855
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [],
+    "ratio": 0.84,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 8.708,
+    "tail_seconds": 8.708
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.9,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 6.464,
+    "tail_seconds": 1.574
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "whole",
+    "fails": [
+      "缺少 真实的转写",
+      "残留 效果最好"
+    ],
+    "ratio": 0.64,
+    "paragraphs": 5,
+    "retried": 0,
+    "total_seconds": 15.26,
+    "tail_seconds": 15.26
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "chunk",
+    "fails": [
+      "残留 效果最好"
+    ],
+    "ratio": 0.95,
+    "paragraphs": 5,
+    "retried": 0,
+    "total_seconds": 30.654,
+    "tail_seconds": 4.428
+  }
+]

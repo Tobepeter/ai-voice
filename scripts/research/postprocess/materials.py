@@ -28,3 +28,8 @@ def load_system_prompt():
 
 def load_models():
     return yaml.safe_load((CONF / "models.yaml").read_text())["models"]
+
+
+def load_long():
+    data = yaml.safe_load((CONF / "long.yaml").read_text())
+    return [{**data["defaults"], **case} for case in data["cases"]]

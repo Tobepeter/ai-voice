@@ -42,6 +42,7 @@ materials = [
 ]
 postprocess = [
     { name = "mlx-lm", marker = "sys_platform == 'darwin'" },
+    { name = "opencc-python-reimplemented" },
 ]
 
 [package.metadata]
@@ -54,6 +55,7 @@ requires-dist = [
     { name = "mlx-lm", marker = "sys_platform == 'darwin' and extra == 'postprocess'", specifier = ">=0.32.2" },
     { name = "modelscope", specifier = ">=1.37.0" },
     { name = "opencc-python-reimplemented", marker = "extra == 'benchmark'", specifier = ">=0.1.7" },
+    { name = "opencc-python-reimplemented", marker = "extra == 'postprocess'", specifier = ">=0.1.7" },
     { name = "psutil", marker = "extra == 'benchmark'", specifier = ">=7.2.2" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "sherpa-onnx", specifier = ">=2.0.1" },
