@@ -30,7 +30,7 @@ for row in json.loads((OUT / "models.json").read_text()):
     info = api.model_info(row["repo"], revision=row["hf_revision"], files_metadata=True)
     bad, docs = [], []
     for s in info.siblings:
-        local = Path(row["path"]) / s.rfilename
+        local = Path(row.get("source_path", row["path"])) / s.rfilename
         sink = docs if s.rfilename in DOCS else bad
         if not local.exists():
             sink.append(f"missing {s.rfilename}")

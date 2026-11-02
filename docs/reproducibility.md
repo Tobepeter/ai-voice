@@ -54,7 +54,7 @@ python3 scripts/build-stt.py
 ~/.local/bin/stt stop
 ```
 
-构建产物是绑定当前两个环境绝对路径的 zipapp，不含 Python 和模型；移动工程后重建。自动软链接到 `~/.local/bin/stt`，不覆盖其他同名命令。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台
+构建产物是绑定当前两个环境绝对路径的 zipapp，不含 Python 和模型；移动工程后重建。自动软链接到 `~/.local/bin/stt`，不覆盖其他同名命令。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台；后处理调试台用 `bash scripts/postprocess-ui.sh`，同一个 MLX UI 环境，另需 mlx-lm（已写进 UI 依赖文件），语音层直接调用已安装的 `stt`
 
 ## 重跑研究
 

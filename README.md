@@ -26,7 +26,7 @@ stt warmup
 - [STT 当前选型](docs/stt-research.md) / [候选完成状态](docs/stt-candidates.md)
 - [环境准备与可重建性](docs/reproducibility.md)
 - [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt.md)
-- [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)
+- [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)：含语音对比页面和后处理调试台
 - [转写后处理研究](docs/postprocess-research.md)：改口、列表、口头禅整理的测试物料、期望与当前结论
 - [报告索引](data/reports/README.md)
 - [faster-whisper 观察汇总](data/reports/faster-whisper-observation.md)

@@ -18,18 +18,18 @@
   },
   {
     "name": "qwen3.5-4b-4bit",
-    "prefix_tokens": 572,
-    "build_seconds": 0.472,
+    "prefix_tokens": 642,
+    "build_seconds": 0.482,
     "same": 41,
     "total": 42,
-    "full_ttft_median": 1.156,
-    "full_total_median": 1.26,
-    "cached_ttft_median": 0.079,
-    "cached_total_median": 0.173,
+    "full_ttft_median": 1.265,
+    "full_total_median": 1.89,
+    "cached_ttft_median": 0.178,
+    "cached_total_median": 0.484,
     "diffs": {
-      "l05": [
-        "发布步骤如下：\n1. 合并代码\n2. 跑测试\n3. 打标签\n4. 部署到生产环境",
-        "发布步骤是：\n1. 合并代码\n2. 跑测试\n3. 打标签\n4. 部署到生产环境"
+      "l02": [
+        "第一，买牛奶；第二，取快递；第三，给妈妈打电话。",
+        "第一，买牛奶；\n第二，取快递；\n第三，给妈妈打电话。"
       ]
     }
   },

@@ -1,0 +1,81 @@
+[
+  {
+    "name": "qwen3.5-4b-4bit",
+    "cases": "cases",
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "failed_ids": {
+      "r08": [
+        "残留 这周四"
+      ],
+      "n03": [
+        "缺少 不对"
+      ]
+    },
+    "fallback_ids": []
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "cases": "verbose",
+    "passed": 16,
+    "total": 24,
+    "by_category": {
+      "repeat": "5/6",
+      "marker": "2/6",
+      "redundant": "3/5",
+      "keep": "6/7"
+    },
+    "failed_ids": {
+      "v06": [
+        "缺少 昨天晚上"
+      ],
+      "m02": [
+        "残留 你知道吗"
+      ],
+      "m03": [
+        "残留 就是说呢"
+      ],
+      "m04": [
+        "残留 那个",
+        "残留 没问题的哈"
+      ],
+      "m05": [
+        "残留 你懂我意思吧"
+      ],
+      "d04": [
+        "残留 我跟你讲，我跟你说"
+      ],
+      "d05": [
+        "残留 人真的挺好"
+      ],
+      "k01": [
+        "缺少 就是他"
+      ]
+    },
+    "fallback_ids": [
+      "m04"
+    ]
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "cases": "request",
+    "passed": 10,
+    "total": 10,
+    "by_category": {
+      "request": "10/10"
+    },
+    "failed_ids": {},
+    "fallback_ids": [
+      "q08"
+    ]
+  }
+]

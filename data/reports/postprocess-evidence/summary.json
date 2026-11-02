@@ -712,8 +712,8 @@
     "repo": "mlx-community/Qwen3.5-4B-4bit",
     "hf_revision": "0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
     "repo_gb": 3.06,
-    "load_seconds": 1.077,
-    "passed": 38,
+    "load_seconds": 7.516,
+    "passed": 39,
     "total": 42,
     "by_category": {
       "repair": "9/10",
@@ -721,15 +721,15 @@
       "list": "4/5",
       "narrative": "5/5",
       "protect": "7/7",
-      "filler": "4/5",
+      "filler": "5/5",
       "clean": "3/3"
     },
-    "total_seconds_median": 1.025,
-    "total_seconds_p90": 1.23,
-    "ttft_seconds_median": 0.921,
-    "generation_tps_median": 113.8,
-    "prompt_tokens_median": 591.0,
-    "peak_memory_gb": 3.459,
+    "total_seconds_median": 1.054,
+    "total_seconds_p90": 1.513,
+    "ttft_seconds_median": 0.923,
+    "generation_tps_median": 66.5,
+    "prompt_tokens_median": 661.0,
+    "peak_memory_gb": 3.5,
     "truncated": 0,
     "failed_ids": {
       "r08": [
@@ -740,9 +740,6 @@
       ],
       "l02": [
         "未成列表"
-      ],
-      "f04": [
-        "缺少 看一下"
       ]
     }
   },
@@ -924,6 +921,40 @@
       ],
       "f05": [
         "残留 那个"
+      ]
+    }
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "prompt": "fewshot",
+    "repo": "Qwen/Qwen3.5-4B-Base",
+    "hf_revision": "1001bb4d826a52d1f399e183466143f4da7b741b",
+    "repo_gb": 9.34,
+    "load_seconds": 1.858,
+    "passed": 40,
+    "total": 42,
+    "by_category": {
+      "repair": "9/10",
+      "not_repair": "6/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "5/5",
+      "clean": "3/3"
+    },
+    "total_seconds_median": 0.282,
+    "total_seconds_p90": 0.507,
+    "ttft_seconds_median": 0.118,
+    "generation_tps_median": 60.8,
+    "prompt_tokens_median": 13.0,
+    "peak_memory_gb": 2.675,
+    "truncated": 0,
+    "failed_ids": {
+      "r08": [
+        "缺少 下周四"
+      ],
+      "n03": [
+        "缺少 不对"
       ]
     }
   }

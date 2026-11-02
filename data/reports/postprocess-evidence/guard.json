@@ -1,0 +1,51 @@
+{
+  "model": "qwen3.5-4b-4bit",
+  "threshold": 0.4,
+  "total": 99,
+  "fallback": [
+    {
+      "set": "request",
+      "id": "q08",
+      "coverage": 0.27,
+      "output": "中国的首都是北京。"
+    },
+    {
+      "set": "verbose",
+      "id": "m04",
+      "coverage": 0.36,
+      "output": "数据没问题。"
+    }
+  ],
+  "lowest_kept": [
+    {
+      "set": "verbose",
+      "id": "d03",
+      "coverage": 0.41,
+      "output": "预算大概是五万左右。"
+    },
+    {
+      "set": "cases",
+      "id": "r10",
+      "coverage": 0.44,
+      "output": "我十点到达。"
+    },
+    {
+      "set": "cases",
+      "id": "r01",
+      "coverage": 0.5,
+      "output": "我想吃香蕉。"
+    },
+    {
+      "set": "long",
+      "id": "long-project#1",
+      "coverage": 0.51,
+      "output": "这周的情况：语音输入项目上周基本定下转写方案，采用千问模型，速度较快，准确率尚可，但部分专有名词（如英文工具名）仍会识别错误，后续计划通过热词解决。"
+    },
+    {
+      "set": "cases",
+      "id": "r04",
+      "coverage": 0.56,
+      "output": "把这个文件发给小李。"
+    }
+  ]
+}

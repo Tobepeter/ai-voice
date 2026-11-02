@@ -8,12 +8,18 @@
 |---|---|
 | `materials.py` | 读取 `configs/postprocess/` 下的物料、示范、提示词和候选模型 |
 | `scoring.py` | 规则初筛：短句和长文共用 |
-| `download.py` | 从魔搭同名仓库下载候选模型到 `~/.cache/modelscope/hub/models` |
+| `download.py` | 从魔搭同名仓库下载候选模型到 `~/.cache/modelscope/hub/models`；基础模型只有 bf16 原版，下载后本机量化到 `~/.cache/ai-voice/mlx/` |
 | `verify.py` | 逐个文件核对下载结果与 HF 固定 revision 是否一致 |
-| `bench.py` | 单个模型跑全部用例，记录速度、内存和输出 |
+| `bench.py` | 单个模型跑全部用例，记录速度、内存和输出；`--cases verbose / request` 跑啰嗦口语、输入像请求专项 |
 | `prefix_cache.py` | 在示范对话提示下，对比完整预填充与复用固定前缀 KV 缓存 |
+| `chunking.py` | 切块与分段规则，聊天版和基础模型共用 |
+| `pipeline.py` | 在选配置的整理流程：切块、列举提示、追问、分段、繁转简、兜底；`longform.py` 和调试台共用 |
+| `rules.py` | 规则层：用户词典、单词加拼读合并、句尾啊改呀、中英文空格、去段尾句号 |
+| `pipeline_eval.py` | 短句走完整流程的评测，生成 `pipeline.json` |
 | `longform.py` | 长文：整段处理作对照；切块逐块处理，规则提示是否成列表、不符时追问一轮，再按规则分段 |
-| `report.py` | 规则初筛并汇总，生成 `review.md`、`summary.json`、`prefix-cache.json` 和 `long.json` |
+| `completion.py` | 基础模型：不用聊天模板，用「原文：… / 整理：…」续写格式跑短句和长文 |
+| `guard.py` | 兜底规则：输出和原文重合度太低时退回原文，统计在选模型的触发情况 |
+| `report.py` | 规则初筛并汇总，生成 `review.md`、`summary.json`、`prefix-cache.json`、`long.json`、`verbose.json` 和 `request.json` |
 | `view_cases.py` | 把物料渲染成 `data/outputs/postprocess/cases.html`，方便阅读 |
 | `view_long.py` | 把长文结果渲染成 `data/outputs/postprocess/long.html`，并排对比整段和切块，标出没删掉的改口 |
 
@@ -28,7 +34,14 @@
 .venv/bin/python scripts/research/postprocess/bench.py qwen3.5-4b-4bit --runs 2 --prompt fewshot
 .venv/bin/python scripts/research/postprocess/prefix_cache.py qwen3.5-4b-4bit
 .venv/bin/python scripts/research/postprocess/longform.py qwen3.5-9b-4bit
+.venv/bin/python scripts/research/postprocess/completion.py qwen3.5-4b-base-4bit
+.venv/bin/python scripts/research/postprocess/bench.py qwen3.5-4b-4bit --prompt fewshot --cases verbose
+.venv/bin/python scripts/research/postprocess/bench.py qwen3.5-4b-4bit --prompt fewshot --cases request
+.venv/bin/python scripts/research/postprocess/completion.py qwen3.5-4b-base-4bit --cases verbose --skip-long
 .venv/bin/python scripts/research/postprocess/report.py
+.venv/bin/python scripts/research/postprocess/guard.py qwen3.5-4b-4bit
+.venv/bin/python scripts/research/postprocess/pipeline_eval.py
+.venv/bin/python -m unittest tests.test_postprocess_rules
 ```
 
 - 下载走魔搭；国内网络下要绕开代理，`verify.py` 再访问 HF API 核对 revision

@@ -67,6 +67,29 @@ for path in sorted(OUT.glob("long-*.json")):
                              fails=run["fails"], ratio=run["ratio"], paragraphs=run["paragraphs"],
                              retried=sum(run.get("retried", [])), total_seconds=run["total"], tail_seconds=run["tail_seconds"]))
 (EVIDENCE / "long.json").write_text(json.dumps(long, indent=2, ensure_ascii=False))
+for special, title in (("verbose", "啰嗦口语专项"), ("request", "输入像请求专项")):
+    special_cases = {c["id"]: c for c in load_cases(special)}
+    rows_out = []
+    for m in load_models():
+        path = OUT / f"{m['name']}--fewshot--{special}.json"
+        if not path.exists():
+            continue
+        rows = [r for r in json.loads(path.read_text())["results"] if r["run"] == 0]
+        fails_all = {r["id"]: check(special_cases[r["id"]], r["output"]) for r in rows}
+        by_cat = {}
+        for r in rows:
+            cat = special_cases[r["id"]]["category"]
+            by_cat.setdefault(cat, [0, 0])
+            by_cat[cat][0] += not fails_all[r["id"]]
+            by_cat[cat][1] += 1
+        rows_out.append(dict(name=m["name"], passed=sum(not f for f in fails_all.values()), total=len(rows),
+                             by_category={k: f"{v[0]}/{v[1]}" for k, v in by_cat.items()},
+                             failed_ids={k: v for k, v in fails_all.items() if v}))
+        review.append(f"\n## {m['name']} · {title}\n")
+        for r in rows:
+            mark = "✓" if not fails_all[r["id"]] else "✗ " + "；".join(fails_all[r["id"]])
+            review.append(f"- **{r['id']}** {mark}\n  - 原文：{special_cases[r['id']]['input']}\n  - 输出：{r['output'].replace(chr(10), ' ⏎ ')}")
+    (EVIDENCE / f"{special}.json").write_text(json.dumps(rows_out, indent=2, ensure_ascii=False))
 (OUT / "review.md").write_text("\n".join(review) + "\n")
 
 cats = ["repair", "not_repair", "list", "narrative", "protect", "filler", "clean"]

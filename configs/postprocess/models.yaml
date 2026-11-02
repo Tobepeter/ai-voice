@@ -28,3 +28,9 @@ models:
     repo: openbmb/MiniCPM5-2B-MLX
     revision: 8a9ad7539ac86281d0ac2b017ba04a5de53fe9a3
     size_gb: 1.43
+  # 基础模型（只做过预训练，不是聊天版）：官方只发 bf16 原版，下载后用 mlx_lm.convert 本机量化成 4bit
+  - name: qwen3.5-4b-base-4bit
+    repo: Qwen/Qwen3.5-4B-Base
+    revision: 1001bb4d826a52d1f399e183466143f4da7b741b
+    size_gb: 9.34
+    quantize: 4

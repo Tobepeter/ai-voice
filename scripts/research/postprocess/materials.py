@@ -8,14 +8,15 @@ OUT = Path("data/outputs/postprocess")
 EVIDENCE = Path("data/reports/postprocess-evidence")
 
 
-def load_cases():
-    data = yaml.safe_load((CONF / "cases.yaml").read_text())
+def load_cases(name="cases"):
+    """name 为 cases（通用短句）、verbose（啰嗦口语专项）或 request（输入像请求专项）"""
+    data = yaml.safe_load((CONF / f"{name}.yaml").read_text())
     return [dict(case, category=cat["key"], must_not=case.get("must_not", []))
             for cat in data["categories"] for case in cat["cases"]]
 
 
-def load_categories():
-    return yaml.safe_load((CONF / "cases.yaml").read_text())["categories"]
+def load_categories(name="cases"):
+    return yaml.safe_load((CONF / f"{name}.yaml").read_text())["categories"]
 
 
 def load_shots():

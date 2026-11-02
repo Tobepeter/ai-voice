@@ -6,11 +6,11 @@
     "chunks": 4,
     "mode": "whole",
     "fails": [],
-    "ratio": 0.88,
+    "ratio": 0.87,
     "paragraphs": 3,
     "retried": 0,
-    "total_seconds": 6.054,
-    "tail_seconds": 6.054
+    "total_seconds": 2.24,
+    "tail_seconds": 2.24
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -18,12 +18,15 @@
     "chars": 304,
     "chunks": 4,
     "mode": "chunk",
-    "fails": [],
-    "ratio": 0.86,
+    "fails": [
+      "残留 三个比较严重",
+      "残留 不对，"
+    ],
+    "ratio": 0.88,
     "paragraphs": 3,
-    "retried": 2,
-    "total_seconds": 4.91,
-    "tail_seconds": 0.743
+    "retried": 1,
+    "total_seconds": 3.684,
+    "tail_seconds": 0.53
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -32,14 +35,13 @@
     "chunks": 3,
     "mode": "whole",
     "fails": [
-      "残留 性价比高一点",
-      "段落数 1"
+      "段落数 6"
     ],
-    "ratio": 0.94,
-    "paragraphs": 1,
+    "ratio": 0.97,
+    "paragraphs": 6,
     "retried": 0,
-    "total_seconds": 2.812,
-    "tail_seconds": 2.812
+    "total_seconds": 2.066,
+    "tail_seconds": 2.066
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -48,11 +50,11 @@
     "chunks": 3,
     "mode": "chunk",
     "fails": [],
-    "ratio": 0.88,
+    "ratio": 0.9,
     "paragraphs": 2,
     "retried": 0,
-    "total_seconds": 3.442,
-    "tail_seconds": 1.676
+    "total_seconds": 2.923,
+    "tail_seconds": 1.453
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -61,15 +63,17 @@
     "chunks": 3,
     "mode": "whole",
     "fails": [
+      "残留 热点数据缓存五分钟",
       "残留 我是说",
       "擅加标题或加粗",
-      "段落数 7"
+      "字数比 1.06",
+      "段落数 6"
     ],
-    "ratio": 1.03,
-    "paragraphs": 7,
+    "ratio": 1.06,
+    "paragraphs": 6,
     "retried": 0,
-    "total_seconds": 3.848,
-    "tail_seconds": 3.848
+    "total_seconds": 4.342,
+    "tail_seconds": 4.342
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -77,12 +81,14 @@
     "chars": 308,
     "chunks": 3,
     "mode": "chunk",
-    "fails": [],
-    "ratio": 0.91,
+    "fails": [
+      "残留 我是说"
+    ],
+    "ratio": 0.93,
     "paragraphs": 2,
     "retried": 0,
-    "total_seconds": 3.243,
-    "tail_seconds": 0.681
+    "total_seconds": 4.011,
+    "tail_seconds": 0.997
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -92,14 +98,13 @@
     "mode": "whole",
     "fails": [
       "缺少 真实的转写",
-      "缺少 句号",
       "擅加标题或加粗"
     ],
-    "ratio": 0.72,
+    "ratio": 0.93,
     "paragraphs": 5,
     "retried": 0,
-    "total_seconds": 5.756,
-    "tail_seconds": 5.756
+    "total_seconds": 11.202,
+    "tail_seconds": 11.202
   },
   {
     "name": "qwen3.5-4b-4bit",
@@ -110,11 +115,261 @@
     "fails": [
       "残留 效果最好"
     ],
-    "ratio": 0.87,
+    "ratio": 0.88,
     "paragraphs": 5,
-    "retried": 1,
-    "total_seconds": 7.167,
-    "tail_seconds": 0.742
+    "retried": 0,
+    "total_seconds": 11.081,
+    "tail_seconds": 1.807
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "缺少 湘菜馆",
+      "段落数 1"
+    ],
+    "ratio": 0.68,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 3.199,
+    "tail_seconds": 3.199
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.72,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 3.847,
+    "tail_seconds": 1.058
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "缺少 九点多",
+      "段落数 1"
+    ],
+    "ratio": 0.68,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 7.104,
+    "tail_seconds": 7.104
+  },
+  {
+    "name": "qwen3.5-4b-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.76,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 4.535,
+    "tail_seconds": 1.701
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.74,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 6.5429,
+    "tail_seconds": 6.5429
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-weekly",
+    "chars": 304,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.87,
+    "paragraphs": 3,
+    "retried": 0,
+    "total_seconds": 7.876,
+    "tail_seconds": 3.2513
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 哦不",
+      "残留 性价比高一点",
+      "未成列表",
+      "段落数 1"
+    ],
+    "ratio": 1.0,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 4.3218,
+    "tail_seconds": 4.3218
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-trip",
+    "chars": 264,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [
+      "残留 性价比高一点"
+    ],
+    "ratio": 0.93,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 5.203,
+    "tail_seconds": 1.4835
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "残留 热点数据缓存五分钟",
+      "段落数 1"
+    ],
+    "ratio": 0.95,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 4.4729,
+    "tail_seconds": 4.4729
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-cache",
+    "chars": 308,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [
+      "残留 热点数据缓存五分钟",
+      "残留 我是说"
+    ],
+    "ratio": 0.98,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 7.524,
+    "tail_seconds": 2.7666
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "whole",
+    "fails": [
+      "缺少 真实的转写",
+      "字数比 0.55",
+      "段落数 1"
+    ],
+    "ratio": 0.55,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 6.5936,
+    "tail_seconds": 6.5936
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-project",
+    "chars": 565,
+    "chunks": 6,
+    "mode": "chunk",
+    "fails": [
+      "残留 效果最好"
+    ],
+    "ratio": 0.85,
+    "paragraphs": 5,
+    "retried": 0,
+    "total_seconds": 8.896,
+    "tail_seconds": 1.1428
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "缺少 物业",
+      "缺少 十点到十二点",
+      "缺少 湘菜馆",
+      "缺少 没空也没关系",
+      "段落数 1"
+    ],
+    "ratio": 0.52,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 4.6778,
+    "tail_seconds": 4.6778
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [
+      "缺少 物业"
+    ],
+    "ratio": 0.77,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 4.708,
+    "tail_seconds": 1.5462
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "残留 连接池满了，连接池满了",
+      "残留 特别慢，特别慢",
+      "字数比 0.95",
+      "段落数 1"
+    ],
+    "ratio": 0.95,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 4.6278,
+    "tail_seconds": 4.6278
+  },
+  {
+    "name": "qwen3.5-4b-base-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [
+      "残留 特别慢，特别慢"
+    ],
+    "ratio": 0.83,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 4.711,
+    "tail_seconds": 1.2805
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -126,8 +381,8 @@
     "ratio": 0.88,
     "paragraphs": 3,
     "retried": 0,
-    "total_seconds": 8.156,
-    "tail_seconds": 8.156
+    "total_seconds": 3.217,
+    "tail_seconds": 3.217
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -139,8 +394,8 @@
     "ratio": 0.88,
     "paragraphs": 3,
     "retried": 0,
-    "total_seconds": 9.32,
-    "tail_seconds": 2.462
+    "total_seconds": 3.752,
+    "tail_seconds": 1.046
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -155,8 +410,8 @@
     "ratio": 0.93,
     "paragraphs": 1,
     "retried": 0,
-    "total_seconds": 9.288,
-    "tail_seconds": 9.288
+    "total_seconds": 4.557,
+    "tail_seconds": 4.557
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -170,8 +425,8 @@
     "ratio": 0.92,
     "paragraphs": 2,
     "retried": 0,
-    "total_seconds": 8.728,
-    "tail_seconds": 3.855
+    "total_seconds": 5.834,
+    "tail_seconds": 2.486
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -183,8 +438,8 @@
     "ratio": 0.84,
     "paragraphs": 2,
     "retried": 0,
-    "total_seconds": 8.708,
-    "tail_seconds": 8.708
+    "total_seconds": 6.834,
+    "tail_seconds": 6.834
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -196,8 +451,8 @@
     "ratio": 0.9,
     "paragraphs": 2,
     "retried": 0,
-    "total_seconds": 6.464,
-    "tail_seconds": 1.574
+    "total_seconds": 9.957,
+    "tail_seconds": 3.213
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -212,8 +467,8 @@
     "ratio": 0.64,
     "paragraphs": 5,
     "retried": 0,
-    "total_seconds": 15.26,
-    "tail_seconds": 15.26
+    "total_seconds": 51.331,
+    "tail_seconds": 51.331
   },
   {
     "name": "qwen3.5-9b-4bit",
@@ -227,7 +482,63 @@
     "ratio": 0.95,
     "paragraphs": 5,
     "retried": 0,
-    "total_seconds": 30.654,
-    "tail_seconds": 4.428
+    "total_seconds": 44.086,
+    "tail_seconds": 3.685
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.65,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 6.054,
+    "tail_seconds": 6.054
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-move",
+    "chars": 267,
+    "chunks": 3,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.77,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 7.834,
+    "tail_seconds": 2.151
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "whole",
+    "fails": [
+      "段落数 1"
+    ],
+    "ratio": 0.86,
+    "paragraphs": 1,
+    "retried": 0,
+    "total_seconds": 8.172,
+    "tail_seconds": 8.172
+  },
+  {
+    "name": "qwen3.5-9b-4bit",
+    "id": "long-incident",
+    "chars": 335,
+    "chunks": 4,
+    "mode": "chunk",
+    "fails": [],
+    "ratio": 0.83,
+    "paragraphs": 2,
+    "retried": 0,
+    "total_seconds": 13.201,
+    "tail_seconds": 5.232
   }
 ]
