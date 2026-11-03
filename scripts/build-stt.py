@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # 后处理快照：整理流程代码、提示词和规则配置、LoRA；4B 模型只记路径
-POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "scoring.py", "rules.py"]
+POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "scoring.py", "rules.py", "itn.py"]
 POSTPROCESS_CONF = ["prompt.txt", "prompt-lora.txt", "fewshot.yaml", "rules.yaml"]
 POSTPROCESS_MODEL = "qwen3.5-4b-4bit"
 POSTPROCESS_LORA = "data/models/postprocess-lora/qwen3.5-4b-v2-step300"

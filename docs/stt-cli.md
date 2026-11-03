@@ -118,7 +118,7 @@ TalkMore 的屏幕获取、OCR 与润色仍由应用处理；CLI 不截图、不
 识别出的原文可以再经过两层处理，都是可选的，默认不开：
 
 - **模型整理**（`--tidy`）：本地 Qwen3.5 4B 加 LoRA，去口头禅、收改口、排列表，长段落按句切块逐块整理，整理得太离谱的块退回原文。多占约 3.5 GB 内存，一句话约 1 秒。研究和评测见 [转写后处理研究](postprocess-research.md)
-- **规则层**（`--rules`）：纯文本规则，答案固定，一句话 0.01 毫秒。规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
+- **规则层**（`--rules`）：纯文本规则，答案固定，一句话 0.01–0.05 毫秒。包括英文大小写、替换表、标点、中英文空格、去段尾句号，以及口述数字写成阿拉伯数字（零点三 → 0.3、百分之二十 → 20%、三千五百 → 3500，概数和成语不动）。规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
 
 ```bash
 stt transcribe ./audio.wav --tidy                   # 识别后整理

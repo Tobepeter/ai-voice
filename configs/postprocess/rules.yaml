@@ -7,6 +7,7 @@ enabled:
   - dictionary     # 英文词统一成词表里的写法：词表写 GitHub，github → GitHub
   - replace        # 替换表：原词换成指定的写法，换成空字符串就是删掉
   - snippets       # 快捷短语：说出触发词，换成一段固定文字
+  - numbers        # 口述数字写成阿拉伯数字：零点三 → 0.3，百分之二十 → 20%，三千五百 → 3500，十一月三号 → 11月3号
   - interjection   # 句首「叹词 + 逗号」去掉：啊，原来是这样 → 原来是这样
   - particle       # 句尾的「啊」换成「呀」：好啊 → 好呀
   - punct          # 标点规范：重复标点合并、中文里的半角标点改全角、中文标点前的空格去掉
@@ -18,6 +19,11 @@ letters:
   case: lower      # 合并后的写法：lower 小写 / upper 大写 / keep 照原样；词表里有的按词表写法
 
 spacing: add       # add 加空格 / remove 去掉空格 / keep 不动
+
+numbers:
+  min: 10          # 整数至少多大才写成阿拉伯数字；一到九保留汉字（三个人、第一）。小数、百分数、号码、日期、时间不受影响
+  fraction: false  # 几分之几是否写成 a/b（五分之一 → 1/5）
+  protect: []      # 原样保留的说法，比如作品名、型号；成语、概数、「十分认真」这类已经内置
 
 interjection: [啊, 嗯, 呃, 哦, 噢, 唉, 哎]
 

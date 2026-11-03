@@ -105,6 +105,72 @@ groups:
       - {input: "先这样。我到了。\n\n下一段。", expect: "先这样。我到了\n\n下一段"}
       - {input: "你到了吗？", expect: "你到了吗？", note: 问号不去}
 
+  - key: numbers
+    name: 数字写成阿拉伯数字
+    cases:
+      - {input: "从零点三直接拉到零点四", expect: "从0.3直接拉到0.4"}
+      - {input: "我量过这张桌子总长为一点三七米", expect: "我量过这张桌子总长为1.37米"}
+      - {input: "共计六点四二万人", expect: "共计6.42万人"}
+      - {input: "同比升高零点六个百分点", expect: "同比升高0.6个百分点"}
+      - {input: "价格涨了百分之二十三", expect: "价格涨了23%"}
+      - {input: "增幅百分之零点四", expect: "增幅0.4%"}
+      - {input: "同比增长千分之三点一", expect: "同比增长3.1‰"}
+      - {input: "大概三千五百块", expect: "大概3500块"}
+      - {input: "预算三千五", expect: "预算3500", note: 口语省掉末尾的「百」}
+      - {input: "一万五一个月", expect: "15000一个月"}
+      - {input: "共四百六十五篇，约三百一十五万字", expect: "共465篇，约315万字"}
+      - {input: "一万三千七百零二", expect: "13702"}
+      - {input: "一百零五", expect: "105"}
+      - {input: "三亿五千万", expect: "3亿5000万"}
+      - {input: "大概有二十个人报名", expect: "大概有20个人报名"}
+      - {input: "第十二届", expect: "第12届"}
+      - {input: "二十多个", expect: "20多个"}
+      - {input: "十分钟后见", expect: "10分钟后见"}
+      - {input: "考了九十分", expect: "考了90分"}
+      - {input: "温度是负三点五度", expect: "温度是-3.5度"}
+      - {input: "电话是幺五八七三六九零一二三", expect: "电话是15873690123"}
+      - {input: "住在三零二房间", expect: "住在302房间"}
+      - {input: "今年是二零二六年十一月三号", expect: "今年是2026年11月3号"}
+      - {input: "两千零二十六年", expect: "2026年"}
+      - {input: "四月三十号晚上出发，五月三号回来", expect: "4月30号晚上出发，5月3号回来"}
+      - {input: "十一月份再说", expect: "11月份再说"}
+      - {input: "三点十五分开会", expect: "3:15开会"}
+      - {input: "十三点十分三十六秒", expect: "13:10:36"}
+      - {input: "两点零二分", expect: "2:02"}
+      - {input: "三点半出发", expect: "3点半出发"}
+      - {input: "明天下午三点开会", expect: "明天下午3点开会"}
+      - {input: "早上一点零二", expect: "早上1:02"}
+      - {input: "八月十六号的十二点之前", expect: "8月16号的12点之前"}
+      - {input: "最近已经快暴跌到零点零点一了", expect: "最近已经快暴跌到零点零点一了", note: 两个「点」可能是改口，不猜}
+      - {input: "我们三点开会", expect: "我们三点开会", note: 没有时间词，单说几点不动}
+      - {input: "三个人，第一个方案", expect: "三个人，第一个方案", note: 一到九保留汉字}
+      - {input: "说了一两句", expect: "说了一两句", note: 概数}
+      - {input: "三四个人，七八十岁", expect: "三四个人，七八十岁", note: 概数}
+      - {input: "十几个，几十个，两三百块，上百人", expect: "十几个，几十个，两三百块，上百人", note: 概数}
+      - {input: "百分之十几", expect: "百分之十几", note: 概数}
+      - {input: "他十分认真", expect: "他十分认真"}
+      - {input: "这事十拿九稳", expect: "这事十拿九稳"}
+      - {input: "一心一意，一点一滴，乱七八糟，七零八落", expect: "一心一意，一点一滴，乱七八糟，七零八落"}
+      - {input: "千万别这样，万一不行呢", expect: "千万别这样，万一不行呢"}
+      - {input: "有一点点问题，等一下再说", expect: "有一点点问题，等一下再说"}
+      - {input: "百分之百确定", expect: "百分之百确定"}
+      - {input: "阳春三月，坐三号线", expect: "阳春三月，坐三号线"}
+      - {input: "总量的五分之一以上", expect: "总量的五分之一以上", note: 分数默认不转}
+      - {input: "总量的五分之一以上", expect: "总量的1/5以上", config: {numbers: {fraction: true}}}
+      - {input: "三个人", expect: "3个人", config: {numbers: {min: 1}}}
+      - {input: "十大品牌，二十大报告", expect: "十大品牌，二十大报告"}
+      - {input: "他很有抱负，三十岁", expect: "他很有抱负，30岁", note: 抱负的「负」不是负号}
+      - {input: "三十两银子", expect: "三十两银子", note: 两是单位}
+      - {input: "下载三十六计", expect: "下载三十六计"}
+      - {input: "发布十二指肠检查报告", expect: "发布十二指肠检查报告"}
+      - {input: "看三体第十二章", expect: "看三体第12章", config: {numbers: {protect: [三体]}}}
+      - {input: "可以拨打幺二三零六来咨询，九幺幺是报警电话", expect: "可以拨打12306来咨询，911是报警电话", note: 念了「幺」就是号码}
+      - {input: "两千零十二年，一亿两千三百人", expect: "2012年，1亿2300人"}
+      - {input: "重达二十五千克，每小时十公里", expect: "重达25千克，每小时10公里"}
+      - {input: "负三点一四", expect: "-3.14"}
+      - {input: "四十五六度，十来个，数十人", expect: "四十五六度，十来个，数十人", note: 概数}
+      - {input: "他胜负三十局", expect: "他胜负30局", note: 胜负的「负」不是负号}
+
   - key: mixed
     name: 几条规则一起
     cases:

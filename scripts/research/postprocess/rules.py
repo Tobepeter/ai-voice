@@ -11,6 +11,7 @@
 - punct：重复标点合并、中文之间的半角标点改全角、中文标点前的空格去掉、行首多余的逗号去掉
 - spacing：中英文之间加空格（add）、去掉空格（remove）或不动（keep）；数字不加
 - snippets：快捷短语，说出触发词就换成一段固定文字（邮箱、地址、签名）；触发词要选不会在日常说话里出现的
+- numbers：口述数字写成阿拉伯数字（小数、百分数、十以上的整数、号码、日期、时间），概数、成语、有歧义的不动，规则见 itn.py
 - period：去掉段尾的句号
 """
 import os
@@ -19,13 +20,15 @@ from pathlib import Path
 
 import yaml
 
+import itn
+
 CJK = r"一-鿿"
 LETTER_GAP = r"[\s\-·.]*"
 SPELL_GAP = r"[\s\-·.,，、]+"
 CONFIG = Path(os.environ["POSTPROCESS_CONF"]) / "rules.yaml" if "POSTPROCESS_CONF" in os.environ else \
     Path(__file__).resolve().parents[3] / "configs/postprocess/rules.yaml"
 RULES = {"spelled": "单词加拼读合并", "letters": "单个字母连写", "dictionary": "按词表统一写法", "replace": "替换表",
-         "snippets": "快捷短语", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范",
+         "snippets": "快捷短语", "numbers": "数字写成阿拉伯数字", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范",
          "spacing": "中英文空格", "period": "去段尾句号"}
 # 网址、邮箱、反引号里的代码不参与替换
 PROTECT = re.compile(r"https?://\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`[^`\n]*`")
@@ -151,6 +154,7 @@ def apply(text, words=(), config=None):
     config = config or load_config()
     words = list(dict.fromkeys([*(config.get("words") or []), *words]))
     letter_cfg = config.get("letters") or {}
+    number_cfg = config.get("numbers") or {}
     steps = {
         "spelled": lambda t: spelled(t),
         "letters": lambda t: letters(t, words, letter_cfg.get("min", 3), letter_cfg.get("case", "lower")),
@@ -161,6 +165,8 @@ def apply(text, words=(), config=None):
         "punct": punct,
         "spacing": lambda t: spacing(t, config.get("spacing", "add")),
         "snippets": lambda t: snippets(t, config.get("snippets")),
+        "numbers": lambda t: _outside(t, lambda part: itn.convert(part, number_cfg.get("min", 10), number_cfg.get("fraction", False),
+                                                                number_cfg.get("protect") or [])),
         "period": period,
     }
     changed = []

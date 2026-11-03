@@ -35,6 +35,15 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(rules.spacing("30秒后"), "30秒后")
         self.assertEqual(rules.spacing("用 Claude 写"), "用 Claude 写")
 
+    def test_numbers_convert_only_certain_cases(self):
+        self.assertEqual(rules.itn.convert("从零点三拉到零点四，涨了百分之二十三"), "从0.3拉到0.4，涨了23%")
+        self.assertEqual(rules.itn.convert("二零二六年十一月三号下午三点十五分"), "2026年11月3号下午3:15")
+        self.assertEqual(rules.itn.convert("三千五百块，二十个人"), "3500块，20个人")
+        self.assertEqual(rules.itn.convert("暴跌到零点零点一了"), "暴跌到零点零点一了")
+        self.assertEqual(rules.itn.convert("三个人说了一两句，十分认真"), "三个人说了一两句，十分认真")
+        self.assertEqual(rules.itn.convert("七八十岁，十拿九稳"), "七八十岁，十拿九稳")
+        self.assertEqual(rules.itn.convert("三个人", min_value=1), "3个人")
+
     def test_period_removes_only_paragraph_end(self):
         self.assertEqual(rules.period("我到了。"), "我到了")
         self.assertEqual(rules.period("先这样。我到了。\n\n下一段。"), "先这样。我到了\n\n下一段")
