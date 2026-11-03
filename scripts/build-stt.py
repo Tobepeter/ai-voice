@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # 后处理快照：整理流程代码、提示词和规则配置、LoRA；4B 模型只记路径
-POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "scoring.py", "rules.py", "itn.py"]
-POSTPROCESS_CONF = ["prompt.txt", "prompt-lora.txt", "fewshot.yaml", "rules.yaml"]
+POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "scoring.py", "rules.py", "itn.py", "screen_fix.py"]
+POSTPROCESS_CONF = ["prompt.txt", "prompt-lora.txt", "fewshot.yaml", "rules.yaml", "prompt-screen.txt", "screen-fewshot.yaml"]
 POSTPROCESS_MODEL = "qwen3.5-4b-4bit"
 POSTPROCESS_LORA = "data/models/postprocess-lora/qwen3.5-4b-v2-step300"
 
@@ -46,6 +46,11 @@ def snapshot_postprocess(mlx):
     # 只查包在不在，不真的导入（导入 mlx-lm 要 1.5 秒左右）
     has_mlx_lm = subprocess.run([str(mlx), "-c", "import importlib.util as u, sys; sys.exit(not all(u.find_spec(m) for m in ('mlx_lm', 'yaml')))"],
                                 capture_output=True).returncode == 0
+    # 屏幕纠错的读音校验要用 pypinyin；缺了只跳过纠错，整理照常
+    has_pinyin = subprocess.run([str(mlx), "-c", "import importlib.util as u, sys; sys.exit(not u.find_spec('pypinyin'))"],
+                                capture_output=True).returncode == 0
+    if not has_pinyin:
+        print("提示：MLX 环境缺少 pypinyin，构建后带屏幕上下文整理时跳过屏幕纠错")
     if not (model and adapter and has_mlx_lm):
         print("提示：缺少" + "、".join(x for x, ok in (("4B 整理模型", model), ("LoRA", adapter), ("MLX 环境里的 mlx-lm", has_mlx_lm)) if not ok)
               + "，构建后 --tidy 不可用，规则层照常可用")
@@ -54,7 +59,7 @@ def snapshot_postprocess(mlx):
         if path.is_file():
             digest.update(path.relative_to(target).as_posix().encode() + hashlib.sha256(path.read_bytes()).digest())
     return dict(code=str(target / "code"), configs=str(target / "configs"), model=model if has_mlx_lm else None,
-                adapter=adapter, hash=digest.hexdigest()[:16])
+                adapter=adapter, screen=has_pinyin, hash=digest.hexdigest()[:16])
 
 
 def build_id(package, settings, recipe):

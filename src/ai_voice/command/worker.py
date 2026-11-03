@@ -40,6 +40,8 @@ def tidy_loop():
             with contextlib.redirect_stdout(sys.stderr):
                 if request["action"] == "warmup":
                     result = tidy.warmup(request.get("variant", "lora"))
+                elif request["action"] == "screen_fix":
+                    result = tidy.screen_fix(request["text"], request["screen"], request.get("variant", "lora"))
                 else:
                     result = tidy.tidy(request["text"], request.get("variant", "lora"))
             response = dict(ok=True, result=result)

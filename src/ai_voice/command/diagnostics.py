@@ -11,7 +11,9 @@ def info():
     return dict(schema_version=1, version='0.1.0', build=config()['build'],
         packaging='zipapp', default_model='qwen', models=['qwen', 'nano', 'sherpa'],
         capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
-                          system_prompt=dict(local_only=True, models=['qwen'])),
+                          system_prompt=dict(local_only=True, models=['qwen']),
+                          screen_fix=dict(local_only=True, requires=['tidy', 'context_stdin'],
+                                          available=bool((config().get('postprocess') or {}).get('screen')))),
         paths=dict(cache=str(root), runtime=str(run), temp=str(tmp), socket=str(run / 'daemon.sock'),
                    log=str(run / 'daemon.log'), python=config()['python'],
                    mlx_python=config()['mlx_python'], ffmpeg=config()['ffmpeg']))

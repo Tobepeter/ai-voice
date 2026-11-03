@@ -80,7 +80,8 @@ def parser():
             sub.add_argument("--raw", action="store_true", help="保留原始字形，默认输出简体")
             sub.add_argument("--system-prompt", metavar="TEXT", help="系统提示词，最多 6000 字符；仅 qwen 支持，其他模型报错")
             sub.add_argument("--context-stdin", action="store_true", help="从 stdin 读取上下文 JSON（v1）；仅 qwen 支持，其他模型报错；数据无效时回退")
-            sub.add_argument("--tidy", action="store_true", help="识别后用本地 4B 整理口语（去口头禅、收改口、排列表），多占约 3.5 GB 内存")
+            sub.add_argument("--tidy", action="store_true", help="识别后用本地 4B 整理口语（去口头禅、收改口、排列表），多占约 3.5 GB 内存；"
+                                                                 "同时传了 --context-stdin 时，整理前先借屏幕纠正听错的词")
             add_rules(sub)
         else:
             sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
@@ -92,6 +93,7 @@ def parser():
     tidy = commands.add_parser("tidy", help="整理一段文字（不识别）", description="用本地 4B 整理一段文字；省略 TEXT 时从 stdin 读取")
     tidy.add_argument("text", nargs="?", metavar="TEXT")
     tidy.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认）或 base")
+    tidy.add_argument("--context-stdin", action="store_true", help="从 stdin 读取屏幕上下文 JSON（v1），整理前先借屏幕纠正听错的词；此时 TEXT 必须写在参数里")
     tidy.add_argument("--hotword", action="append", default=[], help="英文词表，规则层按它统一写法，可重复指定")
     add_rules(tidy)
     tidy.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
@@ -197,7 +199,12 @@ def main():
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["message"])
             return
         if args.command == "tidy":
+            if args.context_stdin and args.text is None:
+                raise Failure("--context-stdin 占用了 stdin，要整理的文字请写在参数里", 2)
             payload = dict(action="tidy", text=read_text(args.text), tidy_model=args.tidy_model)
+            if args.context_stdin:
+                from .prompts import read_context
+                payload["context"] = read_context(sys.stdin.buffer)[0]
             ensure_server()
             result = request(payload)
             result["text_input"] = payload["text"]

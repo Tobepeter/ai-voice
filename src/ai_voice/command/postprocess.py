@@ -2,6 +2,7 @@
 
 整理流程代码、提示词、规则配置和 LoRA 在构建时快照到 dist/stt-postprocess/，路径记在 build_config 里，
 研究代码之后再改也不会悄悄改变已构建的 stt；4B 模型或 LoRA 缺失时构建照常完成，只有用到 --tidy 时报错
+带屏幕文字整理时，先做屏幕纠错（screen_fix.py），再整理；MLX 环境缺 pypinyin 时跳过纠错并注明原因
 """
 from __future__ import annotations
 
@@ -62,6 +63,7 @@ class Tidy:
     def __init__(self):
         use_code()
         self.cleaners = {}
+        self.fixers = {}
 
     def cleaner(self, variant):
         if variant not in VARIANTS:
@@ -76,11 +78,28 @@ class Tidy:
             self.cleaners[variant] = Cleaner(path=value["model"], adapter=value["adapter"] if variant == "lora" else None)
         return self.cleaners[variant]
 
+    def fixer(self, variant):
+        """屏幕纠错和整理共用同一个模型；构建时 MLX 环境缺 pypinyin 就不可用，返回 None"""
+        if not settings().get("screen"):
+            return None
+        if variant not in self.fixers:
+            from screen_fix import ScreenFix
+            cleaner = self.cleaner(variant)
+            self.fixers[variant] = ScreenFix(cleaner.model, cleaner.tokenizer, cleaner.sampler)
+        return self.fixers[variant]
+
     def warmup(self, variant):
         started = time.perf_counter()
         already = variant in self.cleaners
         self.cleaner(variant)
+        self.fixer(variant)
         return dict(variant=variant, already_ready=already, load_seconds=0 if already else time.perf_counter() - started)
+
+    def screen_fix(self, text, screen, variant):
+        fixer = self.fixer(variant)
+        if fixer is None:
+            return dict(text=text, used=False, reason="unavailable", changes=[], rejected=0, seconds=0)
+        return dict(fixer.fix(screen, text), used=True, reason=None)
 
     def tidy(self, text, variant):
         started = time.perf_counter()

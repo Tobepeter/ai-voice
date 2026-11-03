@@ -90,12 +90,85 @@ class EngineTidyTest(unittest.TestCase):
         self.assertEqual(result["tidy"]["variant"], "lora")
         self.assertEqual(pool.call.call_args_list[-1].args[0], "tidy")
 
+    def test_transcribe_with_tidy_and_screen_fixes_before_tidy(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            audio = base / "input.wav"
+            audio.touch()
+            pool = engine.Engines()
+            fixed = dict(text="让祁骁发一下", used=True, reason=None, changes=[{"from": "齐潇", "to": "祁骁"}], rejected=0, seconds=0.2)
+            pool.call = Mock(side_effect=[{"bounds": [[0, 10]]}, {"text": "嗯，让齐潇发一下", "prompt_used": True}, fixed,
+                                          dict(text="让祁骁发一下。", variant="lora", chunks=1, retried=0, fallback=0, seconds=0.1)])
+            context = dict(schema_version=1, window_title="群聊", text="祁骁：稿子放共享盘了")
+            with patch.object(engine, "paths", return_value=(base, base, base)), \
+                    patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), patch.object(engine.subprocess, "run"):
+                result = pool.execute(dict(action="transcribe", model="qwen", audio=str(audio), tidy=True, context=context,
+                                           context_requested=True), time.monotonic() + 10)
+        screen_call, tidy_call = pool.call.call_args_list[2].args[1], pool.call.call_args_list[3].args[1]
+        self.assertEqual((screen_call["action"], screen_call["text"], screen_call["screen"]), ("screen_fix", "嗯，让齐潇发一下", "祁骁：稿子放共享盘了"))
+        self.assertEqual(tidy_call["text"], "让祁骁发一下")
+        self.assertEqual((result["text"], result["text_asr"]), ("让祁骁发一下。", "嗯，让齐潇发一下"))
+        self.assertEqual(result["screen_fix"]["changes"], [{"from": "齐潇", "to": "祁骁"}])
+        self.assertNotIn("screen_fix", result["tidy"])
+
+    def test_text_tidy_with_context_and_without(self):
+        pool = engine.Engines()
+        pool.call = Mock(side_effect=[dict(text="用 Ollama 跑", used=True, reason=None, changes=[], rejected=0, seconds=0.1),
+                                      dict(text="用 Ollama 跑。", variant="lora", chunks=1, retried=0, fallback=0, seconds=0.1)])
+        context = dict(schema_version=1, text="ollama run qwen3:4b")
+        result = pool.execute(dict(action="tidy", text="用Olimp跑", context=context), time.monotonic() + 10)
+        self.assertEqual([c.args[1]["action"] for c in pool.call.call_args_list], ["screen_fix", "tidy"])
+        self.assertTrue(result["screen_fix"]["used"])
+        pool.call = Mock(return_value=dict(text="原文。", variant="lora", chunks=1, retried=0, fallback=0, seconds=0.1))
+        result = pool.execute(dict(action="tidy", text="原文", context=None), time.monotonic() + 10)
+        self.assertEqual(pool.call.call_count, 1)
+        self.assertNotIn("screen_fix", result)
+
+    def test_cli_tidy_context_needs_text_argument(self):
+        with patch.object(cli.sys, "argv", ["stt", "tidy", "--context-stdin"]), patch.object(cli, "ensure_server") as start, \
+                self.assertRaises(SystemExit) as code:
+            cli.main()
+        self.assertEqual(code.exception.code, 2)
+        start.assert_not_called()
+
+    def test_screen_fix_skipped_without_pinyin(self):
+        with patch.object(postprocess, "config", return_value=dict(postprocess=dict(SNAPSHOT, screen=False))):
+            result = postprocess.Tidy().screen_fix("让齐潇发一下", "祁骁", "lora")
+        self.assertEqual((result["text"], result["used"], result["reason"]), ("让齐潇发一下", False, "unavailable"))
+
     def test_tidy_worker_uses_mlx_environment(self):
         pool = engine.Engines()
         with patch.object(engine, "config", return_value=dict(python="/py", mlx_python="/mlx")), \
                 patch.object(engine.Path, "is_file", return_value=False), self.assertRaises(Failure) as error:
             pool.call("tidy", dict(action="warmup"), time.monotonic() + 1)
         self.assertIn("/mlx", str(error.exception))
+
+
+class ScreenCheckTest(unittest.TestCase):
+    """屏幕纠错的读音校验：只收读音相同或相近的改动"""
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        sys.path.insert(0, str(ROOT / "scripts/research/postprocess"))
+        import screen_fix
+        cls.check = staticmethod(screen_fix.check)
+
+    def test_keeps_sound_alike_changes(self):
+        self.assertEqual(self.check("晚上让齐潇把文档发给鲍欣然。", "晚上让祁骁把文档发给鲍昕然。")[0], "晚上让祁骁把文档发给鲍昕然。")
+        self.assertEqual(self.check("样式直接用tail wind写就行。", "样式直接用 Tailwind 写就行。")[0], "样式直接用 Tailwind 写就行。")
+        self.assertEqual(self.check("本地先用Olimp跑。", "本地先用 Ollama 跑。")[0], "本地先用 Ollama 跑。")
+        self.assertEqual(self.check("模型从Hugging Phase下载。", "模型从 Hugging Face 下载。")[0], "模型从 Hugging Face 下载。")
+
+    def test_rejects_changes_that_sound_different(self):
+        text, changes, rejected = self.check("晚上让齐潇把文档发给鲍欣然。", "晚上让晏紫把文档发给鲍昕然。")
+        self.assertEqual((text, rejected), ("晚上让齐潇把文档发给鲍昕然。", 1))
+        self.assertEqual(self.check("多余的分支先处理掉。", "多余的树枝先处理掉。")[0], "多余的分支先处理掉。")
+        self.assertEqual(self.check("下周对比一下 Hero 和 Cold Body。", "下周对比一下 Hero 和 Cursor。")[0], "下周对比一下 Hero 和 Cold Body。")
+
+    def test_rejects_copied_screen_or_answers(self):
+        raw = "帮我总结一下这封邮件。"
+        self.assertEqual(self.check(raw, "收件箱 · 部署方案确认\n各位好，关于推理服务的部署方案，整理如下：开发环境每人本机安装 Ollama。")[:2], (raw, []))
 
 
 if __name__ == "__main__":

@@ -96,15 +96,25 @@ class Engines:
             self.discard(name)
             raise
 
-    def tidy(self, text, variant, deadline):
+    def tidy(self, text, variant, deadline, context=None):
+        """有屏幕文字时先做屏幕纠错再整理；纠错结果放进 screen_fix，不含屏幕原文"""
+        fixed = None
+        if context:
+            self.progress("screen_fix")
+            fixed = self.call("tidy", dict(action="screen_fix", text=text, screen=context["text"], variant=variant), deadline)
+            text = fixed.pop("text")
         self.progress("tidy")
-        return self.call("tidy", dict(action="tidy", text=text, variant=variant), deadline)
+        result = self.call("tidy", dict(action="tidy", text=text, variant=variant), deadline)
+        if fixed is not None:
+            result["screen_fix"] = fixed
+        return result
 
     def execute(self, payload, deadline):
         variant = payload.get("tidy_model", "lora")
         if payload.get("action") == "tidy":
             started = time.perf_counter()
-            result = self.tidy(payload.get("text", ""), variant, deadline)
+            context = validate_context(payload["context"])[0] if payload.get("context") is not None else None
+            result = self.tidy(payload.get("text", ""), variant, deadline, context)
             result["server_seconds"] = time.perf_counter() - started
             return result
         model = payload.get("model")
@@ -167,9 +177,11 @@ class Engines:
                     self.progress("tidy_warmup")
                     result["tidy"] = self.call("tidy", dict(action="warmup", variant=variant), deadline)
                 else:
-                    tidied = self.tidy(result["text"], variant, deadline)
+                    tidied = self.tidy(result["text"], variant, deadline, context)
                     result["text_asr"] = result["text"]
                     result["text"] = tidied.pop("text")
+                    if "screen_fix" in tidied:
+                        result["screen_fix"] = tidied.pop("screen_fix")
                     result["tidy"] = tidied
             result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
             return result

@@ -29,6 +29,7 @@ benchmark = [
 postprocess = [
   "mlx-lm>=0.32.2; platform_system == 'Darwin'",
   "opencc-python-reimplemented>=0.1.7",
+  "pypinyin>=0.55.0",
 ]
 
 [project.scripts]

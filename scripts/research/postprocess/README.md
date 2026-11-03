@@ -20,6 +20,8 @@
 | `longform.py` | 长文：整段处理作对照；切块逐块处理，规则提示是否成列表、不符时追问一轮，再按规则分段 |
 | `completion.py` | 基础模型：不用聊天模板，用「原文：… / 整理：…」续写格式跑短句和长文 |
 | `guard.py` | 兜底规则：输出和原文重合度太低时退回原文，统计在选模型的触发情况 |
+| `screen_fix.py` | 屏幕纠错：借屏幕文字把听错的词改回来，读音校验把关；和整理共用 4B，纠错时关掉 LoRA；stt 和 `screen_eval.py` 共用 |
+| `screen_eval.py` | 跑 `configs/postprocess/screen-cases.yaml`，按类别统计，生成 `screen.json` |
 | `lora_data.py` | 生成 LoRA 训练候选：下载并核对 CS2W、TextRewrite，按规则筛选，加上按 `configs/postprocess/lora.yaml` 模板生成的自制样本，去掉和测试物料相近的 |
 | `lora_screen.py` | 用现在的整理流程把候选过一遍，分成已会、接近、不会，标出答案可疑和答非所问，生成 `lora-screen.json` |
 | `lora_build.py` | 按预筛结果组训练集和验证集（mlx-lm 对话格式，短提示词） |
@@ -54,6 +56,7 @@
 .venv/bin/python scripts/research/postprocess/lora_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
 .venv/bin/python scripts/research/postprocess/pipeline_eval.py --adapter data/models/postprocess-lora/qwen3.5-4b-v1-step300
 .venv/bin/python scripts/research/postprocess/rules_eval.py
+.venv/bin/python scripts/research/postprocess/screen_eval.py
 .venv/bin/python -m unittest tests.test_postprocess_rules
 ```
 

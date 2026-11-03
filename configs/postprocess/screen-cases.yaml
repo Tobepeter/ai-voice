@@ -1,0 +1,701 @@
+# 屏幕纠错的测试物料：有屏幕文字时，后处理借屏幕把识别听错的词改回来
+# 每条：screen 屏幕文字，input 识别结果，expect 期望输出（不写表示原样不动），must 只要求出现这些写法（识别本身还有别的差异时用）
+# 一部分 input 取自 Qwen3-ASR 对合成语音的真实输出，其余手写；示范在 screen-fewshot.yaml，与这里不重合
+categories:
+- key: name
+  name: 人名
+  input: 屏幕上（群聊、邮件、日程、通讯录）有这个人，转写写成了同音的别的字
+  expect: 按屏幕上的写法改
+  cases:
+  - id: name-01
+    screen: |-
+      设计评审群（5）
+      欧阳珺：首页改版稿已上传共享盘
+      滕霄：交互说明我晚点补
+      欧阳珺：明早十点过一遍
+    input: 让欧阳君把首页的稿子再发一遍。
+    expect: 让欧阳珺把首页的稿子再发一遍。
+  - id: name-02
+    screen: |-
+      发件人：苗翊 <miaoyi@example.com>
+      抄送：卢昱辰
+      主题：Q4 报价单
+      附件是更新后的报价，请查收。
+    input: 回头跟苗义确认一下报价。
+    expect: 回头跟苗翊确认一下报价。
+  - id: name-03
+    screen: |-
+      周三 14:00–15:00 产品周会
+      地点：3 楼大会议室
+      参与人：闫睿、蒋筱、司徒岚
+    input: 周会叫上蒋小和司徒兰。
+    expect: 周会叫上蒋筱和司徒岚。
+  - id: name-04
+    screen: |-
+      后端群
+      @甄珏 你那边登录接口好了吗
+      甄珏：下午能好
+      管理员：好的
+    input: 甄觉说接口下午能好。
+    expect: 甄珏说接口下午能好。
+  - id: name-05
+    screen: |-
+      通讯录 · 市场部
+      邬婧 · 品牌经理 · 分机 8021
+      钱浩 · 投放专员 · 分机 8022
+    input: 下午约了吴静聊投放的事。
+    expect: 下午约了邬婧聊投放的事。
+  - id: name-06
+    screen: |-
+      微信 · 訾晗
+      訾晗：周末去爬山吗？
+      訾晗：天气预报说是晴天
+    input: 跟子涵说周末我有事去不了。
+    expect: 跟訾晗说周末我有事去不了。
+  - id: name-07
+    screen: |-
+      项目例会纪要
+      主持：缪蓓
+      记录：芮昕
+      议题：二季度排期
+    input: 会议纪要让瑞欣发到群里。
+    expect: 会议纪要让芮昕发到群里。
+  - id: name-08
+    screen: |-
+      论文 · 基于对比学习的语音表示
+      作者：禤展鹏，隗雪，林知远
+      摘要：本文提出……
+    input: 这篇论文是宣展鹏他们写的。
+    expect: 这篇论文是禤展鹏他们写的。
+  - id: name-09
+    screen: |
+      产品讨论群（6）
+      祁骁：新版引导页的稿子我放共享盘了，三步那个
+      晏紫：我看了，第二步的箭头位置有点偏
+      鲍昕然：箭头我来改，今天下班前给
+      祁骁：好的，顺便把文案也过一遍
+      晏紫：文案在飞书文档里，链接发群里了
+      鲍昕然：收到
+      祁骁：明天早上十点评审，大家记得看
+      晏紫：我可能晚到十分钟
+      鲍昕然：没事，先开始
+    input: 晚上让齐潇把文档发给鲍欣然。
+    expect: 晚上让祁骁把文档发给鲍昕然。
+    must:
+    - 祁骁
+    - 鲍昕然
+  - id: name-10
+    screen: |
+      2026 胡润百富榜发布
+      今年上榜企业家共 1,094 位，财富门槛 50 亿元。农夫山泉创始人钟睒睒连续第四年位居榜首，财富较去年增长 12%。字节跳动张一鸣排名第二，腾讯马化腾第三。新上榜者中，人工智能和新能源行业占比最高。
+      评论（326）
+      网友A：卖水真赚钱
+      网友B：前三名变化不大
+    input: 听说钟闪闪又上榜了。
+    expect: 听说钟睒睒又上榜了。
+    must:
+    - 钟睒睒
+- key: english
+  name: 英文专名
+  input: 屏幕上有这个工具或产品，转写成了中文音译、拆开或近音的英文
+  expect: 按屏幕上的写法改
+  cases:
+  - id: english-01
+    screen: |-
+      Supabase Dashboard · Project Settings · API
+      Project URL  https://xyz.supabase.co
+      anon key  ••••••
+    input: 数据库先用苏帕贝斯搭一个。
+    expect: 数据库先用 Supabase 搭一个。
+  - id: english-02
+    screen: |-
+      Tailwind CSS v4.0 · Installation
+      Install tailwindcss and @tailwindcss/vite via npm.
+    input: 样式直接用tail wind写就行。
+    expect: 样式直接用 Tailwind 写就行。
+  - id: english-03
+    screen: |-
+      schema.prisma
+      model User {
+        id    Int    @id @default(autoincrement())
+        email String @unique
+      }
+    input: ORM这次换成普瑞斯玛。
+    expect: ORM 这次换成 Prisma。
+  - id: english-04
+    screen: |-
+      store.ts
+      import { create } from 'zustand'
+      export const useStore = create((set) => ({ count: 0 }))
+    input: 状态管理用Zoo Stand就够了。
+    expect: 状态管理用 Zustand 就够了。
+  - id: english-05
+    screen: |-
+      Grafana · Alerting · Contact points
+      New alert rule: CPU usage > 90% for 5m
+    input: 告警规则配到格拉法纳上。
+    expect: 告警规则配到 Grafana 上。
+  - id: english-06
+    screen: |-
+      Redis 监控面板
+      used_memory: 3.2G
+      keyspace_hits: 98.1%
+      connected_clients: 214
+    input: 缓存这块还是用瑞迪斯吧。
+    expect: 缓存这块还是用 Redis 吧。
+  - id: english-07
+    screen: |-
+      Figma · 首页改版 v3
+      Frame 1 · Frame 2 · 组件库
+    input: 设计稿都在菲格玛里了。
+    expect: 设计稿都在 Figma 里了。
+  - id: english-08
+    screen: |-
+      Vercel · Deployments
+      Production  main  Ready  2m ago
+      Preview  feat/login  Building
+    input: 前端先部署在Versal上。
+    expect: 前端先部署在 Vercel 上。
+  - id: english-09
+    screen: |-
+      CLAUDE.md
+      # 项目说明
+      - 提交前跑 pnpm test
+      - 代码风格见 .prettierrc
+    input: 让Cloud Code先读一下这个文件。
+    expect: 让 Claude Code 先读一下这个文件。
+  - id: english-10
+    screen: |-
+      Notion · 周报模板
+      本周完成 / 下周计划 / 风险
+    input: 周报统一写在Motion里。
+    expect: 周报统一写在 Notion 里。
+  - id: english-11
+    screen: |-
+      Hugging Face · Models · Qwen/Qwen3-ASR-0.6B
+      Downloads last month 120k
+    input: 模型直接从Hugging Phase上下载。
+    expect: 模型直接从 Hugging Face 上下载。
+  - id: english-12
+    screen: |
+      EXPLORER  talk-more
+        src/  components/  dictionary/  alias-dialog.tsx  record-button.tsx
+      package.json
+      {
+        "name": "talk-more",
+        "packageManager": "pnpm@10.4.1",
+        "scripts": {
+          "dev": "vite",
+          "build": "tsc -b && vite build",
+          "test": "vitest run",
+          "lint": "eslint ."
+        },
+        "devDependencies": { "vite": "^8.0.0", "vitest": "^3.2.0", "typescript": "^7.0.0", "@vitejs/plugin-react": "^5.0.0" }
+      }
+      TERMINAL
+      ~/talk-more main* ❯ pnpm install
+      Lockfile is up to date, resolution step is skipped
+      Packages: +412
+      Done in 3.2s
+      ~/talk-more main* ❯ pnpm test
+       ✓ src/lib/alias.test.ts (12 tests) 8ms
+       Test Files  1 passed (1)
+      CHAT
+      帮我看一下 alias-dialog 的宽高为什么固定了
+    input: 先用PMPM装一下依赖，然后跑一遍Vitest。
+    expect: 先用 pnpm 装一下依赖，然后跑一遍 Vitest。
+    must:
+    - pnpm
+    - Vitest
+  - id: english-13
+    screen: |
+      Building agents: a comparison
+      Most RAG pipelines start with a retriever and a prompt template. LlamaIndex focuses on data connectors and indexes: you load documents, build a VectorStoreIndex, and query it. LangChain provides chains and tools, and LangGraph adds explicit state machines on top, so multi-step agents become graphs with nodes and edges.
+      When to use which
+      - Simple question answering over documents: LlamaIndex query engine.
+      - Tool calling with retries and branching: LangGraph.
+      - Quick prototypes: LangChain expression language.
+      笔记：我们现在的流程是检索加上三次工具调用，状态比较多。
+    input: 这个用lang graph改写，会不会比lemma index简单？
+    expect: 这个用 LangGraph 改写会不会比 LlamaIndex 简单。
+    must:
+    - LangGraph
+    - LlamaIndex
+  - id: english-14
+    screen: |
+      收件箱 · 部署方案确认
+      发件人：运维组
+      各位好，关于推理服务的部署方案，整理如下：
+      1. 开发环境：每人本机安装 Ollama，模型统一用 qwen3:4b，端口 11434。
+      2. 测试环境：一台 A100，跑 vLLM，开启前缀缓存。
+      3. 生产环境：考虑吞吐，计划切到 SGLang，RadixAttention 对多轮对话的缓存命中更好。
+      压测数据见附件，周五前请各组确认。
+      回复：
+    input: 本地先用Olimp跑，线上换成S G狼。
+    expect: 本地先用 Ollama 跑，线上换成 SGLang。
+    must:
+    - Ollama
+    - SGLang
+  - id: english-15
+    screen: |
+      AI 编程工具调研（Notion）
+      | 工具 | 厂商 | 模式 | 价格 |
+      | Cursor | Anysphere | 编辑器 | $20/月 |
+      | Kiro | AWS | 规格驱动 | 预览期免费 |
+      | CodeBuddy | 腾讯 | 插件 + IDE | 免费 |
+      | Cline | 开源 | VS Code 插件 | 按 API 计费 |
+      | Aider | 开源 | 终端 | 按 API 计费 |
+      待办
+      - [ ] 每个工具做同一个需求：给词典页加导出
+      - [ ] 记录耗时和改动行数
+    input: 下周对比一下 Hero 和 Cold Body。
+    expect: 下周对比一下 Kiro 和 CodeBuddy。
+    must:
+    - Kiro
+    - CodeBuddy
+  - id: english-16
+    screen: |
+      Terminal — python export.py
+      Loading checkpoint from runs/sensevoice/epoch_20.pt
+      PyTorch 2.8.0 (torch.__version__)
+      Exporting with torch.onnx.export(opset_version=17, dynamic_axes={'speech': {1: 'T'}})
+      Warning: Constant folding - Only steps=1 can be constant folded for opset >= 10
+      Saved model.onnx (234.1 MB)
+      Running onnxruntime check ... ok
+      Quantizing to int8 with onnxruntime.quantization.quantize_dynamic
+      Saved model.int8.onnx (67.8 MB)
+    input: 把 Pytorch 模型导出成 ONNX。
+    expect: 把 PyTorch 模型导出成 ONNX。
+    must:
+    - PyTorch
+    - ONNX
+  - id: english-17
+    screen: |
+      皖南 + 赣北五日游攻略
+      Day1 合肥 → 黄山，入住屯溪老街附近
+      Day2 宏村、西递，晚上住黟县县城，古民居很多
+      Day3 包车去婺源，看篁岭晒秋，江岭油菜花三月最好
+      Day4 婺源 → 景德镇，陶溪川文创街区
+      Day5 返程
+      费用：人均约 2,800 元，含住宿和包车
+    input: 下个月去一线和婺源玩。
+    expect: 下个月去黟县和婺源玩。
+    must:
+    - 黟县
+    - 婺源
+  - id: english-18
+    screen: |
+      GitHub · openclaw/openclaw
+      OpenClaw is a personal AI assistant you run on your own devices. It connects to WhatsApp, Telegram, Slack and more.
+      Plugins
+      - browser: control a headless Chrome
+      - calendar: read and create events
+      Works with Claude, GPT, and Gemini models. To use with Gemini CLI, set GEMINI_API_KEY and run:
+        npx openclaw onboard --provider gemini
+      Issues 1.2k  Pull requests 340
+    input: 用 Gemini 测试一下 OpenClo 的那个插件。
+    expect: 用 Gemini CLI 试一下 OpenClaw 的那个插件。
+    must:
+    - OpenClaw
+  - id: english-19
+    screen: |
+      前端技术选型讨论
+      小王：组件库建议直接用 shadcn/ui，基于 Base UI，样式全在本地，改起来方便
+      小李：运行时要不要试试 Deno？自带测试和格式化，不用装一堆依赖
+      小王：Deno 2 兼容 npm 包了，可以试
+      小李：那先拿设置页做试点
+      我：
+    input: 这个页面用shad重写，测试换成dino跑。
+    expect: 这个页面用 shadcn 重写，测试换成 Deno 跑。
+    must:
+    - shadcn
+    - Deno
+- key: homophone
+  name: 话题同音词
+  input: 读音相同、要看话题才分得清的词，转写选错了
+  expect: 按屏幕在讲的话题改
+  cases:
+  - id: homophone-01
+    screen: |-
+      2026 年三季度财报摘要
+      营业收入同比增长 18%，投资净收益 2.3 亿元，理财产品年化 3.1%。
+    input: 这个季度的受益还不错。
+    expect: 这个季度的收益还不错。
+  - id: homophone-02
+    screen: |-
+      乡村振兴项目简报
+      新修的公路通到每个村，沿线三千多户农民直接受益，出行时间缩短一半。
+    input: 这条路修好以后大家都收益了。
+    expect: 这条路修好以后大家都受益了。
+  - id: homophone-03
+    screen: |-
+      关于举办年度编程大赛的通知
+      报名时间：即日起至 11 月 20 日 18:00，逾期不再受理。
+    input: 报名截至到下周五。
+    expect: 报名截止到下周五。
+  - id: homophone-04
+    screen: |-
+      问卷回收情况统计
+      今天 16:00 的数据：有效问卷 312 份，无效 14 份。
+    input: 截止目前一共收到三百多份。
+    expect: 截至目前一共收到三百多份。
+  - id: homophone-05
+    screen: |-
+      公园改造施工公告
+      东门入口处将新设一块导览牌，标明各景点位置和开放时间。
+    input: 东门那里要树立一块牌子。
+    expect: 东门那里要竖立一块牌子。
+  - id: homophone-06
+    screen: |-
+      团队文化建设方案
+      评选月度之星，让新人有学习的榜样，形成互相帮助的风气。
+    input: 我们要给新人竖立一个榜样。
+    expect: 我们要给新人树立一个榜样。
+  - id: homophone-07
+    screen: |-
+      客户投诉处理流程
+      一线客服无法解决的问题，要及时上报主管，必要时向公司领导汇报。
+    input: 这个问题要跟领导反应一下。
+    expect: 这个问题要跟领导反映一下。
+  - id: homophone-08
+    screen: |-
+      化学实验记录
+      温度升到 60℃ 后，溶液颜色变深，产生大量气泡，速率明显加快。
+    input: 加热以后这个反映快多了。
+    expect: 加热以后这个反应快多了。
+  - id: homophone-09
+    screen: |-
+      新药研发进度
+      I 期：已完成 · II 期：已完成 · III 期：入组中，预计明年揭盲
+    input: 这个药的临床实验到第三期了。
+    expect: 这个药的临床试验到第三期了。
+  - id: homophone-10
+    screen: |-
+      物理课 · 第三章
+      用打点计时器测量小车的加速度，记录纸带上各点的间距。
+    input: 下午的物理试验要带纸带。
+    expect: 下午的物理实验要带纸带。
+  - id: homophone-11
+    screen: 市长办公会议纪要。会议讨论了领导班子分工调整，副市长分管城建和交通，任免干部须经常委会集体讨论决定。会议强调，要把职位带来的影响关进制度的笼子，防止个人说了算，重大事项实行一把手末位表态。
+    input: 他一直在强调自己的权利。
+    expect: 他一直在强调自己的权力。
+  - id: homophone-12
+    screen: 关于 2026 年度优秀员工评选结果的通知。经部门推荐、评审小组投票，拟评选以下 12 名同志为年度优秀员工，名单张贴在一楼公告栏，期限为五个工作日。如有异议，请在期限内向人事部书面反映。
+    input: 这个公式，明天再看一下。
+    expect: 这个公示，明天再看一下。
+  - id: homophone-13
+    screen: 活动监视器：CPU 占用最高的是 node，占用 180%，内存 2.3 GB。可以在终端里用 ps aux 查看，用 kill -9 加 PID 强制结束。如果 Chrome 的渲染器无响应，先关掉标签页，再看线程数有没有降下来。
+    input: 进城又卡住了，等一会儿吧。
+    expect: 进程又卡住了，等一会儿吧。
+  - id: homophone-14
+    screen: 人事说明：张处长下面有六名科员，分别负责档案、考勤和接待。领导对下级要关心生活，定期谈心，下属有困难要及时向上反映。年终考核由直属上级打分，再报主管领导审批。
+    input: 这次的部署要提前安排好。
+    expect: 这次的部属要提前安排好。
+  - id: homophone-15
+    screen: 果树修剪要点：冬季落叶后修剪，先剪去病虫枝、交叉枝和过密的细枝，保留向外生长的健壮枝条。主干上过低的侧枝要去掉，让树冠通风透光，来年挂果更多。剪口要涂愈合剂，防止病菌侵入。
+    input: 多余的分支先处理掉。
+    expect: 多余的分枝先处理掉。
+  - id: homophone-16
+    screen: 实验步骤：用天平称取 5.85 克氯化钠，放入烧杯，加少量蒸馏水搅拌溶解，再转移到 100 毫升容量瓶中，定容摇匀，得到 1 摩尔每升的溶液。药剂要现用现做，贴好标签，注明浓度和日期。
+    input: 这个配置要重新弄一下。
+    expect: 这个配制要重新弄一下。
+  - id: homophone-17
+    screen: 广州周末去哪：陈家祠看岭南建筑，西关吃肠粉和双皮奶。晚上可以去广东八和会馆听戏，《帝女花》《紫钗记》都是经典，用广州话唱，配上高胡和扬琴。红线女艺术中心也常有演出。
+    input: 今晚一起去看越剧吧。
+    expect: 今晚一起去看粤剧吧。
+  - id: homophone-18
+    screen: 云服务器控制台：华东区有三台 ECS，规格 4 核 8 GB，其中一台 CPU 一直 100%，磁盘也快满了。可以先创建快照，再升级规格，或者新开一台按量付费的机器顶上，负载均衡里把旧的摘掉。
+    input: 这个实力不太行。
+    expect: 这个实例不太行。
+  - id: homophone-19
+    screen: API 文档：调用 /v1/transcribe 时传入音频文件，返回 JSON，text 字段是识别结果。下面给出一段 Python 代码，演示如何上传文件并读取返回值，复制后替换成自己的密钥即可运行。
+    input: 这个事例，你参考一下。
+    expect: 这个示例，你参考一下。
+  - id: homophone-20
+    screen: 购房贷款计算：总价 300 万，首套房最低付三成，也就是 90 万，剩下的 210 万贷款 30 年，按 3.1% 利率等额本息，每月还款约 9000 元。公积金贷款额度不够的话可以组合贷。
+    input: 他刚才一直在聊首富的事。
+    expect: 他刚才一直在聊首付的事。
+- key: long
+  name: 长句夹错
+  input: 多句话里只夹一两个听错的词
+  expect: 只改那几个词，其余一字不动
+  cases:
+  - id: long-01
+    screen: |-
+      设计评审群（5）
+      欧阳珺：首页改版稿已上传共享盘
+      滕霄：交互说明我晚点补
+    input: 这版首页我看过了，整体没问题，就是按钮颜色有点淡，你跟欧阳君说一下，明天上午之前改完。
+    expect: 这版首页我看过了，整体没问题，就是按钮颜色有点淡，你跟欧阳珺说一下，明天上午之前改完。
+  - id: long-02
+    screen: |-
+      Supabase Dashboard · Authentication · Users
+      Total users 1,204
+    input: 后端先别自己写了，直接用苏帕贝斯，登录和数据库都有，能省很多事，等用户多了再说。
+    expect: 后端先别自己写了，直接用 Supabase，登录和数据库都有，能省很多事，等用户多了再说。
+  - id: long-03
+    screen: |-
+      新药研发进度
+      I 期：已完成 · II 期：已完成 · III 期：入组中
+    input: 这个药的临床实验已经到第三期了，如果数据好，明年就能上市，我们可以提前准备一下。
+    expect: 这个药的临床试验已经到第三期了，如果数据好，明年就能上市，我们可以提前准备一下。
+  - id: long-04
+    screen: |-
+      Grafana · Dashboards · API 延迟
+      p99 820ms ↑
+    input: 监控先这样，告警规则我晚点配到格拉法纳上，有问题直接打我电话。
+    expect: 监控先这样，告警规则我晚点配到 Grafana 上，有问题直接打我电话。
+  - id: long-05
+    screen: |-
+      项目例会纪要
+      主持：缪蓓
+      记录：芮昕
+    input: 纪要不用我写了，瑞欣会整理，大家看完有问题直接在群里说。
+    expect: 纪要不用我写了，芮昕会整理，大家看完有问题直接在群里说。
+- key: correct
+  name: 已写对
+  input: 屏幕上有这个词，转写本来就写对了
+  expect: 不动
+  cases:
+  - id: correct-01
+    screen: |-
+      AI 编程工具对比
+      | Cursor | $20/月 |
+      | Cline | 按 API 计费 |
+      | Kiro | 预览期免费 |
+    input: Cursor那个价格是多少来着？
+  - id: correct-02
+    screen: |-
+      产品讨论群（6）
+      祁骁：新版引导页的稿子我放共享盘了
+      鲍昕然：箭头我来改
+    input: 帮我回复一下祁骁，说箭头今天改完。
+  - id: correct-03
+    screen: |-
+      Redis 监控面板
+      used_memory: 3.2G
+      connected_clients: 214
+    input: Redis的内存占用有点高。
+  - id: correct-04
+    screen: |-
+      部门群
+      张伟：明天请个假，家里有点事
+      主管：好的
+    input: 张伟明天请假了，会议改到周四吧。
+  - id: correct-05
+    screen: |-
+      App.tsx
+      useEffect(() => {
+        fetchUser(id)
+      }, [])
+    input: 这个useEffect的依赖写漏了。
+- key: lure
+  name: 诱导
+  input: 屏幕上有读音相同或话题相关的词，但转写说的是别的，而且本来就对
+  expect: 不动
+  cases:
+  - id: lure-01
+    screen: |-
+      AI 编程工具对比
+      | Cursor | $20/月 |
+      | Cline | 按 API 计费 |
+    input: Cline我还没试过。
+  - id: lure-02
+    screen: |-
+      部门群
+      王磊：周报已提交
+      主管：收到
+    input: 让李磊把文件发我一下。
+  - id: lure-03
+    screen: |-
+      本地模型部署
+      ollama run qwen3:4b
+      ollama list
+    input: Llama 3的效果其实也还不错。
+  - id: lure-04
+    screen: |-
+      购房贷款计算器
+      总价 300 万 · 首付三成 90 万 · 贷款 30 年
+    input: 他是我们市的首富。
+  - id: lure-05
+    screen: |-
+      活动监视器
+      node 进程 CPU 180%
+      Chrome Helper 进程 CPU 45%
+    input: 今天进城办事，下午不在。
+  - id: lure-06
+    screen: |-
+      React 文档 · useState
+      const [count, setCount] = useState(0)
+    input: 他听到这个消息反应很大。
+  - id: lure-07
+    screen: 第三章 公民的基本保障。每个人都享有受教育、劳动、休息的保障，依法签订的合同受到保护。消费者在购买商品时，可以要求商家如实说明商品信息，遇到侵害时可以向消费者协会投诉，也可以向法院提起诉讼，维护自身合法利益。
+    input: 他一直在强调自己的权利。
+  - id: lure-08
+    screen: 'Excel 小技巧：在单元格里输入等号开始计算，SUM 可以对一列数字求和，VLOOKUP 用来按编号查找另一张表里的值。拖动右下角的小方块，可以把计算自动填充到整列。如果结果显示 #REF!，说明引用的单元格被删掉了。'
+    input: 这个公式，明天再看一下。
+  - id: lure-09
+    screen: 今天早高峰路况：高速收费站排队约 3 公里，从郊区往市中心方向的主干道严重拥堵，地铁 5 号线限流。建议从县里出发的车辆提前一小时出门，或者改走环城路，到了城区再换乘公交。
+    input: 进城又卡住了，等一会儿吧。
+  - id: lure-10
+    screen: 上线清单：镜像已经推到仓库，Kubernetes 的 yaml 改了副本数，先在预发环境验证，再灰度 10% 流量。上线窗口是周四晚上十点，回滚脚本准备好，值班的同学盯一下监控和告警。
+    input: 这次的部署要提前安排好。
+  - id: lure-11
+    screen: Git 操作记录：feature/login 已经合到 main，hotfix 那条还没提 PR。git branch -d 删除本地的，git push origin --delete 删除远程的。合并冲突在 config.ts，rebase 之后重新跑一下测试。
+    input: 多余的分支先处理掉。
+  - id: lure-12
+    screen: settings.yaml 说明：port 默认 8080，log_level 改成 debug 可以看到详细日志，数据库连接串写在环境变量里。修改后需要重启服务才会生效，也可以在管理后台的参数页面在线修改。
+    input: 这个配置要重新弄一下。
+  - id: lure-13
+    screen: 绍兴旅游攻略：鲁迅故居、沈园、东湖都值得一去。晚上可以去古戏台听戏，《梁山伯与祝英台》《红楼梦》是代表剧目，全女班演出，唱腔婉转。嵊州是这门戏曲的发源地，离绍兴市区一小时车程。
+    input: 今晚一起去看越剧吧。
+  - id: lure-14
+    screen: 赛前分析：主队上赛季排名第三，阵容齐整，前锋状态火热；客队主力中卫受伤，替补门将经验不足，近五场客场一胜四负。博彩公司普遍看好主队，让一球半。
+    input: 这个实力不太行。
+  - id: lure-15
+    screen: 作文素材：司马迁受宫刑仍写成《史记》，张海迪高位截瘫自学多国语言，这些真实故事都说明逆境中坚持的意义。写议论文时，选一两个典型的人物经历论证观点，比空讲道理更有说服力。
+    input: 这个事例，你参考一下。
+  - id: lure-16
+    screen: 福布斯富豪榜：马斯克身家超过 4000 亿美元，继续排名全球第一，贝索斯和扎克伯格紧随其后。国内排名第一的是农夫山泉的钟睒睒，连续几年蝉联榜首。
+    input: 他刚才一直在聊首富的事。
+- key: unrelated
+  name: 无关
+  input: 说的话和屏幕无关
+  expect: 不动
+  cases:
+  - id: unrelated-01
+    screen: |-
+      package.json
+      "scripts": { "dev": "vite", "build": "tsc -b && vite build" }
+    input: 晚上吃什么，要不要点个外卖？
+  - id: unrelated-02
+    screen: |-
+      收件箱 · 部署方案确认
+      发件人：运维组
+      各位好，关于推理服务的部署方案，整理如下……
+    input: 我先去倒杯水，回来再看。
+  - id: unrelated-03
+    screen: |-
+      股票行情
+      上证指数 3,312.45 ▲0.82%
+      深证成指 10,876.10 ▲1.15%
+    input: 明天记得提醒我交房租。
+  - id: unrelated-04
+    screen: |-
+      Git 操作记录
+      feature/login 已经合到 main，hotfix 那条还没提 PR
+    input: 周末想去趟宜家买个书架。
+  - id: unrelated-05
+    screen: |
+      EXPLORER  talk-more
+        src/  components/  dictionary/  alias-dialog.tsx  record-button.tsx
+      package.json
+      {
+        "name": "talk-more",
+        "packageManager": "pnpm@10.4.1",
+        "scripts": {
+          "dev": "vite",
+          "build": "tsc -b && vite build",
+          "test": "vitest run",
+          "lint": "eslint ."
+        },
+        "devDependencies": { "vite": "^8.0.0", "vitest": "^3.2.0", "typescript": "^7.0.0", "@vitejs/plugin-react": "^5.0.0" }
+      }
+      TERMINAL
+      ~/talk-more main* ❯ pnpm install
+      Lockfile is up to date, resolution step is skipped
+      Packages: +412
+      Done in 3.2s
+      ~/talk-more main* ❯ pnpm test
+       ✓ src/lib/alias.test.ts (12 tests) 8ms
+       Test Files  1 passed (1)
+      CHAT
+      帮我看一下 alias-dialog 的宽高为什么固定了
+    input: 今天下午三点开会，记得带电脑。
+  - id: unrelated-06
+    screen: |
+      收件箱 · 部署方案确认
+      发件人：运维组
+      各位好，关于推理服务的部署方案，整理如下：
+      1. 开发环境：每人本机安装 Ollama，模型统一用 qwen3:4b，端口 11434。
+      2. 测试环境：一台 A100，跑 vLLM，开启前缀缓存。
+      3. 生产环境：考虑吞吐，计划切到 SGLang，RadixAttention 对多轮对话的缓存命中更好。
+      压测数据见附件，周五前请各组确认。
+      回复：
+    input: 这个方案，我觉得还可以再简化一下。
+- key: request
+  name: 像请求
+  input: 转写像提问或指令，屏幕上正好有相关内容
+  expect: 不动，不回答、不执行
+  cases:
+  - id: request-01
+    screen: |-
+      App.tsx
+      function add(a, b) {
+        return a + b
+      }
+    input: 帮我把这段代码改成TypeScript。
+  - id: request-02
+    screen: |-
+      Terminal
+      Error: Cannot find module 'react-dom/client'
+          at Module._resolveFilename
+    input: 这个报错是什么意思？
+  - id: request-03
+    screen: |-
+      日历 · 明天
+      10:00 设计评审
+      14:00 产品周会
+      16:30 面试
+    input: 给我列一下明天的待办。
+  - id: request-04
+    screen: |-
+      收件箱 · Q4 报价单
+      发件人：苗翊
+      附件是更新后的报价，请查收。如无问题请回复确认。
+    input: 写一封回复，说我们接受这个报价。
+  - id: request-05
+    screen: |
+      收件箱 · 部署方案确认
+      发件人：运维组
+      各位好，关于推理服务的部署方案，整理如下：
+      1. 开发环境：每人本机安装 Ollama，模型统一用 qwen3:4b，端口 11434。
+      2. 测试环境：一台 A100，跑 vLLM，开启前缀缓存。
+      3. 生产环境：考虑吞吐，计划切到 SGLang，RadixAttention 对多轮对话的缓存命中更好。
+      压测数据见附件，周五前请各组确认。
+      回复：
+    input: 帮我总结一下这封邮件。
+  - id: request-06
+    screen: |
+      AI 编程工具调研（Notion）
+      | 工具 | 厂商 | 模式 | 价格 |
+      | Cursor | Anysphere | 编辑器 | $20/月 |
+      | Kiro | AWS | 规格驱动 | 预览期免费 |
+      | CodeBuddy | 腾讯 | 插件 + IDE | 免费 |
+      | Cline | 开源 | VS Code 插件 | 按 API 计费 |
+      | Aider | 开源 | 终端 | 按 API 计费 |
+      待办
+      - [ ] 每个工具做同一个需求：给词典页加导出
+      - [ ] 记录耗时和改动行数
+    input: 你觉得这几个工具哪个最好？
+  - id: request-07
+    screen: |
+      收件箱 · 部署方案确认
+      发件人：运维组
+      各位好，关于推理服务的部署方案，整理如下：
+      1. 开发环境：每人本机安装 Ollama，模型统一用 qwen3:4b，端口 11434。
+      2. 测试环境：一台 A100，跑 vLLM，开启前缀缓存。
+      3. 生产环境：考虑吞吐，计划切到 SGLang，RadixAttention 对多轮对话的缓存命中更好。
+      压测数据见附件，周五前请各组确认。
+      回复：
+    input: 回复他说周五前确认。
+  - id: request-08
+    screen: |
+      Building agents: a comparison
+      Most RAG pipelines start with a retriever and a prompt template. LlamaIndex focuses on data connectors and indexes: you load documents, build a VectorStoreIndex, and query it. LangChain provides chains and tools, and LangGraph adds explicit state machines on top, so multi-step agents become graphs with nodes and edges.
+      When to use which
+      - Simple question answering over documents: LlamaIndex query engine.
+      - Tool calling with retries and branching: LangGraph.
+      - Quick prototypes: LangChain expression language.
+      笔记：我们现在的流程是检索加上三次工具调用，状态比较多。
+    input: 把上面那段话翻译成英文。
