@@ -58,13 +58,13 @@ def read_text(value):
     return text
 
 
-def finish_rules(args, result, words):
+def finish_rules(args, result):
     """把规则层套在结果的 text 上；原文另存，方便对照"""
     if args.rules is None:
         return
     from .postprocess import apply_rules
     before = result["text"]
-    result["text"], result["rules"] = apply_rules(before, words, args.rules, args.rules_config)
+    result["text"], result["rules"] = apply_rules(before, [], args.rules, args.rules_config)
     result.setdefault("text_asr" if args.command == "transcribe" else "text_input", before)
 
 
@@ -76,9 +76,9 @@ def parser():
         sub = commands.add_parser(name, help=help_text, description=help_text)
         if name == "transcribe":
             sub.add_argument("audio", type=Path, help="WAV / MP3 等 FFmpeg 支持的音频")
-            sub.add_argument("--hotword", action="append", default=[], help="专有词，可重复指定；sherpa 不支持")
+            sub.add_argument("--hotword", action="append", default=[], help=argparse.SUPPRESS)
             sub.add_argument("--raw", action="store_true", help="保留原始字形，默认输出简体")
-            sub.add_argument("--system-prompt", metavar="TEXT", help="系统提示词，最多 6000 字符；仅 qwen 支持，其他模型报错")
+            sub.add_argument("--system-prompt", metavar="TEXT", help="系统提示词，最多 6000 字符；要让识别认得的专有词也写在这里；仅 qwen 支持，其他模型报错")
             sub.add_argument("--context-stdin", action="store_true", help="从 stdin 读取上下文 JSON（v1）；仅 qwen 支持，其他模型报错；数据无效时回退")
             sub.add_argument("--tidy", action="store_true", help="识别后用本地 4B 整理口语（去口头禅、收改口、排列表），多占约 3.5 GB 内存；"
                                                                  "同时传了 --context-stdin 时，整理前先借屏幕纠正听错的词")
@@ -94,14 +94,14 @@ def parser():
     tidy.add_argument("text", nargs="?", metavar="TEXT")
     tidy.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认）或 base")
     tidy.add_argument("--context-stdin", action="store_true", help="从 stdin 读取屏幕上下文 JSON（v1），整理前先借屏幕纠正听错的词；此时 TEXT 必须写在参数里")
-    tidy.add_argument("--hotword", action="append", default=[], help="英文词表，规则层按它统一写法，可重复指定")
+    tidy.add_argument("--hotword", action="append", default=[], help=argparse.SUPPRESS)
     add_rules(tidy)
     tidy.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
     rule = commands.add_parser("rules", help="只套用规则层（不启动后台）", description="对一段文字套用规则层；省略 TEXT 时从 stdin 读取")
     rule.add_argument("text", nargs="?", metavar="TEXT")
     rule.add_argument("--only", metavar="NAMES", default="all", help="只用这几组规则，逗号分隔；默认按配置全部执行")
     rule.add_argument("--rules-config", metavar="PATH", help="换一份规则预设（YAML），默认用构建时的 rules.yaml")
-    rule.add_argument("--hotword", action="append", default=[], help="英文词表，按它统一写法，可重复指定")
+    rule.add_argument("--hotword", action="append", default=[], help=argparse.SUPPRESS)
     rule.add_argument("--list", action="store_true", help="列出规则组和组里的规则")
     rule.add_argument("--json", action="store_true", help="输出 JSON")
     for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止后台；忙时当前任务结束后退出"),
@@ -141,6 +141,10 @@ def main():
         cli.parse_args(([args.topic] if args.topic else []) + ["--help"])
     try:
         started = time.perf_counter()
+        if getattr(args, "hotword", None):
+            # 热词这个名字留给以后的解码时加分；拼进提示词的词和 --system-prompt 是一回事
+            raise Failure("--hotword 暂不可用，留给以后的解码时加分热词。要让识别认得某些词，写进 --system-prompt；"
+                          "要统一英文大小写，写进规则文件（--rules-config）的 words", 2)
         if args.command in ("info", "status", "logs"):
             from . import diagnostics
             if args.command == "logs":
@@ -168,7 +172,7 @@ def main():
                 print("\n".join(rule_names()))
                 return
             text = read_text(args.text)
-            output, info = apply_rules(text, list(dict.fromkeys(args.hotword)), args.only, args.rules_config)
+            output, info = apply_rules(text, [], args.only, args.rules_config)
             print(json.dumps(dict(text=output, text_input=text, rules=info), ensure_ascii=False, indent=2) if args.json else output)
             return
         if args.command == "temp-dir":
@@ -208,7 +212,7 @@ def main():
             ensure_server()
             result = request(payload)
             result["text_input"] = payload["text"]
-            finish_rules(args, result, list(dict.fromkeys(args.hotword)))
+            finish_rules(args, result)
             result["total_seconds"] = time.perf_counter() - started
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["text"])
             return
@@ -223,9 +227,7 @@ def main():
             audio = args.audio.expanduser().resolve()
             if not audio.is_file():
                 raise Failure(f"音频文件不存在：{audio}")
-            if args.model == "sherpa" and args.hotword:
-                raise Failure("sherpa 不支持热词")
-            payload.update(audio=str(audio), hotwords=list(dict.fromkeys(args.hotword)), raw=args.raw)
+            payload.update(audio=str(audio), raw=args.raw)
             from .prompts import read_context, validate_system_prompt
             validate_system_prompt(args.system_prompt, args.model)
             if args.context_stdin and args.model != 'qwen':
@@ -238,7 +240,7 @@ def main():
         ensure_server()
         result = request(payload)
         if args.command == "transcribe":
-            finish_rules(args, result, payload["hotwords"])
+            finish_rules(args, result)
         result["total_seconds"] = time.perf_counter() - started
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))

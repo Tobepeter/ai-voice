@@ -89,13 +89,11 @@ def get_cleaner(kind):
     return cleaners[kind]
 
 
-def transcribe(audio, prompt, hotwords):
+def transcribe(audio, prompt):
     stt = shutil.which("stt") or str(Path.home() / ".local/bin/stt")
     command = [stt, "transcribe", str(audio), "--json"]
     if prompt.strip():
         command += ["--system-prompt", prompt.strip()]
-    for word in hotwords:
-        command += ["--hotword", word]
     # stt 后台同一时间只做一件事，忙的时候（比如正在预热）等一会儿再试
     for _ in range(20):
         done = subprocess.run(command, capture_output=True, text=True, timeout=600)
@@ -170,16 +168,14 @@ def synthesize(text, voice, rate):
     return f"{stem}.wav"
 
 
-def recognize(audio, prompt, words_text):
+def recognize(audio, prompt):
     if not audio:
         raise gr.Error("请先录音、上传音频，或者合成一段语音")
-    words = words_of(words_text)
-    result = transcribe(audio, prompt or "", words)
+    result = transcribe(audio, prompt or "")
     text = "".join(line.strip() for line in result["text"].splitlines())
-    folder = save("asr", dict(prompt=prompt, hotwords=words, text=text, raw=result.get("text_raw"),
+    folder = save("asr", dict(prompt=prompt, text=text, raw=result.get("text_raw"),
                               seconds=result.get("seconds")), audio)
     note = f"用时 {result['seconds']:.2f} 秒 · " + ("带提示词" if (prompt or "").strip() else "没有提示词")
-    note += f" · 热词 {len(words)} 个" if words else ""
     return text, f"{note} · 结果存在 `{folder}`"
 
 
@@ -249,8 +245,7 @@ def build():
                 go_synth = gr.Button("合成")
             audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="声音（可以先播放听一下）")
             template = gr.Dropdown(list(PROMPTS), value=list(PROMPTS)[0], label="提示词模板")
-            prompt = gr.Textbox(label="提示词（可以直接改，留空就是不加提示）", lines=3)
-            hotwords = gr.Textbox(label="热词（选填，一行一个）", lines=3, placeholder="exa\nClaude")
+            prompt = gr.Textbox(label="提示词（可以直接改，留空就是不加提示；要认得的专有词也写在这里）", lines=3)
             go_asr = gr.Button("识别", variant="primary")
             asr_out = gr.Textbox(label="识别结果", lines=6, interactive=False, buttons=["copy"])
             asr_note = gr.Markdown("")
@@ -287,7 +282,7 @@ def build():
         speech_pick.change(lambda label: SPEECH_EXAMPLES[label] if label else gr.skip(), inputs=speech_pick,
                            outputs=speech_text, queue=False)
         go_synth.click(synthesize, inputs=[speech_text, voice, rate], outputs=audio, api_name="synthesize")
-        go_asr.click(recognize, inputs=[audio, prompt, hotwords], outputs=[asr_out, asr_note], concurrency_limit=1,
+        go_asr.click(recognize, inputs=[audio, prompt], outputs=[asr_out, asr_note], concurrency_limit=1,
                      concurrency_id="model", api_name="recognize")
         go_tidy.click(tidy, inputs=tidy_in, outputs=tidy_outputs, concurrency_limit=1,
                       concurrency_id="model", api_name="tidy")

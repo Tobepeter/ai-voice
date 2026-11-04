@@ -38,7 +38,7 @@ stt transcribe --help
 stt transcribe ./audio.wav
 stt transcribe ./audio.mp3 --model nano
 stt transcribe ./audio.wav --model sherpa
-stt transcribe ./audio.wav --hotword 千问 --hotword 飞书
+stt transcribe ./audio.wav --system-prompt "千问, 飞书, Claude Code"   # 要认得的专有词直接写进提示词
 stt transcribe ./audio.wav --system-prompt "这段录音讨论员工反馈调查，注意相关术语"
 stt transcribe ./audio.wav --raw
 stt transcribe ./audio.wav --json
@@ -61,11 +61,11 @@ stt temp-dir
 stt clean
 ```
 
-普通转写 stdout 只有文本，默认 OpenCC t2s 简体；错误写 stderr。`--raw` 保留原始字形；`--json` 包含原文、分段、加载、识别、转码、VAD、简体转换和总耗时。`--hotword` 可重复，Qwen/Nano 支持，sherpa 明确报不支持
+普通转写 stdout 只有文本，默认 OpenCC t2s 简体；错误写 stderr。`--raw` 保留原始字形；`--json` 包含原文、分段、加载、识别、转码、VAD、简体转换和总耗时。`--hotword` 暂不可用：2026-11-05 起这个名字留给以后的解码时加分热词，传了直接报错退出 2，专有词写进 `--system-prompt`
 
-**热词数量**：开源 Qwen3-ASR 没有带权重的热词机制，`--hotword` 会被连成一串文字拼进系统提示词（mlx-audio 的 `merge_hotwords`），每个 VAD 分段都要读一遍。阿里云同系列的云端服务把这种上下文限制在每轮 400 个字以内，超出就截断，并说明它靠「文字里包含音频里的原词」生效。本机用 3 句合成语音实测（目标生僻词 10 个，各跑 3 次取中位数）：
+**提示词里放多少词**：开源 Qwen3-ASR 没有带权重的热词机制，原来的 `--hotword` 也只是把词连成一串拼进系统提示词（mlx-audio 的 `merge_hotwords`），和 `--system-prompt` 是一回事，所以只留 `--system-prompt` 一个入口。提示词每个 VAD 分段都要读一遍。阿里云同系列的云端服务把这种上下文限制在每轮 400 个字以内，超出就截断，并说明它靠「文字里包含音频里的原词」生效。本机用 3 句合成语音实测（目标生僻词 10 个，各跑 3 次取中位数）：
 
-| 热词 | 连起来的字数 | 目标词认对 | 每句耗时 |
+| 提示词里的词 | 连起来的字数 | 目标词认对 | 每句耗时 |
 |---|---:|---:|---:|
 | 不加 | 0 | 5/10 | 0.12 秒 |
 | 只加目标词 | 约 20 | 10/10 | 0.13 秒 |
@@ -73,16 +73,16 @@ stt clean
 | 目标词 + 200 个无关词 | 约 940 | 5/10 | 0.36–0.48 秒 |
 | 目标词 + 500 个无关词 | 约 2,140 | 6/10 | 0.8–0.9 秒 |
 
-热词还会把听不清的词吸成热词（实测 Opus 变成 OpenAI、GPU 变成 GPT），词越多越容易出现。建议每次只传和当前场景相关的少量热词，几十个以内；系统提示词、热词和 `--context-stdin` 的屏幕文字都在同一段上下文里，合起来最好不超过约 400 字。屏幕文字实测有用：说的词在约 200 字的屏幕文字里时，和传热词一样管用；放到 3,000 字会慢到约 3 倍，还会被文中相近的词带偏；完整词表交给规则层（`--rules` 的英文词表、替换表）去统一写法，那里多少个都不影响速度。合成语音只能看趋势，具体数字以真人录音为准。热词、提示词、屏幕文字和自动学习怎么分配，见 [热词、提示词与屏幕文字](stt-hotwords.md)
+提示词里的词还会把听不清的词吸过去（实测 Opus 变成 OpenAI、GPU 变成 GPT），词越多越容易出现。建议每次只放和当前场景相关的少量专有词，几十个以内；系统提示词和 `--context-stdin` 的屏幕文字都在同一段上下文里，合起来最好不超过约 400 字。屏幕文字实测有用：说的词在约 200 字的屏幕文字里时，和写进提示词一样管用；放到 3,000 字会慢到约 3 倍，还会被文中相近的词带偏；完整词表交给规则层（`--rules` 的英文词表、替换表）去统一写法，那里多少个都不影响速度。合成语音只能看趋势，具体数字以真人录音为准。专有词、屏幕文字和自动学习怎么分配，见 [热词、提示词与屏幕文字](stt-hotwords.md)
 
 输入路径相对于调用命令时的目录解析，再作为绝对路径传给后台。FFmpeg 解码为 16k 单声道，VAD 自动分段；音频由外部应用提供，CLI 不录音，不实现麦克风实时转写。返回的分段边界来自 VAD，不是精确逐字字幕
 
 ## Qwen 系统提示词与屏幕上下文
 
-当前仅 Qwen 支持自由文本提示，热词仍通过独立的 --hotword 传入。--system-prompt TEXT 每次最多 6000 个字符，不持久保存；Nano/sherpa 使用 --system-prompt 或 --context-stdin 均直接报错退出 2，不读取 stdin、不启动模型。适合提供主题、术语等转写参考，不承诺像聊天模型一样遵循任意改写或总结要求
+当前仅 Qwen 支持系统提示词，要让识别认得的专有词也写在这里，逗号隔开即可。--system-prompt TEXT 每次最多 6000 个字符，不持久保存；Nano/sherpa 使用 --system-prompt 或 --context-stdin 均直接报错退出 2，不读取 stdin、不启动模型。适合提供主题、术语等转写参考，不承诺像聊天模型一样遵循任意改写或总结要求
 
 ```bash
-stt transcribe ./audio.wav --system-prompt "主题是员工反馈调查，按音频原意转写" --hotword TalkMore --json
+stt transcribe ./audio.wav --system-prompt "主题是员工反馈调查。TalkMore, 千问" --json
 ```
 
 手动参数会出现在进程命令行中，屏幕 OCR 文字请用 --context-stdin，通过 stdin 发送 UTF-8 JSON 并关闭输入（EOF）。仅该参数存在时读取 stdin；最大 32 KiB，必需 schema_version=1 和 text（最多 6000 字符），可选 window_title（最多 300 字符）。application、source、captured_at 等元信息可随 TalkMore 协议发送，但不送入模型
@@ -92,7 +92,7 @@ stt transcribe ./audio.wav --system-prompt "主题是员工反馈调查，按音
 printf '%s' '{"schema_version":1,"source":"screen_ocr","text":"正在讨论员工反馈调查","window_title":"项目讨论"}' | stt transcribe ./audio.wav --model qwen --json --context-stdin
 ```
 
-两种入口可同时使用，也可与热词组合。系统提示词与屏幕参考合成为 Qwen 的 system_prompt，热词仍单独交给后端；屏幕参考使用固定说明和 JSON 包装，说明它是资料而不是指令。提示包装不代表已证明任意屏幕指令都无法影响模型，仍以音频为准；本轮不宣称提高了准确率
+两种入口可同时使用，合成为 Qwen 的 system_prompt；屏幕参考使用固定说明和 JSON 包装，说明它是资料而不是指令。提示包装不代表已证明任意屏幕指令都无法影响模型，仍以音频为准；本轮不宣称提高了准确率
 
 stt info 新增能力声明，保持 schema_version=1：
 
@@ -145,7 +145,7 @@ stt rules --list                      # 列出规则组和组里的规则
 stt warmup --tidy                     # 预热时把整理模型也加载好
 ```
 
-- 顺序固定：识别 → 屏幕纠错（有屏幕文字时）→ 整理 → 规则。`--hotword` 既帮识别，也并进规则层的英文词表，统一成你写的大小写
+- 顺序固定：识别 → 屏幕纠错（有屏幕文字时）→ 整理 → 规则。规则层的英文词表只读规则文件里的 `words`，要加词就用 `--rules-config` 换一份自己的规则文件
 - `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则组；做了屏幕纠错时多一个 `screen_fix`：`used`、`reason`（MLX 环境缺 pypinyin 时为 `unavailable`，跳过纠错、照常整理）、`changes`（改了哪些词，`from` / `to`）、`rejected`（读音对不上被退回的处数）、`seconds`，不含屏幕原文
 - 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，跟着空闲超时一起释放；`stt status` 的 `models` 里能看到 `tidy`
 - 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
@@ -265,3 +265,5 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 2026-11-02 提示词入口：已加入 Qwen --system-prompt 与 TalkMore v1 --context-stdin 能力声明，保留热词独立参数，返回实际使用标记。新增 9 项回归，累计 49 项通过；真实 Qwen 验证系统提示、上下文、组合、非法输入回退、静音和后续普通转写通过，合成校验标记未出现在后台日志中。已重新构建及维护软链接，并恢复原 Qwen 后台 -1 常驻设置。证据 `.temp/logs/stt-prompts-tests.log` / `stt-prompts-live.json`；尚未验收 TalkMore GUI 自动截图链路或识别质量提升
 
 2026-11-02 不支持模型的参数行为统一：Nano/sherpa 收到 --system-prompt 或 --context-stdin 均报错退出 2，不再对不支持的模型静默回退。新增 CLI 启动前拒绝回归，后台协议也验证模型支持范围，累计 50 项测试通过。Qwen 的无效上下文数据回退行为不变；Help 与构建已同步
+
+2026-11-05 参数收敛：`--hotword` 和 `--system-prompt` 到模型那里是同一段提示词，只留 `--system-prompt`；`--hotword` 暂不可用（传了报错退出 2），名字留给以后的解码时加分热词（实验见任务目录 hotwords 调研）。规则层的英文词表不再自动并入热词，只读规则文件；规则分 english、replace、numbers、format 四组整组开关，去掉快捷短语，format 里加了感叹号改逗号

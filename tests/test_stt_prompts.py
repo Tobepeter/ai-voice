@@ -59,7 +59,7 @@ class PromptsTest(unittest.TestCase):
             for enabled in [False, True]:
                 stdin = Mock()
                 stdin.buffer = io.BytesIO(b'{"schema_version":1,"text":"TalkMore"}')
-                args = ['stt', 'transcribe', str(audio), '--json', '--hotword', 'Tobe', '--system-prompt', '技术讨论']
+                args = ['stt', 'transcribe', str(audio), '--json', '--system-prompt', '技术讨论']
                 if enabled:
                     args.append('--context-stdin')
                 with patch('sys.argv', args), patch('sys.stdin', stdin), patch.object(cli, 'ensure_server'), \
@@ -67,9 +67,19 @@ class PromptsTest(unittest.TestCase):
                     cli.main()
                 payload = request.call_args.args[0]
                 self.assertEqual(payload['system_prompt'], '技术讨论')
-                self.assertEqual(payload['hotwords'], ['Tobe'])
+                self.assertNotIn('hotwords', payload)
                 self.assertEqual('context' in payload, enabled)
                 self.assertEqual(stdin.buffer.tell() > 0, enabled)
+
+    def test_hotword_is_reserved(self):
+        for args in [['stt', 'transcribe', 'a.wav', '--hotword', 'Tobe'], ['stt', 'rules', '文字', '--hotword', 'Tobe'],
+                     ['stt', 'tidy', '文字', '--hotword', 'Tobe']]:
+            with patch('sys.argv', args), patch.object(cli, 'request') as request, \
+                    contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as code:
+                cli.main()
+            self.assertEqual(code.exception.code, 2)
+            self.assertIn('--system-prompt', err.getvalue())
+            request.assert_not_called()
 
     def execute(self, model='qwen', consumed=True, skipped=False, **extra):
         with tempfile.TemporaryDirectory() as folder:
