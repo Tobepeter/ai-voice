@@ -138,4 +138,4 @@ TalkMore 内置的 200 个词实测（每个词合成一句，三轮识别）：
 - 屏幕文字：`src-tauri/src/native/macos/context.rs`，`SCREEN_CHARS`（200）和 `nearby()` 按离光标的远近取字
 - 调用 `stt`：`src-tauri/src/transcribe/engine.rs`，现在逐个传 `--hotword`，要改成拼进 `--system-prompt`
 
-实验脚本和原始结果在本机 `.temp/playground/hotwords/`（不进 Git）：`run.py`（热词数量与稀释）、`builtin.py`（内置 200 词）、`screen.py`（屏幕文字）、`semantic.py`（屏幕语境与同音词）
+实验脚本和原始结果在本机 `.temp/playground/hotwords/`（不进 Git）：`run.py`（热词数量与稀释）、`builtin.py`（内置 200 词）、`screen.py`（屏幕文字）、`semantic.py`（屏幕语境与同音词）、`bias.py`（解码时加分）
