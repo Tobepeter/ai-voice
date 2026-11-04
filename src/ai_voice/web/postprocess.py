@@ -213,24 +213,24 @@ def apply_rules(text, words_text):
     words = words_of(words_text)
     output, changed = rules.apply(text.strip(), words)
     folder = save("rules", dict(input=text, words=words, output=output, changed=changed))
-    note = "生效的规则：" + ("、".join(rules.RULES[n] for n in changed) if changed else "没有需要改的")
+    note = "生效的规则：" + ("、".join(rules.GROUPS[n][0] for n in changed) if changed else "没有需要改的")
     return output, diff(text.strip(), output), f"{note} · 结果存在 `{folder}`"
 
 
-RULE_HELP = """按 configs/postprocess/rules.yaml 的配置，依次套用下面的规则（完整用例和对照页：`rules_eval.py`）：
+RULE_HELP = """按 configs/postprocess/rules.yaml 的配置，依次套用下面 4 组规则，只能整组开关（完整用例和对照页：`rules_eval.py`）：
 
-| 规则 | 例子 |
-|---|---|
-| 单词后面又逐个字母拼了一遍，只留单词 | Claude，C L A U D E → Claude |
-| 单个字母连着念被拆开的合并，默认小写 | H T M L → html |
-| 英文词的写法统一成词表里的样子 | 词表写 GitHub：github → GitHub |
-| 替换表：几种错写可以指向同一个结果，换成空就是删掉；可限定句首、句尾或整句；网址和邮箱里不替换 | 卧槽，这个好用 → 这个好用 |
-| 快捷短语：说出触发词，换成一段固定文字 | 我的邮箱地址 → name@example.com（在配置里设） |
-| 句首「叹词 + 逗号」去掉 | 啊，原来是这样 → 原来是这样 |
-| 句尾的「啊」换成「呀」 | 好啊 → 好呀 |
-| 标点规范 | 好，，我知道了。。→ 好，我知道了 |
-| 中文和英文之间加空格 | 用Claude写 → 用 Claude 写 |
-| 去掉段尾句号 | 我到了。→ 我到了 |"""
+| 组 | 规则 | 例子 |
+|---|---|---|
+| 英文写法 | 单词后面又逐个字母拼了一遍，只留单词 | Claude，C L A U D E → Claude |
+| | 单个字母连着念被拆开的合并，默认小写 | H T M L → html |
+| | 英文词的写法统一成词表里的样子 | 词表写 GitHub：github → GitHub |
+| 替换表 | 几种错写可以指向同一个结果，换成空就是删掉；可限定句首、句尾或整句；网址和邮箱里不替换 | 卧槽，这个好用 → 这个好用 |
+| 数字 | 口述数字写成阿拉伯数字 | 百分之二十 → 20% |
+| 格式 | 句首「叹词 + 逗号」去掉 | 啊，原来是这样 → 原来是这样 |
+| | 句尾的「啊」换成「呀」 | 好啊 → 好呀 |
+| | 标点规范 | 好，，我知道了。。→ 好，我知道了 |
+| | 中文和英文之间加空格 | 用Claude写 → 用 Claude 写 |
+| | 去掉段尾句号 | 我到了。→ 我到了 |"""
 
 
 def build():

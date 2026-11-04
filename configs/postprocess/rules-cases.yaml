@@ -52,14 +52,6 @@ groups:
       - {input: "好的，我马上看", expect: "好的，我马上看", config: {replace: [{from: 好的, to: 收到, where: whole}]}, note: 句子里还有别的话，不替换}
       - {input: "我靠在墙上休息", expect: "我靠在墙上休息", note: 「我靠」有正常意思，所以没放进默认替换表}
 
-  - key: snippets
-    name: 快捷短语
-    cases:
-      - {input: "发到我的邮箱地址", expect: "发到 name@example.com", config: {snippets: [{trigger: 我的邮箱地址, text: name@example.com}]}}
-      - {input: "插入邮件签名", expect: "祝好\n张三", config: {snippets: [{trigger: 插入邮件签名, text: "祝好\n张三"}]}}
-      - {input: "签名", expect: "张三", config: {snippets: [{trigger: 签名, text: 张三, where: whole}]}, note: 触发词太常见时用 whole}
-      - {input: "这个签名不对", expect: "这个签名不对", config: {snippets: [{trigger: 签名, text: 张三, where: whole}]}, note: 句子里顺口说到的不触发}
-
   - key: interjection
     name: 句首叹词
     cases:

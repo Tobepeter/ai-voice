@@ -14,7 +14,7 @@
 | `prefix_cache.py` | 在示范对话提示下，对比完整预填充与复用固定前缀 KV 缓存 |
 | `chunking.py` | 切块与分段规则，聊天版和基础模型共用 |
 | `pipeline.py` | 在选配置的整理流程：切块、列举提示、追问、分段、繁转简、兜底；`longform.py` 和调试台共用 |
-| `rules.py` | 规则层，配置见 `configs/postprocess/rules.yaml`：拼读合并、单字母连写、词表、替换表、快捷短语、句首叹词、句尾啊改呀、标点规范、中英文空格、去段尾句号 |
+| `rules.py` | 规则层，配置见 `configs/postprocess/rules.yaml`：分 4 组整组开关：英文写法（拼读合并、单字母连写、词表）、替换表、数字、格式（句首叹词、句尾啊改呀、标点规范、中英文空格、去段尾句号） |
 | `rules_eval.py` | 跑 `configs/postprocess/rules-cases.yaml` 的规则用例，生成左右对照页 `data/outputs/postprocess/rules.html` |
 | `pipeline_eval.py` | 短句走完整流程的评测，生成 `pipeline.json` |
 | `longform.py` | 长文：整段处理作对照；切块逐块处理，规则提示是否成列表、不符时追问一轮，再按规则分段 |

@@ -1,18 +1,11 @@
 # 规则层配置：只放答案固定、触发条件很窄的格式偏好；实现见 scripts/research/postprocess/rules.py
-# 规则按下面的固定顺序执行，只执行 enabled 里列出的；测试用例见 rules-cases.yaml
+# 规则分 4 组，只能整组开关，按下面的顺序执行，只执行 enabled 里列出的组；测试用例见 rules-cases.yaml
 
 enabled:
-  - spelled        # 单词后面又逐个字母拼了一遍，只留单词：Claude，C L A U D E → Claude
-  - letters        # 单个字母连着念被拆开的，合并成一个词：H T M L → html
-  - dictionary     # 英文词统一成词表里的写法：词表写 GitHub，github → GitHub
+  - english        # 英文写法：单词后又逐个字母拼一遍只留单词（Claude，C L A U D E → Claude）、拆开的字母合并（H T M L → html）、按词表统一写法（github → GitHub）
   - replace        # 替换表：原词换成指定的写法，换成空字符串就是删掉
-  - snippets       # 快捷短语：说出触发词，换成一段固定文字
   - numbers        # 口述数字写成阿拉伯数字：零点三 → 0.3，百分之二十 → 20%，三千五百 → 3500，十一月三号 → 11月3号
-  - interjection   # 句首「叹词 + 逗号」去掉：啊，原来是这样 → 原来是这样
-  - particle       # 句尾的「啊」换成「呀」：好啊 → 好呀
-  - punct          # 标点规范：重复标点合并、中文里的半角标点改全角、中文标点前的空格去掉
-  - spacing        # 中英文之间的空格，方式见下面的 spacing
-  - period         # 去掉段尾句号
+  - format         # 格式：去句首「啊，」、句尾「啊」改「呀」、标点规范、中英文空格、去段尾句号
 
 letters:
   min: 3           # 至少几个单个字母才合并；「A B 两个方案」只有两个，不动
@@ -36,11 +29,6 @@ interjection: [啊, 嗯, 呃, 哦, 噢, 唉, 哎]
 replace:
   - {from: [卧槽, 握草], to: ""}
   - {from: [尼玛], to: ""}
-
-# 快捷短语：说出 trigger 就换成 text，适合邮箱、地址、签名这类常用文字
-# trigger 要选日常说话里不会出现的，比如「插入邮件签名」，不要用「谢谢」；where 同上，填 whole 就只在整句只说了触发词时生效
-# 例：- {trigger: 插入邮件签名, text: "祝好\n张三"}
-snippets: []
 
 # 英文词表：写成想要的样子。调试台、stt 传进来的热词会合并进来
 words: []

@@ -28,25 +28,25 @@ class PostprocessTest(unittest.TestCase):
         args = cli.parser().parse_args(["transcribe", "a.wav", "--tidy", "--rules"])
         self.assertTrue(args.tidy)
         self.assertEqual((args.rules, args.tidy_model), ("all", "lora"))
-        args = cli.parser().parse_args(["transcribe", "a.wav", "--rules", "period,letters", "--tidy-model", "base"])
-        self.assertEqual((args.tidy, args.rules, args.tidy_model), (False, "period,letters", "base"))
+        args = cli.parser().parse_args(["transcribe", "a.wav", "--rules", "format,english", "--tidy-model", "base"])
+        self.assertEqual((args.tidy, args.rules, args.tidy_model), (False, "format,english", "base"))
         self.assertIsNone(cli.parser().parse_args(["transcribe", "a.wav"]).rules)
         self.assertTrue(cli.parser().parse_args(["warmup", "--tidy"]).tidy)
         self.assertEqual(cli.parser().parse_args(["tidy", "嗯，你好", "--rules"]).text, "嗯，你好")
-        self.assertEqual(cli.parser().parse_args(["rules", "--only", "period"]).only, "period")
+        self.assertEqual(cli.parser().parse_args(["rules", "--only", "format"]).only, "format")
 
     def test_rules_apply_all_or_selected(self):
         text, info = postprocess.apply_rules("我用 H T M L 写啊。", [])
         self.assertEqual(text, "我用 html 写呀")
-        self.assertEqual(info["changed"], ["letters", "particle", "period"])
-        text, info = postprocess.apply_rules("我用 H T M L 写啊。", [], "period")
-        self.assertEqual((text, info["enabled"]), ("我用 H T M L 写啊", ["period"]))
-        self.assertEqual(postprocess.apply_rules("用EXA搜", ["exa"], "dictionary")[0], "用exa搜")
+        self.assertEqual(info["changed"], ["english", "format"])
+        text, info = postprocess.apply_rules("我用 H T M L 写啊。", [], "format")
+        self.assertEqual((text, info["enabled"]), ("我用 H T M L 写呀", ["format"]))
+        self.assertEqual(postprocess.apply_rules("用EXA搜", ["exa"], "english")[0], "用exa搜")
 
     def test_rules_reject_unknown_names_and_missing_config(self):
         with self.assertRaises(Failure) as error:
-            postprocess.apply_rules("文字", [], "period,nope")
-        self.assertIn("nope", str(error.exception))
+            postprocess.apply_rules("文字", [], "format,period")
+        self.assertIn("period", str(error.exception))
         with self.assertRaises(Failure):
             postprocess.apply_rules("文字", [], "all", "/nonexistent/rules.yaml")
 

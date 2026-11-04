@@ -65,9 +65,11 @@ class RulesTest(unittest.TestCase):
     def test_apply_runs_in_order_and_reports_changes(self):
         text, changed = rules.apply("用EXA，E X A 搜啊。", ["exa"])
         self.assertEqual(text, "用 exa 搜呀")
-        self.assertEqual(changed, ["spelled", "dictionary", "particle", "spacing", "period"])
-        config = dict(rules.load_config(), enabled=["dictionary", "spacing"])
-        self.assertEqual(rules.apply("推到github上啊", ["GitHub"], config), ("推到 GitHub 上啊", ["dictionary", "spacing"]))
+        self.assertEqual(changed, ["english", "format"])
+        config = dict(rules.load_config(), enabled=["english"])
+        self.assertEqual(rules.apply("推到github上啊。", ["GitHub"], config), ("推到GitHub上啊。", ["english"]))
+        config = dict(rules.load_config(), enabled=["numbers", "format"])
+        self.assertEqual(rules.apply("推到github上啊，涨了百分之二十。", [], config), ("推到 github 上呀，涨了20%", ["numbers", "format"]))
 
     def test_cases_file_all_pass(self):
         import subprocess

@@ -47,7 +47,7 @@ def ensure_server():
 
 def add_rules(sub):
     sub.add_argument("--rules", nargs="?", const="all", metavar="NAMES",
-                     help="最后套用规则层：不带值时按配置全部执行，也可以写逗号分隔的规则名（stt rules --list 查看）")
+                     help="最后套用规则层：不带值时按配置全部执行，也可以写逗号分隔的组名 english、replace、numbers、format（stt rules --list 查看）")
     sub.add_argument("--rules-config", metavar="PATH", help="换一份规则预设（YAML），默认用构建时的 rules.yaml")
 
 
@@ -99,10 +99,10 @@ def parser():
     tidy.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
     rule = commands.add_parser("rules", help="只套用规则层（不启动后台）", description="对一段文字套用规则层；省略 TEXT 时从 stdin 读取")
     rule.add_argument("text", nargs="?", metavar="TEXT")
-    rule.add_argument("--only", metavar="NAMES", default="all", help="只用这几条规则，逗号分隔；默认按配置全部执行")
+    rule.add_argument("--only", metavar="NAMES", default="all", help="只用这几组规则，逗号分隔；默认按配置全部执行")
     rule.add_argument("--rules-config", metavar="PATH", help="换一份规则预设（YAML），默认用构建时的 rules.yaml")
     rule.add_argument("--hotword", action="append", default=[], help="英文词表，按它统一写法，可重复指定")
-    rule.add_argument("--list", action="store_true", help="列出可用的规则名")
+    rule.add_argument("--list", action="store_true", help="列出规则组和组里的规则")
     rule.add_argument("--json", action="store_true", help="输出 JSON")
     for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止后台；忙时当前任务结束后退出"),
                             ("temp-dir", "返回固定托管目录"), ("clean", "清空托管目录，不判断文件是否在用")]:

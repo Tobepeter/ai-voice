@@ -32,13 +32,14 @@ def use_code():
 
 
 def rule_names():
+    """每组一行：组名、说明、包含的规则"""
     use_code()
     import rules
-    return list(rules.RULES)
+    return [f"{name}\t{label}：{'、'.join(rules.RULES[r] for r in members)}" for name, (label, members) in rules.GROUPS.items()]
 
 
 def apply_rules(text, words=(), selected="all", config_path=None):
-    """selected 为 all 或逗号分隔的规则名；config_path 换一份预设，默认用快照里的 rules.yaml"""
+    """selected 为 all 或逗号分隔的组名；config_path 换一份预设，默认用快照里的 rules.yaml"""
     use_code()
     import rules
     path = Path(config_path).expanduser() if config_path else Path(settings()["configs"]) / "rules.yaml"
@@ -47,10 +48,10 @@ def apply_rules(text, words=(), selected="all", config_path=None):
     preset = rules.load_config(path)
     if selected != "all":
         chosen = [n.strip() for n in selected.split(",") if n.strip()]
-        unknown = [n for n in chosen if n not in rules.RULES]
+        unknown = [n for n in chosen if n not in rules.GROUPS]
         if unknown or not chosen:
-            raise Failure(f"未知规则：{', '.join(unknown) or '（空）'}；可选：{', '.join(rules.RULES)}", 2)
-        preset["enabled"] = [n for n in rules.RULES if n in chosen]
+            raise Failure(f"未知规则组：{', '.join(unknown) or '（空）'}；可选：{', '.join(rules.GROUPS)}", 2)
+        preset["enabled"] = [n for n in rules.GROUPS if n in chosen]
     started = time.perf_counter()
     output, changed = rules.apply(text, words, preset)
     return output, dict(enabled=preset.get("enabled", []), changed=changed, config=str(path),

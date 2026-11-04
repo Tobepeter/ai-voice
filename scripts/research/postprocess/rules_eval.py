@@ -61,7 +61,7 @@ def main():
                 ("配置：" + "，".join(f"{k}={v}" for k, v in case["config"].items())) if case.get("config") else "",
                 case.get("note", ""),
             ] if x)
-            rules_used = "、".join(rules.RULES[n] for n in changed) or "没有改动"
+            rules_used = "、".join(rules.GROUPS[n][0] for n in changed) or "没有改动"
             expect = "" if ok else f'<div class="expect">期望：{esc(case["expect"]).replace(chr(10), "<br>")}</div>'
             rows.append(f"""<tr class="{'ok' if ok else 'bad'}">
 <td class="mark">{'✓' if ok else '✗'}</td>

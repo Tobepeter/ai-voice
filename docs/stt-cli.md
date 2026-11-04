@@ -119,12 +119,18 @@ context.reason 为 null（使用成功）、empty、invalid、unsupported 或 un
 
 - **模型整理**（`--tidy`）：本地 Qwen3.5 4B 加 LoRA，去口头禅、收改口、排列表，长段落按句切块逐块整理，整理得太离谱的块退回原文。多占约 3.5 GB 内存，一句话约 1 秒。研究和评测见 [转写后处理研究](postprocess-research.md)
 - **屏幕纠错**（`--tidy` 加 `--context-stdin`）：传了屏幕文字时，整理前先借屏幕把识别听错的词改回来，比如群聊里的人名（齐潇 → 祁骁）、屏幕上的英文工具名（Olimp → Ollama）、要看话题才分得清的同音词（临床实验 → 临床试验）。模型改过的每一处都要读音相同或相近才收，其余退回原文，所以不会借语境改成别的意思。和整理共用同一个 4B，纠错时临时关掉 LoRA，不多占内存；屏幕文字只取末尾 500 字，每句多约 0.3 秒。没传屏幕文字就不做。研究和评测见 [转写后处理研究](postprocess-research.md)
-- **规则层**（`--rules`）：纯文本规则，答案固定，一句话 0.01–0.05 毫秒。包括英文大小写、替换表、标点、中英文空格、去段尾句号，以及口述数字写成阿拉伯数字（零点三 → 0.3、百分之二十 → 20%、三千五百 → 3500，概数和成语不动）。规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
+- **规则层**（`--rules`）：纯文本规则，答案固定，一句话 0.01–0.05 毫秒。分 4 组，只能整组开关：
+  - `english` 英文写法：拼读合并（Claude，C L A U D E → Claude）、拆开的字母合并（H T M L → html）、按词表统一大小写（github → GitHub）
+  - `replace` 替换表：改写法或删掉，预设只删「卧槽、握草、尼玛」
+  - `numbers` 数字：口述数字写成阿拉伯数字（零点三 → 0.3、百分之二十 → 20%、三千五百 → 3500，概数和成语不动）
+  - `format` 格式：去句首「啊，」、句尾「啊」改「呀」、标点规范、中英文空格、去段尾句号
+
+  规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
 
 ```bash
 stt transcribe ./audio.wav --tidy                   # 识别后整理
 stt transcribe ./audio.wav --tidy --rules           # 再套用全部规则
-stt transcribe ./audio.wav --rules period,letters   # 只用这两条规则
+stt transcribe ./audio.wav --rules format,english   # 只用这两组规则
 stt transcribe ./audio.wav --tidy --tidy-model base # 换成不带 LoRA 的原模型，方便对照
 stt transcribe ./audio.wav --rules --rules-config ~/chat.yaml  # 换一份自己的规则预设
 
@@ -134,13 +140,13 @@ stt tidy "嗯，那个，我们明天再聊吧"    # 只整理文字，不识别
 stt tidy "让齐潇发一下" --context-stdin < screen.json  # 只做屏幕纠错 + 整理，文字必须写在参数里
 stt tidy --rules < draft.txt
 stt rules "我用 H T M L 写啊。"        # 只套用规则，不启动后台
-stt rules --only period "我到了。"
-stt rules --list                      # 列出规则名
+stt rules --only format "我到了。"
+stt rules --list                      # 列出规则组和组里的规则
 stt warmup --tidy                     # 预热时把整理模型也加载好
 ```
 
 - 顺序固定：识别 → 屏幕纠错（有屏幕文字时）→ 整理 → 规则。`--hotword` 既帮识别，也并进规则层的英文词表，统一成你写的大小写
-- `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则；做了屏幕纠错时多一个 `screen_fix`：`used`、`reason`（MLX 环境缺 pypinyin 时为 `unavailable`，跳过纠错、照常整理）、`changes`（改了哪些词，`from` / `to`）、`rejected`（读音对不上被退回的处数）、`seconds`，不含屏幕原文
+- `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则组；做了屏幕纠错时多一个 `screen_fix`：`used`、`reason`（MLX 环境缺 pypinyin 时为 `unavailable`，跳过纠错、照常整理）、`changes`（改了哪些词，`from` / `to`）、`rejected`（读音对不上被退回的处数）、`seconds`，不含屏幕原文
 - 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，跟着空闲超时一起释放；`stt status` 的 `models` 里能看到 `tidy`
 - 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
 - 构建时会把整理流程的代码、提示词、规则配置和 LoRA 快照到 `dist/stt-postprocess/`，4B 模型只记路径；研究代码之后再改，不影响已构建的 `stt`，要更新就重新构建。缺少 4B 模型、LoRA 或 MLX 环境里的 mlx-lm 时构建照常完成，只是 `--tidy` 会报错；规则层不依赖它们。屏幕纠错的读音校验要用 MLX 环境里的 pypinyin，缺了构建时会提示，之后只跳过屏幕纠错。`stt info` 的 `capabilities.screen_fix.available` 说明这个构建能不能做屏幕纠错
