@@ -1,7 +1,7 @@
 """规则层：模型整理之后，只处理答案固定、触发条件很窄的格式偏好；不依赖模型，同样输入永远同样输出
 
 配置见 configs/postprocess/rules.yaml（开哪几组、单字母合并的写法、空格方式、叹词、替换表、英文词表）
-规则分 4 组，只能整组开关：english（spelled、letters、dictionary）、replace、numbers、format（interjection、particle、punct、spacing、period）
+规则分 4 组，只能整组开关：english（spelled、letters、dictionary）、replace、numbers、format（interjection、particle、punct、exclaim、spacing、period）
 - spelled：「Claude，C L A U D E」这种先说一遍再逐个字母拼读，合并成一个词
 - letters：连着念的单个字母被拆开（H T M L），至少 min 个才合并，按词表写法，否则按 case 统一大小写
 - dictionary：词表里的英文词统一成词表写法，不区分大小写，也认拆开的字母；词表里没有的不动
@@ -10,6 +10,7 @@
 - interjection：句首「叹词 + 逗号」去掉；「啊？」这种单独成句的不动
 - particle：句尾的「啊」换成「呀」；「啦」是「了 + 啊」，意思不同，不自动换
 - punct：重复标点合并、中文之间的半角标点改全角、中文标点前的空格去掉、行首多余的逗号去掉
+- exclaim：感叹号语气太冲，句中的改成逗号，段尾的去掉；问号前、逗号前的直接删
 - spacing：中英文之间加空格（add）、去掉空格（remove）或不动（keep）；数字不加
 - numbers：口述数字写成阿拉伯数字（小数、百分数、十以上的整数、号码、日期、时间），概数、成语、有歧义的不动，规则见 itn.py
 - period：去掉段尾的句号
@@ -28,13 +29,13 @@ SPELL_GAP = r"[\s\-·.,，、]+"
 CONFIG = Path(os.environ["POSTPROCESS_CONF"]) / "rules.yaml" if "POSTPROCESS_CONF" in os.environ else \
     Path(__file__).resolve().parents[3] / "configs/postprocess/rules.yaml"
 RULES = {"spelled": "单词加拼读合并", "letters": "单个字母连写", "dictionary": "按词表统一写法", "replace": "原词换成指定写法或删掉",
-         "numbers": "数字写成阿拉伯数字", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范",
+         "numbers": "数字写成阿拉伯数字", "interjection": "句首叹词", "particle": "句尾啊改呀", "punct": "标点规范", "exclaim": "感叹号改逗号",
          "spacing": "中英文空格", "period": "去段尾句号"}
 # 对外只按组开关，组内规则按 RULES 的顺序执行
 GROUPS = {"english": ("英文写法", ["spelled", "letters", "dictionary"]),
           "replace": ("替换表", ["replace"]),
           "numbers": ("数字", ["numbers"]),
-          "format": ("格式", ["interjection", "particle", "punct", "spacing", "period"])}
+          "format": ("格式", ["interjection", "particle", "punct", "exclaim", "spacing", "period"])}
 GROUP_OF = {rule: group for group, (_, members) in GROUPS.items() for rule in members}
 # 网址、邮箱、反引号里的代码不参与替换
 PROTECT = re.compile(r"https?://\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`[^`\n]*`")
@@ -137,6 +138,12 @@ def punct(text):
     return re.sub(r"(?m)^[，、；：。]+", "", text)
 
 
+def exclaim(text):
+    text = re.sub(r"！+(?=[，。？、；：])", "", text)
+    text = re.sub(r"！+(?=\s*(?:\n|$))", "。", text)
+    return re.sub(r"！+", "，", text)
+
+
 def spacing(text, mode="add"):
     if mode == "add":
         return re.sub(rf"(?<=[{CJK}])(?=[A-Za-z])|(?<=[A-Za-z])(?=[{CJK}])|(?<=[A-Za-z][0-9])(?=[{CJK}])", " ", text)
@@ -163,6 +170,7 @@ def apply(text, words=(), config=None):
         "interjection": lambda t: interjection(t, config.get("interjection")),
         "particle": particle,
         "punct": punct,
+        "exclaim": exclaim,
         "spacing": lambda t: spacing(t, config.get("spacing", "add")),
         "numbers": lambda t: _outside(t, lambda part: itn.convert(part, number_cfg.get("min", 10), number_cfg.get("fraction", False),
                                                                 number_cfg.get("protect") or [])),

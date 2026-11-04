@@ -81,6 +81,15 @@ groups:
       - {input: "版本是 1.5，config.json 也改了", expect: "版本是 1.5，config.json 也改了", note: 数字和文件名里的点不动}
       - {input: "Hello, world", expect: "Hello, world", note: 英文里的半角逗号不动}
 
+  - key: exclaim
+    name: 感叹号改逗号
+    cases:
+      - {input: "好的！我马上看", expect: "好的，我马上看"}
+      - {input: "太好了！", expect: "太好了", note: 段尾的去掉}
+      - {input: "太好了！！真的吗！？", expect: "太好了，真的吗？"}
+      - {input: "终于跑通了!", expect: "终于跑通了", note: 半角的先被标点规范改成全角}
+      - {input: "命令是 `rm -rf build!`", expect: "命令是 `rm -rf build!`", note: 代码里的不动}
+
   - key: spacing
     name: 中英文空格
     cases:

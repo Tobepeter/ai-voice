@@ -44,6 +44,11 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(rules.itn.convert("七八十岁，十拿九稳"), "七八十岁，十拿九稳")
         self.assertEqual(rules.itn.convert("三个人", min_value=1), "3个人")
 
+    def test_exclaim_becomes_comma(self):
+        self.assertEqual(rules.exclaim("好的！我马上看"), "好的，我马上看")
+        self.assertEqual(rules.exclaim("太好了！\n下一段！"), "太好了。\n下一段。")
+        self.assertEqual(rules.exclaim("真的吗！？对！，就是"), "真的吗？对，就是")
+
     def test_period_removes_only_paragraph_end(self):
         self.assertEqual(rules.period("我到了。"), "我到了")
         self.assertEqual(rules.period("先这样。我到了。\n\n下一段。"), "先这样。我到了\n\n下一段")

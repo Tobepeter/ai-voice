@@ -123,7 +123,7 @@ context.reason 为 null（使用成功）、empty、invalid、unsupported 或 un
   - `english` 英文写法：拼读合并（Claude，C L A U D E → Claude）、拆开的字母合并（H T M L → html）、按词表统一大小写（github → GitHub）
   - `replace` 替换表：改写法或删掉，预设只删「卧槽、握草、尼玛」
   - `numbers` 数字：口述数字写成阿拉伯数字（零点三 → 0.3、百分之二十 → 20%、三千五百 → 3500，概数和成语不动）
-  - `format` 格式：去句首「啊，」、句尾「啊」改「呀」、标点规范、中英文空格、去段尾句号
+  - `format` 格式：去句首「啊，」、句尾「啊」改「呀」、标点规范、感叹号改逗号（段尾的去掉）、中英文空格、去段尾句号
 
   规则和预设见 [rules.yaml](../configs/postprocess/rules.yaml)
 
