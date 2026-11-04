@@ -81,7 +81,7 @@ def main(name):
                     result["already_ready"] = False
                 else:
                     result = worker.recognize(request["audio"], request["bounds"], request.get("hotwords"),
-                                              request.get('system_prompt'))
+                                              request.get('system_prompt'), hotword_mode="bias")
                     if not result.get("skipped"):
                         ready = True
                     started = time.perf_counter()

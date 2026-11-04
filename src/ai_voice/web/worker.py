@@ -21,6 +21,7 @@ class Worker:
         self.model = None
         self.vad = None
         self.torch_ready = False
+        self.bias = None
 
     def init_torch(self):
         if not self.torch_ready:
@@ -58,8 +59,12 @@ class Worker:
         return dict(bounds=bounds, duration=len(samples) / rate,
                     vad_seconds=time.perf_counter() - started, load_seconds=loaded)
 
-    def recognize(self, audio, bounds, hotwords=None, system_prompt=None):
+    def recognize(self, audio, bounds, hotwords=None, system_prompt=None, hotword_mode="prompt"):
+        """hotword_mode 为 bias 时，Qwen 的热词走解码时加分（stt 用），否则拼进提示词（对比页用）"""
         hotwords = list(hotwords or []) if self.name in ("qwen", "nano") else []
+        bias_words = hotwords if self.name == "qwen" and hotword_mode == "bias" else []
+        if bias_words:
+            hotwords = []
         import soundfile as sf
         if not bounds:
             return dict(text="", seconds=0, load_seconds=0, segments=[], skipped=True, applied_hotwords=[])
@@ -90,12 +95,28 @@ class Worker:
             import inspect
             if 'system_prompt' in inspect.signature(self.model.generate).parameters:
                 prompt_args['system_prompt'] = system_prompt
+        bias = self.bias_for(bias_words) if bias_words else None
+        written, fallback = [], []
         started = time.perf_counter()
-        for begin, end in bounds:
+        for index, (begin, end) in enumerate(bounds):
             chunk = samples[begin:end]
             if self.name == "qwen":
                 import mlx.core as mx
-                text = self.model.generate(chunk, max_tokens=512, temperature=0, hotwords=hotwords, **prompt_args).text
+                text = None
+                if bias:
+                    from .bias import installed, runaway
+                    bias.reset()
+                    seconds = (end - begin) / rate
+                    with installed(bias):
+                        text = self.model.generate(chunk, max_tokens=min(512, int(seconds * 15) + 40), temperature=0,
+                                                   repetition_penalty=1.0, **prompt_args).text
+                    if runaway(text, seconds):
+                        fallback.append(index)
+                        text = None
+                    else:
+                        written += [dict(w, segment=index) for w in bias.words()]
+                if text is None:
+                    text = self.model.generate(chunk, max_tokens=512, temperature=0, hotwords=hotwords, **prompt_args).text
                 mx.synchronize()
             elif self.name == "nano":
                 import torch
@@ -115,7 +136,17 @@ class Worker:
                       process_peak_gib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**3)
         if self.name == "qwen":
             result["mlx_peak_gib"] = mx.get_peak_memory() / 1024**3
+        if bias_words:
+            result.update(applied_hotwords=[], hotwords=dict(count=len(bias_words), written=written, fallback_segments=fallback))
         return result
+
+    def bias_for(self, words):
+        """前缀树按词表缓存，同一份词表连着用不重建"""
+        key = tuple(words)
+        if self.bias is None or self.bias[0] != key:
+            from .bias import Bias
+            self.bias = (key, Bias(self.model._tokenizer, words))
+        return self.bias[1]
 
 
 def main():
