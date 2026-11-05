@@ -70,7 +70,7 @@ def main(name):
             with quiet_output(bool(request.get('system_prompt'))), contextlib.redirect_stdout(sys.stderr):
                 action = request["action"]
                 if action == "prepare":
-                    result = worker.prepare(request["audio"])
+                    result = worker.prepare(request["audio"], request.get("start", 0), request.get("final", True))
                 elif action == "warmup" and ready:
                     result = dict(already_ready=True, load_seconds=0, seconds=0)
                 elif action == "warmup":

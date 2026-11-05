@@ -99,6 +99,9 @@ def parser():
             sub.add_argument("--context-stdin", action="store_true", help="从 stdin 读取上下文 JSON（v1）；仅 qwen 支持，其他模型报错；数据无效时回退")
             sub.add_argument("--tidy", action="store_true", help="识别后用本地 4B 整理口语（去口头禅、收改口、排列表），多占约 3.5 GB 内存；"
                                                                  "同时传了 --context-stdin 时，整理前先借屏幕纠正听错的词")
+            sub.add_argument("--from", dest="start", type=float, metavar="SECONDS",
+                             help="边录边转：从第几秒接着看（上次返回的 done_until，第一次传 0），只识别已经说完的段；仅 WAV")
+            sub.add_argument("--final", action="store_true", help="边录边转的最后一次：录音已结束，剩下的全部识别；要和 --from 一起用")
             add_rules(sub)
         else:
             sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
@@ -244,6 +247,14 @@ def main():
             if args.model == "sherpa" and words:
                 raise Failure("sherpa 不支持热词")
             payload.update(audio=str(audio), hotwords=words, raw=args.raw)
+            if args.final and args.start is None:
+                raise Failure("--final 要和 --from 一起用", 2)
+            if args.start is not None:
+                if args.start < 0:
+                    raise Failure("--from 不能是负数", 2)
+                if audio.suffix.lower() != ".wav":
+                    raise Failure("--from 只支持 WAV", 2)
+                payload["stream"] = dict(start=args.start, final=args.final)
             from .prompts import read_context, validate_system_prompt
             validate_system_prompt(args.system_prompt, args.model)
             if args.context_stdin and args.model != 'qwen':

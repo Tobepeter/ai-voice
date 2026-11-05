@@ -148,9 +148,12 @@ class Engines:
                 if not source.is_absolute() or not source.is_file():
                     raise Failure(f"音频文件不存在或不是绝对路径：{source}")
                 self.progress("decoding")
+                stream = payload.get("stream")
+                # 边录边写的 WAV 文件头里还没回填长度，按文件实际大小读
+                header = ["-f", "wav", "-ignore_length", "1"] if stream else []
                 try:
                     subprocess.run(
-                        [config()["ffmpeg"], "-v", "error", "-nostdin", "-y", "-i", str(source),
+                        [config()["ffmpeg"], "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
                          "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
                         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                         timeout=max(0.01, min(120, deadline - time.monotonic())),
@@ -161,7 +164,7 @@ class Engines:
                     raise Failure("音频解码超时", 4) from None
                 decode_seconds = time.perf_counter() - started
                 self.progress("vad")
-                prepared = self.call("nano", dict(action="prepare", audio=str(wav)), deadline)
+                prepared = self.call("nano", dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
                 self.progress("model_inference")
                 result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
                     hotwords=payload.get("hotwords", []), raw=payload.get("raw", False), system_prompt=prompt), deadline)
@@ -172,6 +175,8 @@ class Engines:
                     result['system_prompt'] = usage(bool(system_prompt.strip()), consumed,
                                                    'empty' if not system_prompt.strip() else None)
                 result["decode_seconds"] = decode_seconds
+                if stream:
+                    result.update(done_until=prepared["done_until"], duration=prepared["duration"], final=stream["final"])
             if payload.get("tidy"):
                 if payload["action"] == "warmup":
                     self.progress("tidy_warmup")
