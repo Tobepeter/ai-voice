@@ -9,10 +9,10 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import Failure, config, file_lock, initialize, paths, probe, request
+from .runtime import Failure, PORT, config, file_lock, initialize, paths, probe, request, stream_options
 
 
-def ensure_server():
+def ensure_server(port=None, idle_timeout=None):
     initialize()
     with file_lock(paths()[1] / "startup.lock", timeout=3):
         state = probe()
@@ -26,7 +26,8 @@ def ensure_server():
             raise Failure("请使用构建后的 stt 命令")
         with (paths()[1] / "daemon.log").open("wb") as log:
             process = subprocess.Popen(
-                [sys.executable, archive, "_daemon"], start_new_session=True,
+                [sys.executable, archive, "_daemon", str(port or PORT), *([] if idle_timeout is None else [str(idle_timeout)])],
+                start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=paths()[1],
             )
         end = time.monotonic() + 8
@@ -73,14 +74,10 @@ def read_text(value):
     return text
 
 
-def finish_rules(args, result, words):
-    """把规则层套在结果的 text 上；原文另存，方便对照"""
-    if args.rules is None:
-        return
-    from .postprocess import apply_rules
-    before = result["text"]
-    result["text"], result["rules"] = apply_rules(before, words, args.rules, args.rules_config)
-    result.setdefault("text_asr" if args.command == "transcribe" else "text_input", before)
+def add_rules_payload(args, payload, words):
+    if args.rules is not None:
+        path = args.rules_config and str(Path(args.rules_config).expanduser().resolve())
+        payload.update(rules=args.rules, rules_config=path, hotwords=words)
 
 
 def parser():
@@ -110,6 +107,11 @@ def parser():
         sub.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认，4B 加 LoRA）或 base（不带 LoRA）")
         sub.add_argument("--model", choices=["qwen", "nano", "sherpa"], default="qwen")
         sub.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
+    serve = commands.add_parser("serve", help="启动后台并开放本机 HTTP，不预热；默认后台运行，已在运行就直接返回", description="启动后台并开放本机 HTTP，不预热")
+    serve.add_argument("--foreground", action="store_true", help="留在前台，给 launchd、Docker、调试用；后台已在运行时报错")
+    serve.add_argument("--port", type=int, metavar="PORT", help=f"HTTP 端口，只听 127.0.0.1，默认 {PORT}")
+    serve.add_argument("--idle-timeout", type=int, metavar="SECONDS", help="新启动后台的空闲保留秒数：正整数或 -1，默认 -1（不自动退出）")
+    serve.add_argument("--json", action="store_true", help="输出 JSON")
     tidy = commands.add_parser("tidy", help="整理一段文字（不识别）", description="用本地 4B 整理一段文字；省略 TEXT 时从 stdin 读取")
     tidy.add_argument("text", nargs="?", metavar="TEXT")
     tidy.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认）或 base")
@@ -138,7 +140,7 @@ def parser():
     logs.add_argument("--path", action="store_true", help="只输出日志路径")
     commands.add_parser("info", help="输出版本、构建和路径信息 JSON，不启动后台")
     helper = commands.add_parser("help", help="查看帮助，也支持 --help")
-    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "tidy", "rules", "status", "stop", "temp-dir",
+    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "serve", "tidy", "rules", "status", "stop", "temp-dir",
                                                      "clean", "check", "info", "logs"])
     return cli
 
@@ -146,7 +148,7 @@ def parser():
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "_daemon":
         from .server import main as serve
-        serve()
+        serve(*map(int, sys.argv[2:4]))
         return
     if len(sys.argv) > 1 and sys.argv[1] == "_worker":
         from .worker import main as work
@@ -191,6 +193,26 @@ def main():
             output, info = apply_rules(text, list(dict.fromkeys(args.hotword)), args.only, args.rules_config)
             print(json.dumps(dict(text=output, text_input=text, rules=info), ensure_ascii=False, indent=2) if args.json else output)
             return
+        if args.command == "serve":
+            if args.port is not None and not 1 <= args.port <= 65535:
+                cli.error("--port 必须在 1～65535 之间")
+            idle = -1 if args.idle_timeout is None else args.idle_timeout
+            if idle != -1 and idle <= 0:
+                cli.error("--idle-timeout 必须是正整数或 -1")
+            if args.foreground:
+                from .server import main as run
+                os.chdir(initialize()[1])
+                run(args.port or PORT, idle)
+                return
+            ensure_server(args.port, idle)
+            state = probe()
+            http = state["http"]
+            if args.port is not None and http["port"] != args.port:
+                raise Failure(f"后台已在运行，HTTP 端口是 {http['port']}；要换端口先 stt stop", 2)
+            if http["error"]:
+                raise Failure(f"后台已启动，CLI 可用，但 HTTP 端口 {http['port']} 打不开：{http['error']}")
+            print(json.dumps(dict(ok=True, url=http["url"], pid=state["pid"]), ensure_ascii=False, indent=2) if args.json else f"后台已就绪 · {http['url']}")
+            return
         if args.command == "temp-dir":
             print(initialize()[2])
             return
@@ -222,13 +244,12 @@ def main():
             if args.context_stdin and args.text is None:
                 raise Failure("--context-stdin 占用了 stdin，要整理的文字请写在参数里", 2)
             payload = dict(action="tidy", text=read_text(args.text), tidy_model=args.tidy_model)
+            add_rules_payload(args, payload, list(dict.fromkeys(args.hotword)))
             if args.context_stdin:
                 from .prompts import read_context
                 payload["context"] = read_context(sys.stdin.buffer)[0]
             ensure_server()
             result = request(payload)
-            result["text_input"] = payload["text"]
-            finish_rules(args, result, list(dict.fromkeys(args.hotword)))
             result["total_seconds"] = time.perf_counter() - started
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["text"])
             return
@@ -247,14 +268,12 @@ def main():
             if args.model == "sherpa" and words:
                 raise Failure("sherpa 不支持热词")
             payload.update(audio=str(audio), hotwords=words, raw=args.raw)
-            if args.final and args.start is None:
-                raise Failure("--final 要和 --from 一起用", 2)
-            if args.start is not None:
-                if args.start < 0:
-                    raise Failure("--from 不能是负数", 2)
+            add_rules_payload(args, payload, words)
+            stream = stream_options(args.start, args.final)
+            if stream:
                 if audio.suffix.lower() != ".wav":
                     raise Failure("--from 只支持 WAV", 2)
-                payload["stream"] = dict(start=args.start, final=args.final)
+                payload["stream"] = stream
             from .prompts import read_context, validate_system_prompt
             validate_system_prompt(args.system_prompt, args.model)
             if args.context_stdin and args.model != 'qwen':
@@ -266,8 +285,6 @@ def main():
                 payload.update(context=context, context_reason=reason, context_requested=True)
         ensure_server()
         result = request(payload)
-        if args.command == "transcribe":
-            finish_rules(args, result, payload["hotwords"])
         result["total_seconds"] = time.perf_counter() - started
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))

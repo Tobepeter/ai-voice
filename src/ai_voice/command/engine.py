@@ -8,11 +8,42 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 import wave
 from pathlib import Path
 
 from .runtime import Failure, MAX_MESSAGE, config, encode, paths
 from .prompts import compose_prompt, usage, validate_context, validate_system_prompt
+
+MAX_DOWNLOAD = 200 * 1024 * 1024
+# HTTP 传来的音频只放行常见格式，不让 FFmpeg 按播放列表去读别的文件
+AUDIO_FORMATS = "wav,mp3,mov,flac,ogg,aac"
+
+
+def fetch(url, target, deadline):
+    """把 URL 的音频下载到任务目录；不走代理，localhost 也能下"""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    size = 0
+    try:
+        with opener.open(url, timeout=max(0.01, min(60, deadline - time.monotonic()))) as response, target.open("wb") as out:
+            while part := response.read(1 << 20):
+                size += len(part)
+                if size > MAX_DOWNLOAD:
+                    raise Failure(f"音频超过 {MAX_DOWNLOAD // 1024 ** 2} MB", 2)
+                out.write(part)
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        raise Failure(f"下载音频失败：{error}", 2) from None
+
+
+def finish_rules(result, payload):
+    """把规则层套在结果的 text 上；原文另存，方便对照"""
+    if payload.get("rules") is None:
+        return
+    from .postprocess import apply_rules
+    before = result["text"]
+    result["text"], result["rules"] = apply_rules(before, payload.get("hotwords", []), payload["rules"], payload.get("rules_config"))
+    result.setdefault("text_asr" if payload["action"] == "transcribe" else "text_input", before)
 
 
 class Engines:
@@ -115,11 +146,18 @@ class Engines:
             started = time.perf_counter()
             context = validate_context(payload["context"])[0] if payload.get("context") is not None else None
             result = self.tidy(payload.get("text", ""), variant, deadline, context)
+            result["text_input"] = payload.get("text", "")
+            finish_rules(result, payload)
             result["server_seconds"] = time.perf_counter() - started
             return result
         model = payload.get("model")
         if model not in ("qwen", "nano", "sherpa"):
-            raise Failure("未知模型")
+            raise Failure("未知模型", 2)
+        from ai_voice.web.bias import LIMIT
+        if len(payload.get("hotwords", [])) > LIMIT:
+            raise Failure(f"热词最多 {LIMIT} 个，现在 {len(payload['hotwords'])} 个", 2)
+        if model == "sherpa" and payload.get("hotwords"):
+            raise Failure("sherpa 不支持热词", 2)
         system_prompt = payload.get("system_prompt")
         validate_system_prompt(system_prompt, model)
         if model != 'qwen' and (payload.get('context_requested') or payload.get('context') is not None):
@@ -144,13 +182,20 @@ class Engines:
                 self.progress("model_warmup")
                 result = self.call(model, dict(action="warmup", audio=str(wav), frames=frames), deadline)
             else:
-                source = Path(payload["audio"])
-                if not source.is_absolute() or not source.is_file():
-                    raise Failure(f"音频文件不存在或不是绝对路径：{source}")
+                if payload["audio"].startswith(("http://", "https://")):
+                    self.progress("downloading")
+                    source = Path(folder) / "source"
+                    fetch(payload["audio"], source, deadline)
+                else:
+                    source = Path(payload["audio"])
+                    if not source.is_absolute() or not source.is_file():
+                        raise Failure(f"音频文件不存在或不是绝对路径：{source}", 2)
                 self.progress("decoding")
                 stream = payload.get("stream")
                 # 边录边写的 WAV 文件头里还没回填长度，按文件实际大小读
                 header = ["-f", "wav", "-ignore_length", "1"] if stream else []
+                if payload.get("http"):
+                    header = ["-format_whitelist", AUDIO_FORMATS, *header]
                 try:
                     subprocess.run(
                         [config()["ffmpeg"], "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
@@ -159,10 +204,15 @@ class Engines:
                         timeout=max(0.01, min(120, deadline - time.monotonic())),
                     )
                 except subprocess.CalledProcessError as error:
-                    raise Failure(f"音频解码失败：{error.stderr.decode(errors='replace')[-1000:]}") from None
+                    raise Failure(f"音频解码失败：{error.stderr.decode(errors='replace')[-1000:]}", 2 if payload.get("http") else 1) from None
                 except subprocess.TimeoutExpired:
                     raise Failure("音频解码超时", 4) from None
                 decode_seconds = time.perf_counter() - started
+                if stream:
+                    with wave.open(str(wav)) as audio:
+                        length = audio.getnframes() / audio.getframerate()
+                    if stream["start"] > length:
+                        raise Failure(f"from {stream['start']} 超出音频长度 {length:.2f} 秒", 2)
                 self.progress("vad")
                 prepared = self.call("nano", dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
                 self.progress("model_inference")
@@ -188,5 +238,7 @@ class Engines:
                     if "screen_fix" in tidied:
                         result["screen_fix"] = tidied.pop("screen_fix")
                     result["tidy"] = tidied
+            if payload["action"] != "warmup":
+                finish_rules(result, payload)
             result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
             return result

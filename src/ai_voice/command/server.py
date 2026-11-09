@@ -10,7 +10,8 @@ import uuid
 from datetime import datetime, timezone
 
 from .engine import Engines
-from .runtime import (Failure, IDLE_TIMEOUT, MAX_MESSAGE, PROTOCOL, TASK_TIMEOUT,
+from .rest import open_rest
+from .runtime import (Failure, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
                       config, encode, file_lock, initialize, paths)
 
 
@@ -30,6 +31,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.state_lock = threading.Lock()
         self.task = None
         self.last_task = None
+        self.http = dict(url=None, port=None, error=None)
         super().__init__(address, Handler)
         self.timeout = 0.5
 
@@ -59,7 +61,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                        "idle": "后台空闲"}[state]
             if task and self.stop_after_task:
                 message += "，当前任务完成后将退出"
-            return dict(schema_version=1, state=state, message=message,
+            return dict(schema_version=1, service="stt", http=dict(self.http), state=state, message=message,
                 pid=os.getpid(), busy=self.busy.locked(), models=self.engines.loaded(),
                 stop_after_task=self.stop_after_task, pending_idle_timeout_seconds=self.pending_idle_timeout,
                 build=config()["build"], idle_timeout_seconds=self.idle_timeout,
@@ -183,7 +185,7 @@ class Handler(socketserver.StreamRequestHandler):
             pass
 
 
-def main():
+def main(port=PORT, idle_timeout=None):
     os.umask(0o077)
     initialize()
     address = paths()[1] / "daemon.sock"
@@ -191,7 +193,10 @@ def main():
     with file_lock(paths()[1] / "owner.lock"):
         address.unlink(missing_ok=True)
         server = Server(str(address))
-        server.event("daemon_started", pid=os.getpid(), build=config()["build"])
+        if idle_timeout is not None:
+            server.idle_timeout = idle_timeout
+        rest = open_rest(server, port)
+        server.event("daemon_started", pid=os.getpid(), build=config()["build"], http=server.http)
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: server.stopping.set())
         try:
@@ -200,6 +205,9 @@ def main():
                 server.expire_if_idle()
         finally:
             # Join request threads before releasing model processes or ownership.
+            if rest:
+                rest.shutdown()
+                rest.server_close()
             server.server_close()
             server.engines.close()
             server.event("daemon_stopped")

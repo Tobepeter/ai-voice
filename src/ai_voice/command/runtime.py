@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import json
+import math
 import os
 import socket
 import time
@@ -12,12 +13,25 @@ PROTOCOL = 1
 TASK_TIMEOUT = 600
 IDLE_TIMEOUT = 900
 MAX_MESSAGE = 8 * 1024 * 1024
+# 「st」两个字母的 ASCII（0x73、0x74）拼成的 16 位数
+PORT = 0x7374
 
 
 class Failure(RuntimeError):
     def __init__(self, message, code=1):
         super().__init__(message)
         self.code = code
+
+
+def stream_options(start, final):
+    """边录边转的参数：CLI 和 HTTP 共用同一套检查"""
+    if start is None:
+        if final:
+            raise Failure("final 要和 from 一起用", 2)
+        return None
+    if not math.isfinite(start) or start < 0:
+        raise Failure("from 必须是不小于 0 的秒数", 2)
+    return dict(start=start, final=final)
 
 
 def paths():

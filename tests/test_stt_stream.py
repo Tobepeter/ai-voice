@@ -121,7 +121,7 @@ class StreamEngineTest(unittest.TestCase):
                                           {"text": "你好", "prompt_used": False}])
             with patch.object(engine, "paths", return_value=(base, base, base)), \
                     patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), \
-                    patch.object(engine.subprocess, "run") as run:
+                    patch.object(engine.subprocess, "run", side_effect=lambda args, **_: sf.write(args[-1], np.zeros(RATE), RATE)) as run:
                 result = pool.execute(dict(action="transcribe", model="qwen", audio=str(audio), hotwords=[],
                                            stream=dict(start=0, final=False)), time.monotonic() + 10)
         self.assertIn("-ignore_length", run.call_args.args[0])

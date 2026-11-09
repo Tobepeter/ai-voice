@@ -182,6 +182,41 @@ stt warmup --tidy                     # 预热时把整理模型也加载好
 - 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
 - 构建时会把整理流程的代码、提示词、规则配置和 LoRA 快照到 `dist/stt-postprocess/`，4B 模型只记路径；研究代码之后再改，不影响已构建的 `stt`，要更新就重新构建。缺少 4B 模型、LoRA 或 MLX 环境里的 mlx-lm 时构建照常完成，只是 `--tidy` 会报错；规则层不依赖它们。屏幕纠错的读音校验要用 MLX 环境里的 pypinyin，缺了构建时会提示，之后只跳过屏幕纠错。`stt info` 的 `capabilities.screen_fix.available` 说明这个构建能不能做屏幕纠错
 
+## 本机 HTTP
+
+后台启动后，除了 CLI 用的 Unix Socket，还开一个本机 HTTP，默认 `127.0.0.1:29556`（`st` 两个字母的 ASCII 拼成的 16 位数）。CLI 用法不变，两边是同一个后台、同一份模型，一次只跑一个任务
+
+```bash
+stt serve                      # 启动后台，就绪后返回，不预热；已在运行就直接成功
+stt serve --foreground         # 留在前台，给 launchd、Docker、调试用；后台已在运行时报错
+stt serve --port 30001         # 换端口；后台已在运行且端口不同时报错，先 stt stop
+stt serve --idle-timeout 900   # 新启动后台的空闲保留秒数，默认 -1（不自动退出）
+```
+
+不管后台是 `stt serve` 还是其他命令自动拉起的，都会开 HTTP（后者用默认端口）。端口被占时 HTTP 不开，CLI 照常能用，`stt status` 的 `http.error` 能看到原因，`stt serve` 退出码 1
+
+**只听 127.0.0.1，没有 token**。带 `Origin` 头或 Host 不是本机地址的请求返回 403，用来挡网页；本机其他程序能调用。token、TLS、对外访问由网关负责，`/v1/transcribe` 接受本机路径，不要转发到外部
+
+| 接口 | 字段 |
+|---|---|
+| `GET /v1/status` | 同 `stt status`，多 `service: "stt"`、`http` |
+| `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名） |
+| `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model` |
+| `POST /v1/warmup` | `model`、`tidy`、`tidy_model`、`idle_timeout_seconds` |
+
+```bash
+curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
+  -d '{"audio":"/绝对路径/录音.wav","from":18.1,"hotwords":["Claude"]}'
+```
+
+- 请求都是 JSON，`Content-Type: application/json`，最大 8 MB，未知字段返回 400
+- 成功时返回内容和 CLI 的 `--json` 一样；`from` / `final` 的用法见上面的「边录边转」
+- URL 不走代理，最大 200 MB，下载到任务临时目录，任务结束删除
+- HTTP 来的音频只放行 wav、mp3、m4a、flac、ogg、aac，不让 FFmpeg 按播放列表读别的文件
+- 错误返回 `{"error": "原因", "code": 数字}`：参数错 400，Host / Origin 不对 403，繁忙或正在退出 503，超时 504，其他 500
+- 共用一个后台，`stt stop`、空闲退出时间、重新构建都对两边生效；重新构建后要 `stt stop`，否则 HTTP 继续跑旧代码
+- `--rules` 现在在后台执行，CLI 的结果不变
+
 ## 环境检查接口
 
 `stt check` 默认输出 JSON，也接受 `--json`；`--model all|qwen|nano|sherpa` 限定范围，默认 all。退出码 0 表示所选范围的静态检查通过，1 表示有检查失败，2 表示命令用法错误
@@ -300,3 +335,5 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 2026-11-05 热词改成解码时加分：`--hotword` 不再拼进提示词，新增 `--hotword-file`，最多 5,000 个，失控的段自动去掉加分重跑，`--json` 返回写出的热词；合成语音复测 240 / 3,000 个词与实验一致。规则分 english、replace、numbers、format 四组整组开关，去掉快捷短语，format 里加了感叹号改逗号
 
 2026-11-05 边录边转：`transcribe` 新增 `--from` / `--final`，返回 `done_until`，按文件实际大小读还在写的 WAV；一口气超过 25 秒不停时改在 15–25 秒之间最安静处切开（原来是 VAD 在 29 秒处硬切，会从词中间切开）。合成的 4 段 1–2 分钟长口述，录完后的等待从 3–7 秒降到 0.6–1 秒
+
+2026-11-09 本机 HTTP：新增 `stt serve`，后台默认开 `127.0.0.1:29556`，`/v1/transcribe`、`/v1/tidy`、`/v1/warmup`、`/v1/status`，音频传绝对路径或 URL；规则层改在后台执行
