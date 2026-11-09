@@ -1,0 +1,40 @@
+# 真实视频物料：判断转写方案能不能用在「视频转文字给 Agent 分析」上
+# 音频和字幕在 data/input/media/（不进 Git），来自 mediacrawler-studio 的采集样本
+# 平台字幕是平台自己的 AI 字幕，只作对照，不是标准答案
+# 看重：不漏内容、不编内容；同音错字可以接受
+source: ../mediacrawler-studio/.temp/tasks/mediacrawler-studio/files/samples
+samples:
+  - name: xhs-jacket
+    file: xhs-jacket.mp4
+    kind: 中文口播，有品牌型号
+    expect: 收纳步骤说全
+  - name: dy-a
+    file: dy-a.mp4
+    kind: VAD 没检测到人声
+    expect: 没有文字，不能编出片尾字幕之类的内容
+  - name: dy-b
+    file: dy-b.mp4
+    kind: 中文口播，夹按键名
+    expect: 三个按键和组合键都在，Ctrl、Alt、F4 能认出
+  - name: dy-portrait
+    file: dy-portrait.mp4
+    kind: 中文快语速教程
+    expect: 每一步设置都在，不能跳句
+  - name: xhs-shirts
+    file: xhs-shirts.mp4
+    kind: 中文教程，有背景音乐
+    expect: 三种叠法都在
+  - name: dy-desktop
+    file: dy-desktop.mp4
+    kind: 中文教程，夹软件名
+    expect: Edge、WPS、services.msc 能认出，每一步都在
+  - name: bili-fl
+    file: bili-fl.mp4
+    kind: 英文教程，结尾有音乐
+    subtitle: bili-fl.subtitle.json
+    expect: 全程英文，不能翻成中文，不能中途变成别的语言，音乐段不编文字；平台字幕是中文翻译，不能算错误率
+  - name: bili-excel
+    file: bili-excel.mp4
+    kind: 中文教程，连续念快捷键
+    subtitle: bili-excel.subtitle.json
+    expect: A B C V X D F G H I M N O P R S U Z Y 一个不少，Ctrl 能认出
