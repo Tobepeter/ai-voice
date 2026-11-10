@@ -7,6 +7,7 @@ import platform
 import subprocess
 from pathlib import Path
 
+from .hints import BUILD, ENV_SETUP, at_root, install
 from .runtime import config, paths
 
 MODELS = ['qwen', 'nano', 'sherpa']
@@ -21,25 +22,6 @@ for name in modules:
         checks[name]=dict(found=False,error=str(error))
 print(json.dumps(dict(version=list(sys.version_info[:3]),modules=checks)))
 '''
-BUILD = 'python3 scripts/build-stt.py'
-# 没通过时给的修复办法只是提示，stt 自己不安装、不下载
-ENV_SETUP = {
-    'python.main': 'uv sync --locked --extra benchmark --extra materials',
-    'python.mlx': 'uv venv --clear --python 3.11 .temp/playground/mlx-stt/.venv && '
-                  'uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt-ui-requirements.txt',
-}
-PACKAGES = dict(opencc='opencc-python-reimplemented')
-
-
-def at_root(command):
-    return f'在项目根目录运行：{command}'
-
-
-def install(identity, executable, module):
-    """主环境只补缺的包：它和 uv.lock 可能有漂移，uv sync 会卸掉别的包"""
-    if identity != 'python.main':
-        return at_root(ENV_SETUP[identity])
-    return f"uv pip install --python {executable} {PACKAGES.get(module, module.replace('_', '-'))}"
 
 
 def tool(executable, name):

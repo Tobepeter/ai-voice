@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import shlex
 import shutil
@@ -17,6 +18,11 @@ POSTPROCESS_CODE = ["pipeline.py", "chunking.py", "guard.py", "materials.py", "s
 POSTPROCESS_CONF = ["prompt.txt", "prompt-lora.txt", "fewshot.yaml", "rules.yaml", "prompt-screen.txt", "screen-fewshot.yaml"]
 POSTPROCESS_MODEL = "qwen3.5-4b-4bit"
 POSTPROCESS_LORA = "data/models/postprocess-lora/qwen3.5-4b-v2-step300"
+WARMUP = "data/input/zh-clean-001.wav"
+# 按文件加载：系统 Python 没有项目依赖，也不能跑到 ai_voice 包的 __init__
+_spec = importlib.util.spec_from_file_location("stt_hints", ROOT / "src/ai_voice/command/hints.py")
+hints = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(hints)
 
 
 def snapshot_postprocess(mlx):
@@ -71,21 +77,55 @@ def build_id(package, settings, recipe):
     return hashlib.sha256(encoded).hexdigest()[:16]
 
 
+def probe(interpreter, modules):
+    """返回缺的模块；解释器本身跑不起来时抛 OSError"""
+    check = subprocess.run([str(interpreter), "-c",
+        "import importlib.util,sys; missing=[m for m in sys.argv[1:] if importlib.util.find_spec(m) is None]; "
+        "print(', '.join(missing)); sys.exit(bool(missing))", *modules], capture_output=True, text=True)
+    if check.returncode and not check.stdout.strip():
+        raise OSError(check.stderr.strip()[-300:] or f"退出码 {check.returncode}")
+    return check.stdout.strip().split(", ") if check.returncode else []
+
+
+def preflight(python, mlx, ffmpeg):
+    """一次查完，返回 [(缺什么, 怎么修)]，免得修一个报一个"""
+    problems = [] if ffmpeg else [("缺少 FFmpeg", "brew install ffmpeg")]
+    for identity, interpreter, modules in [("python.main", python, ["funasr", "torch", "sherpa_onnx", "soundfile", "opencc"]),
+                                           ("python.mlx", mlx, ["mlx_audio", "mlx", "soundfile", "opencc"])]:
+        setup = hints.at_root(hints.ENV_SETUP[identity])
+        if not interpreter.is_file():
+            problems.append((f"缺少 Python 环境：{interpreter}", setup))
+            continue
+        try:
+            problems += [(f"{interpreter} 缺少模块 {name}", hints.install(identity, interpreter, name))
+                         for name in probe(interpreter, modules)]
+        except OSError as error:
+            problems.append((f"Python 环境不可用：{interpreter}（{error}）", setup))
+    if not (ROOT / WARMUP).is_file():
+        problems.append((f"缺少预热录音：{WARMUP}", hints.at_root(".venv/bin/python scripts/download_materials.py --only zh-clean-001")))
+    if any("uv " in fix for _, fix in problems) and not shutil.which("uv"):
+        problems.insert(0, ("缺少 uv", "brew install uv"))
+    return problems
+
+
+def describe(problems):
+    """同一条命令能修的合并成一条，按需要执行的先后列出来"""
+    fixes = {}
+    for what, fix in problems:
+        fixes.setdefault(fix, []).append(what)
+    lines = [f"环境还没准备好，按顺序处理完再运行 {hints.BUILD}（模型下载见 stt check 的 hint）"]
+    for index, (fix, what) in enumerate(fixes.items(), 1):
+        lines += [f"{index}. " + "；".join(what), f"   {fix}"]
+    return "\n".join(lines)
+
+
 def main():
     python = ROOT / ".venv/bin/python"
     mlx = ROOT / ".temp/playground/mlx-stt/.venv/bin/python"
     ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise RuntimeError("缺少 ffmpeg，请自行准备")
-    for interpreter, modules in [(python, ["funasr", "torch", "sherpa_onnx", "soundfile", "opencc"]),
-                                 (mlx, ["mlx_audio", "mlx", "soundfile", "opencc"])]:
-        if not interpreter.is_file():
-            raise RuntimeError(f"缺少 Python 环境：{interpreter}")
-        check = subprocess.run([str(interpreter), "-c",
-            "import importlib.util,sys; missing=[m for m in sys.argv[1:] if importlib.util.find_spec(m) is None]; "
-            "print(', '.join(missing)); sys.exit(bool(missing))", *modules], capture_output=True, text=True)
-        if check.returncode:
-            raise RuntimeError(f"{interpreter} 缺少依赖：{check.stdout.strip()} {check.stderr.strip()}")
+    problems = preflight(python, mlx, ffmpeg)
+    if problems:
+        raise RuntimeError(describe(problems))
     target = ROOT / "dist/stt"
     link = Path.home() / ".local/bin/stt"
     if (link.exists() or link.is_symlink()) and (not link.is_symlink() or link.resolve() != target):
@@ -96,7 +136,7 @@ def main():
         package = stage / "ai_voice"
         shutil.copytree(ROOT / "src/ai_voice", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         # Build resources are fixed; no dependency on test data at runtime.
-        shutil.copy2(ROOT / "data/input/zh-clean-001.wav", package / "command/warmup.wav")
+        shutil.copy2(ROOT / WARMUP, package / "command/warmup.wav")
         settings = dict(python=str(python), mlx_python=str(mlx), ffmpeg=ffmpeg, postprocess=snapshot_postprocess(mlx))
         settings["build"] = build_id(package, settings, Path(__file__))
         (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")

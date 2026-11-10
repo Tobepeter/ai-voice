@@ -19,7 +19,7 @@ python3 scripts/build-stt.py
 
 从新 checkout 准备的命令、模型版本与缺口见 [复现说明](reproducibility.md)
 
-构建前自行准备：
+构建前自行准备（构建脚本会一次查完，缺什么、该运行什么命令都会列出来，不替你安装）：
 
 - Python 3.11+ 与主环境 `.venv`：`funasr`、`torch`、`sherpa_onnx`、`soundfile`、`opencc`，原工程依赖见 `pyproject.toml` / `uv.lock`
 - MLX 环境 `.temp/playground/mlx-stt/.venv`：`mlx`、`mlx_audio`、`soundfile`、`opencc`，现有直接依赖见 `configs/stt-ui-requirements.txt`

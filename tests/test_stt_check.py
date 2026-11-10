@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import subprocess
 import sys
@@ -86,6 +87,44 @@ class CheckTest(unittest.TestCase):
         with patch('ai_voice.command.check.config', side_effect=ImportError('x')):
             report = Inspector('all').run()
         self.assertIn('build-stt.py', report['checks'][0]['hint'])
+
+
+spec = importlib.util.spec_from_file_location('build_stt', Path(__file__).resolve().parents[1] / 'scripts/build-stt.py')
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+
+
+class BuildPreflightTest(unittest.TestCase):
+    def test_empty_checkout_lists_everything_at_once(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(build, 'ROOT', Path(folder)), \
+                patch.object(build.shutil, 'which', return_value=None):
+            base = Path(folder)
+            problems = build.preflight(base / 'a/python', base / 'b/python', None)
+        self.assertEqual(problems[0], ('缺少 uv', 'brew install uv'))
+        text = build.describe(problems)
+        for part in ('brew install ffmpeg', 'uv sync --locked', '-r configs/stt-ui-requirements.txt', 'download_materials.py'):
+            self.assertIn(part, text)
+
+    def test_missing_modules_use_the_same_fix_as_stt_check_and_merge(self):
+        python, mlx = Path(sys.executable), Path(sys.executable)
+        with tempfile.TemporaryDirectory() as folder, patch.object(build, 'ROOT', Path(folder)), \
+                patch.object(build, 'WARMUP', 'w.wav'), patch.object(build, 'probe', side_effect=[['opencc'], ['mlx', 'mlx_audio']]), \
+                patch.object(build.shutil, 'which', return_value='/bin/uv'):
+            (Path(folder) / 'w.wav').touch()
+            problems = build.preflight(python, mlx, '/bin/ffmpeg')
+        self.assertEqual(problems[0][1], install('python.main', python, 'opencc'))
+        self.assertEqual(problems[1][1], problems[2][1])
+        self.assertEqual(build.describe(problems).count('stt-ui-requirements'), 1)
+
+    def test_probe_reports_missing_and_broken_interpreter(self):
+        self.assertEqual(build.probe(sys.executable, ['json', 'stt_missing_test_dependency']), ['stt_missing_test_dependency'])
+        self.assertEqual(build.probe(sys.executable, ['json']), [])
+        with tempfile.TemporaryDirectory() as folder:
+            broken = Path(folder) / 'python'
+            broken.write_text('#!/bin/sh\necho boom >&2\nexit 3\n')
+            broken.chmod(0o755)
+            with self.assertRaises(OSError):
+                build.probe(broken, ['json'])
 
 
 if __name__ == '__main__':
