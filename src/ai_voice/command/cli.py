@@ -297,7 +297,8 @@ def main():
         else:
             print(f"{args.model}{' 和整理模型' if args.tidy else ''} 已就绪 · 本次 {result['total_seconds']:.2f} 秒")
     except (Failure, OSError, ValueError) as error:
-        print(f"stt: {error}", file=sys.stderr)
+        wait = getattr(error, "details", {}).get("retry_after_seconds")
+        print(f"stt: {error}" + (f"，预计约 {wait} 秒后空闲" if wait else ""), file=sys.stderr)
         sys.exit(getattr(error, "code", 1))
     except KeyboardInterrupt:
         print("stt: 已断开等待；后台任务会完成或超时", file=sys.stderr)

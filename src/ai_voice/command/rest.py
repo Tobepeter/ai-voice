@@ -100,8 +100,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def fail(self, status, message, code=2):
-        self.reply(status, dict(error=message, code=code))
+    def fail(self, status, message, code=2, **details):
+        self.reply(status, dict(error=message, code=code, **details))
 
     def allowed(self):
         # 网页发起的请求带 Origin，DNS 重绑定的 Host 不是本机地址；这两条挡住浏览器，程序不受影响
@@ -115,7 +115,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             self.reply(200, self.server.owner.dispatch(payload))
         except Failure as error:
-            self.fail(STATUS.get(error.code, 500), str(error), error.code)
+            self.fail(STATUS.get(error.code, 500), str(error), error.code, **error.details)
         except Exception as error:
             self.fail(500, str(error), 1)
 
@@ -167,7 +167,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.fail(400, "不是合法的 UTF-8")
                 return
             except Failure as error:
-                self.fail(STATUS.get(error.code, 500), str(error), error.code)
+                self.fail(STATUS.get(error.code, 500), str(error), error.code, **error.details)
                 return
             self.run(payload)
         except OSError:

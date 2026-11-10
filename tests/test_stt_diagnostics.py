@@ -70,6 +70,46 @@ class DiagnosticsTest(unittest.TestCase):
                 self.assertEqual(daemon.snapshot()['last_task']['id'], result['task_id'])
                 self.assertTrue(daemon.snapshot()['last_task']['ok'])
 
+    def test_busy_failure_estimates_from_audio_length_and_last_speed(self):
+        request = dict(action='transcribe', model='qwen', protocol=1)
+        measured, entered, release = threading.Event(), threading.Event(), threading.Event()
+        with tempfile.TemporaryDirectory() as folder, patch.object(server, 'config', return_value={'build': 'test'}):
+            with server.Server(str(Path(folder) / 'daemon.sock')) as daemon:
+                def execute(*args):
+                    entered.set()
+                    measured.wait(2)
+                    daemon.engines.measure(3000)
+                    release.wait(2)
+                    return {'text': 'hello'}
+                daemon.engines.execute = execute
+                thread = threading.Thread(target=daemon.dispatch, args=(request,))
+                thread.start()
+                self.assertTrue(entered.wait(1))
+                def busy():
+                    with self.assertRaises(Failure) as caught:
+                        daemon.dispatch(request)
+                    self.assertEqual(caught.exception.code, 3)
+                    return caught.exception.details
+                try:
+                    # 切段完之前不知道音频多长
+                    details = busy()
+                    self.assertIsNone(details['retry_after_seconds'])
+                    self.assertEqual(details['task']['action'], 'transcribe')
+                    measured.set()
+                    for _ in range(100):
+                        if daemon.snapshot()['task'].get('audio_seconds'):
+                            break
+                        threading.Event().wait(0.01)
+                    details = busy()
+                    self.assertEqual(details['task']['audio_seconds'], 3000)
+                    self.assertIn(details['retry_after_seconds'], (99, 100))
+                    self.assertIn(daemon.snapshot()['task']['estimated_remaining_seconds'], (99, 100))
+                finally:
+                    release.set()
+                    thread.join()
+                # 太快的任务不把倍速带偏，封顶 100 倍
+                self.assertEqual(daemon.speed, 100)
+
 
 if __name__ == '__main__':
     unittest.main()

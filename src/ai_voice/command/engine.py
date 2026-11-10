@@ -51,6 +51,7 @@ class Engines:
         self.workers = {}
         self.ready = set()
         self.progress = lambda stage: None
+        self.measure = lambda seconds: None
 
     def loaded(self):
         return sorted(name for name, process in list(self.workers.items())
@@ -215,6 +216,9 @@ class Engines:
                         raise Failure(f"from {stream['start']} 超出音频长度 {length:.2f} 秒", 2)
                 self.progress("vad")
                 prepared = self.call("nano", dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
+                # 带整理的任务耗时主要看 4B 模型，按音频长度估不准，就不报了
+                if "duration" in prepared and not payload.get("tidy"):
+                    self.measure(prepared["duration"] - (stream["start"] if stream else 0))
                 self.progress("model_inference")
                 result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
                     hotwords=payload.get("hotwords", []), raw=payload.get("raw", False), system_prompt=prompt), deadline)

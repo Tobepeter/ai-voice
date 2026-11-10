@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import signal
 import socketserver
@@ -13,6 +14,10 @@ from .engine import Engines
 from .rest import open_rest
 from .runtime import (Failure, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
                       config, encode, file_lock, initialize, paths)
+
+# 预估剩余时间用的倍速：还没有实测时按 SPEED，几十秒以上的任务完成后换成它的实测值；
+# 没人声的长文件会快得离谱，MAX_SPEED 防止把后面的预估带偏
+SPEED, MAX_SPEED, SAMPLE_SECONDS = 30, 100, 30
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -31,6 +36,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.state_lock = threading.Lock()
         self.task = None
         self.last_task = None
+        self.speed = SPEED
         self.http = dict(url=None, port=None, error=None)
         super().__init__(address, Handler)
         self.timeout = 0.5
@@ -48,11 +54,31 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 return
         self.event("task_stage", task_id=identity, stage=stage)
 
+    def measure(self, seconds):
+        with self.state_lock:
+            if self.task:
+                self.task["audio_seconds"] = round(seconds, 1)
+
+    def remaining(self, task, now):
+        """还要多少秒，只是大概；切段完之前不知道音频多长，返回 None"""
+        audio = task.get("audio_seconds")
+        return None if audio is None else max(1, math.ceil(audio / self.speed - (now - task["clock"])))
+
+    def running(self):
+        """繁忙时告诉调用方在忙什么、大概还要多久，调用方自己决定等不等"""
+        if not self.task:
+            return dict(retry_after_seconds=None, task=None)
+        now = time.monotonic()
+        return dict(retry_after_seconds=self.remaining(self.task, now),
+                    task=dict(action=self.task["action"], stage=self.task["stage"], audio_seconds=self.task.get("audio_seconds"),
+                              elapsed_seconds=round(now - self.task["clock"], 3)))
+
     def snapshot(self):
         with self.state_lock:
             now = time.monotonic()
             task = dict(self.task) if self.task else None
             if task:
+                task["estimated_remaining_seconds"] = self.remaining(task, now)
                 task["elapsed_seconds"] = round(now - task.pop("clock"), 3)
             state = "stopping" if self.stopping.is_set() else (
                 "warming" if task and task["action"] == "warmup" else "tidying" if task and task["action"] == "tidy"
@@ -110,7 +136,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                             pending_idle_timeout_seconds=self.pending_idle_timeout,
                             message="仍在预热，已更新保留请求；完成后重新计时")
             if not self.busy.acquire(blocking=False):
-                raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3)
+                raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3, **self.running())
             self.pending_idle_timeout = idle_timeout
             self.task = dict(id=uuid.uuid4().hex[:12], action=action, model=payload.get("model"),
                              stage="preparing", started_at=datetime.now(timezone.utc).isoformat(), clock=time.monotonic())
@@ -119,6 +145,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             self.event("task_started", task_id=identity, action=action, model=payload.get("model"))
             try:
                 self.engines.progress = self.stage
+                self.engines.measure = self.measure
                 result = self.engines.execute(payload, time.monotonic() + TASK_TIMEOUT)
                 result["task_id"] = identity
             except Exception as error:
@@ -149,6 +176,8 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             task["elapsed_seconds"] = round(time.monotonic() - task.pop("clock"), 3)
             task.update(ok=ok, message=message, exit_code=code, finished_at=datetime.now(timezone.utc).isoformat())
             self.last_task = task
+            if ok and task.get("audio_seconds", 0) >= SAMPLE_SECONDS:
+                self.speed = min(MAX_SPEED, task["audio_seconds"] / max(task["elapsed_seconds"], 0.001))
             if ok and self.pending_idle_timeout is not None:
                 self.idle_timeout = self.pending_idle_timeout
             self.pending_idle_timeout = None
@@ -178,7 +207,7 @@ class Handler(socketserver.StreamRequestHandler):
             result = self.server.dispatch(payload)
             response = dict(ok=True, result=result)
         except Exception as error:
-            response = dict(ok=False, error=str(error), code=getattr(error, "code", 1))
+            response = dict(ok=False, error=str(error), code=getattr(error, "code", 1), **getattr(error, "details", {}))
         try:
             self.wfile.write(encode(response))
         except OSError:

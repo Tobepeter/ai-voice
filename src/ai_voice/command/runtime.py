@@ -18,9 +18,10 @@ PORT = 0x7374
 
 
 class Failure(RuntimeError):
-    def __init__(self, message, code=1):
+    def __init__(self, message, code=1, **details):
         super().__init__(message)
         self.code = code
+        self.details = details
 
 
 def stream_options(start, final):
@@ -75,7 +76,8 @@ def request(payload, timeout=TASK_TIMEOUT + 10):
         sock.sendall(encode(dict(payload, protocol=PROTOCOL)))
         response = receive(sock)
     if not response.get("ok"):
-        raise Failure(response.get("error", "后台错误"), response.get("code", 1))
+        raise Failure(response.get("error", "后台错误"), response.get("code", 1),
+                      **{key: response[key] for key in ("retry_after_seconds", "task") if key in response})
     return response["result"]
 
 

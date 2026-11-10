@@ -116,6 +116,12 @@ class RestTest(unittest.TestCase):
             result = self.call("POST", "/v1/transcribe", dict(audio="/a.wav"))
             self.assertEqual((result[0], result[1]["code"]), (status, code))
 
+    def test_busy_reply_says_how_long(self):
+        self.owner.error = Failure("繁忙", 3, retry_after_seconds=65, task=dict(action="transcribe", audio_seconds=3713))
+        status, body = self.call("POST", "/v1/transcribe", dict(audio="/a.wav"))[:2]
+        self.assertEqual((status, body["error"], body["code"]), (503, "繁忙", 3))
+        self.assertEqual((body["retry_after_seconds"], body["task"]["audio_seconds"]), (65, 3713))
+
     def test_busy_port_leaves_daemon_running_and_reports_why(self):
         other = Owner()
         self.assertIsNone(rest.open_rest(other, self.port))

@@ -214,6 +214,7 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 - URL 不走代理，最大 200 MB，下载到任务临时目录，任务结束删除
 - HTTP 来的音频只放行 wav、mp3、m4a、flac、ogg、aac，不让 FFmpeg 按播放列表读别的文件
 - 错误返回 `{"error": "原因", "code": 数字}`：参数错 400，Host / Origin 不对 403，繁忙或正在退出 503，超时 504，其他 500
+- 繁忙的 503 额外带 `retry_after_seconds` 和 `task`（`action`、`stage`、`audio_seconds`、`elapsed_seconds`），仍然立刻拒绝，不排队。`retry_after_seconds` 是按音频长度和上一个长任务的实测倍速算的大概时间，机器突然变忙时可能差几倍；还不知道音频多长、在整理或预热时为 `null`。`GET /v1/status` 的 `task` 里同样有 `audio_seconds` 和 `estimated_remaining_seconds`
 - 共用一个后台，`stt stop`、空闲退出时间、重新构建都对两边生效；重新构建后要 `stt stop`，否则 HTTP 继续跑旧代码
 - `--rules` 现在在后台执行，CLI 的结果不变
 
