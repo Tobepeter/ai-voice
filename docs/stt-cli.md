@@ -233,6 +233,7 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 | `required_for` | 依赖此条件的模型名列表 |
 | `path` | 相关解释器、工具、模型或目录路径（适用时） |
 | `details` | 模块检测信息或 required_files / missing_files 等细节（适用时） |
+| `hint` | 没通过时才有：修复办法，通常是要运行的命令。只是提示，stt 不会替你安装或下载 |
 
 状态码：OK、PYTHON_UNAVAILABLE、PYTHON_VERSION、DEPENDENCY_MISSING、DEPENDENCY_UNCHECKED、FFMPEG_UNAVAILABLE、MODEL_FILES_MISSING、CACHE_UNAVAILABLE、PLATFORM_UNSUPPORTED、ARCH_UNSUPPORTED、BUILD_CONFIG_MISSING
 
