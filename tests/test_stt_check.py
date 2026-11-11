@@ -97,7 +97,7 @@ class CheckTest(unittest.TestCase):
                 patch('ai_voice.command.check.build_models', return_value=['qwen']):
             report = Inspector('nano').run()
         self.assertEqual([(item['id'], item['code']) for item in report['checks']], [('build.nano', 'MODEL_NOT_IN_BUILD')])
-        self.assertIn('--models qwen,nano', report['checks'][0]['hint'])
+        self.assertIn('--dev --models qwen,nano', report['checks'][0]['hint'])
 
     def test_bundle_skips_python_environment_checks(self):
         with patch('ai_voice.command.check.config', return_value=dict(build='x', models=['qwen'])), \

@@ -92,8 +92,13 @@ def main(name):
                     result["simplification_seconds"] = time.perf_counter() - started
             response = dict(ok=True, result=result)
         except Exception as error:
+            private = isinstance(request, dict) and request.get('system_prompt')
+            if not private:
+                # 调用栈写进后台日志（stderr），排查时看 stt logs；带提示词的不写，免得内容进日志
+                import traceback
+                traceback.print_exc(file=sys.stderr)
             message = ('带提示词的转写失败；异常详情已隐藏，请检查环境或尝试不带提示词转写'
-                       if isinstance(request, dict) and request.get('system_prompt') else f"{type(error).__name__}: {error}")
+                       if private else f"{type(error).__name__}: {error}")
             response = dict(ok=False, error=message)
         finally:
             request = None

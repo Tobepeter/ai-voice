@@ -67,7 +67,7 @@ def models():
 
 def require_model(model):
     if model not in models():
-        raise Failure(f"这个构建没有包含 {model} 模型，只有 {'、'.join(models())}；要用请在开发版构建时加上它", 2)
+        raise Failure(f"这个构建没有包含 {model} 模型，只有 {'、'.join(models())}；要用请构建开发版：python3 scripts/build-stt.py --dev --models qwen,{model}", 2)
 
 
 def launcher(name=None):

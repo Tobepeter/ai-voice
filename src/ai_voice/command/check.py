@@ -116,7 +116,7 @@ class Inspector:
         for name in self.selected:
             if name not in included:
                 self.add(f'build.{name}', False, 'MODEL_NOT_IN_BUILD', f'这个构建没有包含 {name}，只有 {"、".join(included)}', [name],
-                         hint=f'用开发版构建并加上它：{at_root(BUILD)} --models {",".join([*included, name])}')
+                         hint=f'用开发版构建并加上它：{at_root(BUILD)} --dev --models {",".join([*included, name])}')
         self.selected = [name for name in self.selected if name in included]
         self.add('platform', platform.system() == 'Darwin', 'PLATFORM_UNSUPPORTED',
                  f'当前 {platform.system()}，此命令面向 macOS', MODELS, hint='目前只支持 macOS，没有其他系统的版本')

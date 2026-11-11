@@ -16,6 +16,8 @@
 
 在项目根目录执行；先自行准备 Python 3.11+、uv 和 PATH 中的 FFmpeg
 
+日常用的独立版只需要 uv：构建时按 `configs/stt-bundle-requirements.txt` 自动在 `.temp/build/stt-env` 建打包环境。下面两个环境给开发版和研究脚本用，预热录音的下载脚本也用主环境
+
 ```bash
 uv sync --locked --extra benchmark --extra materials
 uv venv --python 3.11 .temp/playground/mlx-stt/.venv

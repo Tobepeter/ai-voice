@@ -168,7 +168,7 @@ bash scripts/postprocess-ui.sh
 
 ## STT 构建
 
-`python3 scripts/build-stt.py`（或 `pnpm build:stt`）：构建忽略提交的 `dist/stt`，软链接到 `~/.local/bin/stt`。只使用已准备的环境，不安装依赖或下载模型。命令说明见 [stt](../docs/stt-cli.md)
+`python3 scripts/build-stt.py`（或 `pnpm build:stt`）：构建自带 Python 的独立版（`dist/bundle/stt`、`dist/stt-*.zip`），复制到 `~/.local/share/stt`，`~/.local/bin/stt` 是启动脚本；`--dev` 构建用工程环境的开发版 `dist/stt`。不下载模型。命令说明见 [stt](../docs/stt-cli.md)
 
 ## STT 研究与复现
 

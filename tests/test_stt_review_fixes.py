@@ -109,13 +109,14 @@ class ReviewFixTest(unittest.TestCase):
                      patch.object(builder.shutil, 'which', return_value=ffmpeg), \
                      patch.object(builder.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()):
                     run.return_value.returncode = 0
-                    builder.main([])
+                    builder.main(['--dev'])
                 with zipfile.ZipFile(root / 'dist/stt') as archive:
                     source = archive.read('ai_voice/command/build_config.py').decode()
                     settings.append(ast.literal_eval(source.split('=', 1)[1].strip()))
             self.assertNotEqual(settings[0]['build'], settings[1]['build'])
             self.assertEqual(settings[1]['ffmpeg'], '/b/ffmpeg')
-            self.assertEqual((home / '.local/bin/stt').resolve(), root / 'dist/stt')
+            # 开发版不再占用 ~/.local/bin/stt，那里留给独立版
+            self.assertFalse((home / '.local/bin/stt').exists())
 
 
 if __name__ == '__main__':

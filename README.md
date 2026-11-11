@@ -18,7 +18,7 @@ stt transcribe ./audio.wav --tidy --rules   # 可选：识别后用本地 4B 整
 
 首次准备环境、模型和预热音频见 [复现与环境准备](docs/reproducibility.md)，完成后再执行上面的构建命令
 
-构建自动软链接到 `~/.local/bin/stt`，产物 `dist/stt` 忽略提交。默认 Qwen，支持 Nano/sherpa；依赖与模型自行准备，缺失直接报错。详细命令、后台与缓存约定见 [stt 使用说明](docs/stt-cli.md)。这是使用固定本机 Python 环境的命令包，不包含 Python 运行时和模型
+构建出自带 Python 和依赖的独立版（约 480 MB，zip 约 190 MB），复制到 `~/.local/share/stt`，`~/.local/bin/stt` 是启动脚本；产物在 `dist/`，忽略提交。只带 Qwen，模型不打包，从 Hugging Face / 魔搭的标准缓存读，缺了直接报错，`stt check` 会给出下载命令。要比较 Nano / sherpa 用 `--dev` 构建开发版。详细命令、后台与缓存约定见 [stt 使用说明](docs/stt-cli.md)
 
 下方 `ai-voice` 命令是历史实验入口，与新 `stt` 的默认模型、离线加载和输出行为不同
 

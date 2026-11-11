@@ -1,0 +1,19 @@
+# 独立版 stt 的打包环境：只装默认 Qwen、切段和整理要用的，不装 torch、funasr、gradio
+# scripts/build-stt.py --bundle 会在 .temp/build/stt-env 里按这份建环境，版本和开发用的 MLX 环境一致
+mlx==0.32.4
+mlx-audio==0.6.3
+# 整理（--tidy）用的 4B 模型推理；模型本身不打包，从魔搭缓存读
+mlx-lm==0.32.2
+transformers==5.22.0
+numpy==2.5.4
+soundfile==0.14.0
+opencc-python-reimplemented==0.1.7
+# 切段：FSMN-VAD onnx 版
+onnxruntime==1.26.0
+kaldi-native-fbank==1.23.0
+pyyaml==6.0.3
+# 屏幕纠错的读音校验
+pypinyin==0.55.0
+# 只在打包时用
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10

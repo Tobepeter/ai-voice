@@ -1,8 +1,8 @@
 # stt 本机命令
 
-当前面向 macOS 本机使用，默认 Qwen3-ASR 0.6B 8bit / MLX，可选 Nano / sherpa。缺少依赖、环境或模型直接报错，不安装、不下载；CLI 模型进程禁止网络连接
+面向 macOS Apple 芯片，默认 Qwen3-ASR 0.6B 8bit / MLX。模型不打包，从 Hugging Face / 魔搭的标准缓存读，缺了直接报错，不安装、不下载；模型进程禁止网络连接
 
-## 构建与链接
+## 构建与安装
 
 在项目根目录执行一条命令：
 
@@ -11,21 +11,29 @@ python3 scripts/build-stt.py
 # 或 pnpm build:stt
 ```
 
-构建产物 `dist/stt` 已加入 Git 忽略；构建自动建立 `~/.local/bin/stt -> 本工程/dist/stt` 软链接。不会覆盖其他同名程序。将 `~/.local/bin` 放入 PATH 后即可任意目录调用；也可用完整路径 `~/.local/bin/stt`
+默认构建**独立版**：PyInstaller onedir，自带 Python 解释器和依赖，不引用工程目录里的任何路径，复制到哪都能跑。约 1 分钟，产物：
 
-产物是 Python zipapp，包含项目代码和预热录音，约 122 KiB；不是附带 Python / 推理库的独立二进制。构建固定当前工程两个 Python 环境和 FFmpeg 路径，移动工程或环境后需要重新构建。运行不读取源码目录；依赖与权重仍外置。构建标识覆盖代码、预热资源、运行配置与构建脚本；仅运行路径变化也会识别为不同构建。重新构建后运行 `stt stop` 结束旧版本后台，下一次调用自动启动新版本
+- `dist/bundle/stt/`：`stt` 启动程序、`_internal/`（解释器、依赖、后处理代码和配置、LoRA）、`manifest.json`（版本、构建号、平台、模型、接口的 schema_version），解压后约 480 MB
+- `dist/stt-<版本>-macos-arm64.zip` 和 `.sha256`：用 `ditto` 打包（onedir 里有符号链接），约 190 MB，给别的应用复制或发布用
+- 安装：复制到 `~/.local/share/stt/`，`~/.local/bin/stt` 是一小段启动脚本（不是软链接），只替换我们自己装的东西。`--no-install` 只构建不安装
 
-打包说明：zipapp 是 Python 可执行 ZIP 代码归档，运行时仍需要包外解释器。当前构建没有调用 PyInstaller。PyInstaller 会使用自己的启动与归档机制收集解释器和依赖，并非在 zipapp 上附加运行时；此前讨论的完整发行包尚未实现，116 KiB 不能当成完整运行环境的大小
+独立版只带 Qwen，整理（`--tidy`）和规则层都在；FFmpeg 不打包，按 PATH、`/opt/homebrew/bin`、`/usr/local/bin` 的顺序找，应用拉起时 PATH 很短也能找到。打包环境在 `.temp/build/stt-env`，依赖固定在 `configs/stt-bundle-requirements.txt`，没有 torch
+
+**开发版**（`--dev`）：Python zipapp，约 160 KiB，几秒构建完，用工程里的 MLX 环境，输出到 `dist/stt`，不动 `~/.local/bin/stt`。用来调试，或用 `--dev --models qwen,nano,sherpa` 比较模型，这时才需要主环境 `.venv`（`funasr`、`torch`、`sherpa_onnx`）；构建里没有的模型，运行时报「这个构建没有包含」。开发版和独立版共用一个后台，换着用之前先 `stt stop`
+
+构建标识覆盖代码、预热资源、运行配置与构建脚本。重新构建后运行 `stt stop` 结束旧版本后台，下一次调用自动启动新版本
 
 从新 checkout 准备的命令、模型版本与缺口见 [复现说明](reproducibility.md)
 
 构建前自行准备（构建脚本会一次查完，缺什么、该运行什么命令都会列出来，不替你安装）：
 
-- MLX 环境 `.temp/playground/mlx-stt/.venv`：后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`（`mlx`、`mlx_audio`、`onnxruntime`、`kaldi-native-fbank`、`opencc` 等）
-- 默认只带 Qwen。要比较 Nano / sherpa 时用 `python3 scripts/build-stt.py --models qwen,nano,sherpa`，这时才需要主环境 `.venv`（`funasr`、`torch`、`sherpa_onnx`，见 `pyproject.toml` / `uv.lock`）；构建里没有的模型，运行时报「这个构建没有包含」
-- PATH 中可用的 FFmpeg
+- 独立版：uv（自动按依赖清单建打包环境）
+- 开发版：MLX 环境 `.temp/playground/mlx-stt/.venv`，后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`
+- FFmpeg（运行时要用）
 - 预热物料 `data/input/zh-clean-001.wav`：已有 AISHELL 4.229 秒样本，来源见 `data/reports/materials-manifest.md`；构建时复制进命令包，运行不依赖原文件
-- 模型：Qwen 0.6B 8bit 固定 HF revision、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；带 Nano / sherpa 时另需它们的模型。缓存约定与既有实验相同
+- 模型：Qwen 0.6B 8bit 固定 HF revision、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；`stt check` 会给出下载命令
+
+同一段音频，环境里装没装 torch 结果可能差一两个字：Qwen 的特征提取有 torch 时走另一套实现。独立版没有 torch，中文固定集 16 个错，带 torch 的开发环境 15 个（共 565 字）
 
 切段用 FSMN-VAD 的 onnx 版（`src/ai_voice/vad`，改写自 funasr-onnx），按固定 1.5 秒停顿断句，不需要 torch。原来的 PyTorch 版默认开动态静音阈值，说话累计越久停顿越短也切，7 分钟拼接音频被切成 73 段、段边缘丢字；换成现在的做法后是 30 段，固定集错误率不变
 
@@ -243,7 +251,7 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 
 这是静态检查：模块可发现不保证所有原生库都能导入，文件存在不保证模型内容正确，目录权限预测不保证实际写入一定成功。需要真实加载与推理验收时再显式运行 warmup/transcribe
 
-边界：当前 zipapp 自己也依赖主 Python 解释器；若连启动 CLI 的解释器都已删除，shell 启动器只能打印原有错误并退出，无法运行 Python 生成此 JSON。检查可以结构化报告缺少 MLX 环境、其他依赖及模型，但不是脱离 Python 的诊断程序
+边界：独立版自带解释器和依赖，check 不逐个查模块，只报 `runtime` 一项；开发版 zipapp 依赖 MLX 环境的解释器，解释器都没了时 shell 启动器只能打印错误退出，无法生成此 JSON
 
 ## 后台与并发
 
@@ -292,7 +300,7 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 
 `last_task` 保留本次后台生命周期内最近一个实际执行任务的 id、阶段、起止时间、耗时、ok、exit_code、message；被繁忙拒绝的请求不会覆盖它。任务结束后 task=null。warmup/transcribe 的 --json 结果新增 task_id，可与状态、日志关联。状态快照可能在任务阶段切换时短暂滞后
 
-`stt info` 输出版本、构建标识、zipapp 包装形式、默认/支持模型及 Python、FFmpeg、Socket、缓存、日志路径；不进行依赖检查，检查请用 check
+`stt info` 输出版本、构建标识、包装形式（`pyinstaller` 独立版 / `zipapp` 开发版）、默认模型、这个构建带的模型及 Python、FFmpeg、Socket、缓存、日志路径；不进行依赖检查，检查请用 check
 
 `stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。日志文本混有第三方库输出和本程序 JSON 事件，不能把每行都当 JSON 解析
 

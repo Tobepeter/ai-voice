@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import zipapp
 from pathlib import Path
 
@@ -135,11 +136,129 @@ def chosen(value):
     return list(dict.fromkeys(names))
 
 
+VERSION = "0.1.0"
+BUNDLE_ENV = ".temp/build/stt-env"
+BUNDLE_NAME = f"stt-{VERSION}-macos-arm64"
+INSTALL = Path.home() / ".local/share/stt"
+LAUNCHER_MARK = "# stt launcher (ai-voice)"
+# PyInstaller 看不到的动态导入：模型按名字加载、后处理快照代码从数据目录导入
+HIDDEN = ["yaml", "pypinyin", "opencc", "mlx_lm.models.cache", "mlx_lm.sample_utils", "kaldi_native_fbank", "onnxruntime"]
+# mlx 的原生扩展初始化时会导入 mlx._reprlib_fix 这类小模块，静态分析看不到，整包收进来
+COLLECT = ["ai_voice", "mlx", "mlx_audio.stt.models.qwen3_asr", "mlx_lm"]
+DATA = ["opencc", "pypinyin", "mlx_audio"]
+EXCLUDE = ["torch", "torchaudio", "gradio", "pandas", "matplotlib", "tkinter", "IPython", "funasr", "sherpa_onnx"]
+
+
+def bundle_env():
+    """独立版的打包环境：按 configs/stt-bundle-requirements.txt 装，已经装好时几秒就过"""
+    env = ROOT / BUNDLE_ENV
+    if not shutil.which("uv"):
+        raise RuntimeError("缺少 uv：brew install uv")
+    if not (env / "bin/python").is_file():
+        subprocess.run(["uv", "venv", "-q", "--python", "3.12", str(env)], check=True)
+    subprocess.run(["uv", "pip", "install", "-q", "--python", str(env / "bin/python"), "-r",
+                    str(ROOT / "configs/stt-bundle-requirements.txt")], check=True)
+    return env / "bin/python"
+
+
+def home_relative(path):
+    """模型路径换成 ~ 开头，装到别人机器上按对方的用户目录找"""
+    if not path:
+        return path
+    try:
+        return "~/" + Path(path).relative_to(Path.home()).as_posix()
+    except ValueError:
+        return path
+
+
+def bundle(install):
+    """独立版：PyInstaller onedir，自带解释器和依赖，不引用工程里的任何路径；只带 Qwen，模型从标准缓存读"""
+    started = time.perf_counter()
+    if not (ROOT / WARMUP).is_file():
+        raise RuntimeError(describe([(f"缺少预热录音：{WARMUP}", hints.at_root(".venv/bin/python scripts/download_materials.py --only zh-clean-001"))]))
+    python = bundle_env()
+    work = ROOT / ".temp/build"
+    output = ROOT / "dist/bundle"
+    with tempfile.TemporaryDirectory(prefix="stt-bundle-") as folder:
+        stage = Path(folder)
+        package = stage / "ai_voice"
+        shutil.copytree(ROOT / "src/ai_voice", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        shutil.copy2(ROOT / WARMUP, package / "command/warmup.wav")
+        snapshot = snapshot_postprocess(python)
+        if snapshot:
+            shutil.copytree(ROOT / "dist/stt-postprocess", stage / "postprocess")
+            snapshot.update(code="@bundle/postprocess/code", configs="@bundle/postprocess/configs",
+                            adapter="@bundle/postprocess/lora" if snapshot["adapter"] else None, model=home_relative(snapshot["model"]))
+        settings = dict(kind="bundle", models=["qwen"], ffmpeg=None, postprocess=snapshot, version=VERSION)
+        settings["build"] = build_id(package, settings, Path(__file__))
+        (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")
+        entry = stage / "stt_main.py"
+        # 依赖里有人用 multiprocessing（资源追踪进程），打包后它会用 -c 参数重新启动程序本身，
+        # freeze_support 先把这类启动接走，不让它落到我们的命令解析
+        entry.write_text("import multiprocessing\nmultiprocessing.freeze_support()\n"
+                         "from ai_voice.command.cli import main\nmain()\n")
+        command = [str(python), "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--onedir", "--name", "stt",
+                   "--distpath", str(output), "--workpath", str(work / "work"), "--specpath", str(work), "--paths", str(stage),
+                   "--add-data", f"{package / 'command/warmup.wav'}:ai_voice/command"]
+        if snapshot:
+            command += ["--add-data", f"{stage / 'postprocess'}:postprocess"]
+        for name in HIDDEN:
+            command += ["--hidden-import", name]
+        for name in COLLECT:
+            command += ["--collect-submodules", name]
+        for name in DATA:
+            command += ["--collect-data", name]
+        command += ["--collect-binaries", "mlx", "--collect-data", "mlx"]
+        for name in EXCLUDE:
+            command += ["--exclude-module", name]
+        subprocess.run([*command, str(entry)], check=True, cwd=stage)
+    folder = output / "stt"
+    (folder / "manifest.json").write_text(json.dumps(dict(
+        name="stt", version=VERSION, build=settings["build"], platform="macos-arm64", models=settings["models"],
+        schema_version=dict(check=1, status=1, http="v1")), ensure_ascii=False, indent=2) + "\n")
+    archive = ROOT / f"dist/{BUNDLE_NAME}.zip"
+    archive.unlink(missing_ok=True)
+    # onedir 里有符号链接，用 ditto 打包，zip 命令会把它们变成重复文件
+    subprocess.run(["ditto", "-c", "-k", "--keepParent", str(folder), str(archive)], check=True)
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n")
+    size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file() and not p.is_symlink())
+    print(f"已构建独立版 {folder}（{size / 1024 ** 2:.0f} MB），压缩包 {archive.name}（{archive.stat().st_size / 1024 ** 2:.0f} MB），"
+          f"用时 {time.perf_counter() - started:.0f} 秒")
+    if install:
+        install_bundle(folder)
+
+
+def install_bundle(folder):
+    """复制到 ~/.local/share/stt，~/.local/bin/stt 换成一小段启动脚本（不是软链接）；只替换我们自己装的东西"""
+    link = Path.home() / ".local/bin/stt"
+    ours = link.is_symlink() and link.resolve() == (ROOT / "dist/stt").resolve()
+    if link.exists() and not link.is_symlink():
+        ours = LAUNCHER_MARK in link.read_text(errors="ignore")
+    if (link.exists() or link.is_symlink()) and not ours:
+        raise RuntimeError(f"拒绝覆盖已有命令：{link}")
+    staging = INSTALL.with_name(INSTALL.name + ".new")
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.copytree(folder, staging, symlinks=True)
+    shutil.rmtree(INSTALL, ignore_errors=True)
+    staging.rename(INSTALL)
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.write_text(f"#!/bin/sh\n{LAUNCHER_MARK}\nexec {shlex.quote(str(INSTALL / 'stt'))} \"$@\"\n")
+    link.chmod(0o755)
+    print(f"已安装到 {INSTALL}，命令 {link}；后台已运行时先 stt stop")
+
+
 def main(argv=None):
     import argparse
-    cli = argparse.ArgumentParser(description="构建开发版 stt：用工程里的 Python 环境，几秒完成")
-    cli.add_argument("--models", default="qwen", help="带哪些识别模型，逗号分隔，默认只有 qwen；nano、sherpa 要用主环境")
+    cli = argparse.ArgumentParser(description="构建 stt。默认构建自带 Python 的独立版（约 1 分钟）并安装到 ~/.local/share/stt；"
+                                              "--dev 构建用工程环境的开发版，几秒完成")
+    cli.add_argument("--no-install", action="store_true", help="只构建独立版和 zip（比如发布用），不复制到 ~/.local/share/stt")
+    cli.add_argument("--dev", action="store_true", help="构建开发版到 dist/stt：用工程里的 Python 环境，几秒完成，不动 ~/.local/bin/stt")
+    cli.add_argument("--models", default="qwen", help="开发版带哪些识别模型，逗号分隔，默认只有 qwen；nano、sherpa 要用主环境")
     args = cli.parse_args(argv)
+    if not args.dev:
+        return bundle(not args.no_install)
     models = chosen(args.models)
     extra = [name for name in models if name != "qwen"]
     python = ROOT / ".venv/bin/python"
@@ -149,9 +268,6 @@ def main(argv=None):
     if problems:
         raise RuntimeError(describe(problems))
     target = ROOT / "dist/stt"
-    link = Path.home() / ".local/bin/stt"
-    if (link.exists() or link.is_symlink()) and (not link.is_symlink() or link.resolve() != target):
-        raise RuntimeError(f"拒绝覆盖已有命令：{link}")
     target.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="stt-build-") as folder:
         stage = Path(folder)
@@ -173,12 +289,8 @@ def main(argv=None):
         archive.write_bytes(preamble + archive.read_bytes())
         archive.chmod(0o755)
         archive.replace(target)
-    link.parent.mkdir(parents=True, exist_ok=True)
-    if not link.is_symlink():
-        link.symlink_to(target)
-    print(f"已构建 {target} ({target.stat().st_size / 1024:.0f} KiB)，模型：{'、'.join(models)}")
-    print(f"已链接 {link} -> {target}")
-    print("使用 stt --help；重新构建后若后台已运行，请先 stt stop")
+    print(f"已构建开发版 {target} ({target.stat().st_size / 1024:.0f} KiB)，模型：{'、'.join(models)}")
+    print(f"直接运行 {target}；它和 ~/.local/bin/stt 共用一个后台，换着用之前先 stt stop")
 
 
 if __name__ == "__main__":
