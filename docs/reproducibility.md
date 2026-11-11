@@ -26,17 +26,17 @@ uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt
 
 转写后处理研究另需 `--extra postprocess`（mlx-lm），见 [配方](../scripts/research/postprocess/README.md)。主环境 `benchmark` extra 包含 OpenCC，构建需要它；仅 `uv sync` 不够。`materials` 用于准备预热样本。主环境有 `uv.lock`；MLX UI 仅固定直接依赖，不是完整传递依赖锁。历史 MLX 探针环境快照见 [mlx-requirements.txt](../data/reports/stt-evidence/mlx-requirements.txt)，它早于 UI / OpenCC，不能直接替代 UI 依赖文件
 
-自行准备以下全局模型缓存，必要文件检查清单在 [check.py](../src/ai_voice/command/check.py)。所有 CLI 模型路径固定于用户 HOME；不要为 CLI 改成任意临时下载目录
+自行准备以下全局模型缓存，必要文件、大小和 sha256 在 [catalog.py](../src/ai_voice/catalog.py)，`stt check` 缺什么会给出下载命令。缓存位置可以用 `HF_HOME` / `HF_HUB_CACHE` / `MODELSCOPE_CACHE` 改，规则和两个平台的库一致
 
 | 模型 | 来源 / 版本 | 默认缓存 |
 |---|---|---|
-| Qwen | HF `mlx-community/Qwen3-ASR-0.6B-8bit`，`89e96d92ba34aca20b3e29fb10cc284097d1219f` | `~/.cache/huggingface/hub` |
+| Qwen | 魔搭 `mlx-community/Qwen3-ASR-0.6B-8bit`（master，文件和 HF 一致）或 HF 同名，`89e96d92ba34aca20b3e29fb10cc284097d1219f` | `~/.cache/modelscope/hub/models` 或 `~/.cache/huggingface/hub` |
 | sherpa SenseVoice INT8 | HF `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，`2365baeacb507f821a0c8120fcee3d484dba7a07` | 同上 |
 | Nano | ModelScope `FunAudioLLM/Fun-ASR-Nano-2512`，主权重 SHA256 `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499` | `~/.cache/modelscope/hub/models` |
 | stt 切段 FSMN-VAD（onnx） | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`，用其中的 `model_quant.onnx` | 同上 |
 | 研究脚本的 FSMN-VAD（PyTorch） | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-pytorch`，stt 不再用 | 同上 |
 
-下载可以手动调用平台的 `snapshot_download`；HF 指定表中 revision，ModelScope 保留原缓存目录层级。Nano 主权重哈希由 [适配器](../src/ai_voice/stt/engines/funasr_models.py)校验，HF 同名 Nano 权重不能替代。ModelScope 的完整配置/分词器和 VAD 尚没有完整冻结清单，这是跨机器精确复现的缺口。`stt check` 仅查文件存在与可读，不证明内容或哈希正确
+下载可以手动调用平台的 `snapshot_download`；HF 指定表中 revision，ModelScope 保留原缓存目录层级。Nano 主权重哈希由 [适配器](../src/ai_voice/stt/engines/funasr_models.py)校验，HF 同名 Nano 权重不能替代。ModelScope 的完整配置/分词器和 VAD 尚没有完整冻结清单，这是跨机器精确复现的缺口。`stt check` 只查文件在不在、大小对不对，不算哈希
 
 准备预热录音：
 
@@ -57,7 +57,7 @@ python3 scripts/build-stt.py
 ~/.local/bin/stt stop
 ```
 
-构建产物是绑定当前两个环境绝对路径的 zipapp，不含 Python 和模型；移动工程后重建。自动软链接到 `~/.local/bin/stt`，不覆盖其他同名命令。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台；后处理调试台用 `bash scripts/postprocess-ui.sh`，同一个 MLX UI 环境，另需 mlx-lm（已写进 UI 依赖文件），语音层直接调用已安装的 `stt`
+默认产物是自带 Python 和依赖的独立版，复制到 `~/.local/share/stt`，`~/.local/bin/stt` 是启动脚本，不覆盖其他同名命令；不含模型。`--dev` 构建的开发版 zipapp 绑定工程里的环境，移动工程后要重建。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台；后处理调试台用 `bash scripts/postprocess-ui.sh`，同一个 MLX UI 环境，另需 mlx-lm（已写进 UI 依赖文件），语音层直接调用已安装的 `stt`
 
 ## 重跑研究
 

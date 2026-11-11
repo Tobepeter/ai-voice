@@ -53,11 +53,12 @@ class Worker:
         import soundfile as sf
         started = time.perf_counter()
         if self.vad is None:
-            from ai_voice.vad import FILES, MODEL, FsmnVad
-            for filename in FILES:
-                if not (MODEL / filename).is_file():
-                    raise FileNotFoundError(f"缺少 VAD 文件：{MODEL / filename}")
-            self.vad = FsmnVad()
+            from ai_voice import catalog
+            from ai_voice.vad import FsmnVad
+            _, folder, missing = catalog.locate("vad")
+            if missing:
+                raise FileNotFoundError(f"缺少 VAD 文件：{folder / missing[0]}，运行 stt check 看下载办法")
+            self.vad = FsmnVad(folder)
         loaded = time.perf_counter() - started
         samples, rate = sf.read(audio, dtype="float32")
         assert rate == 16000 and samples.ndim == 1
@@ -107,11 +108,11 @@ class Worker:
         if self.model is None:
             if self.name == "qwen":
                 from mlx_audio.stt import load
-                path = Path.home() / ".cache/huggingface/hub/models--mlx-community--Qwen3-ASR-0.6B-8bit/snapshots/89e96d92ba34aca20b3e29fb10cc284097d1219f"
-                if self.local_only:
-                    for filename in ("model.safetensors", "config.json", "vocab.json", "merges.txt", "preprocessor_config.json", "tokenizer_config.json"):
-                        if not (path / filename).is_file():
-                            raise FileNotFoundError(f"缺少 Qwen 文件：{path / filename}")
+                from ai_voice import catalog
+                # 魔搭或 Hugging Face 缓存里哪份齐了用哪份，缓存位置跟着 HF_HOME / MODELSCOPE_CACHE 走
+                _, path, missing = catalog.locate("qwen")
+                if self.local_only and missing:
+                    raise FileNotFoundError(f"缺少 Qwen 文件：{path / missing[0]}，运行 stt check 看下载办法")
                 self.model = load(str(path))
             elif self.name == "nano":
                 self.init_torch()

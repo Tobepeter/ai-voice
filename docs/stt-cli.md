@@ -31,7 +31,7 @@ python3 scripts/build-stt.py
 - 开发版：MLX 环境 `.temp/playground/mlx-stt/.venv`，后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`
 - FFmpeg（运行时要用）
 - 预热物料 `data/input/zh-clean-001.wav`：已有 AISHELL 4.229 秒样本，来源见 `data/reports/materials-manifest.md`；构建时复制进命令包，运行不依赖原文件
-- 模型：Qwen 0.6B 8bit 固定 HF revision、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；`stt check` 会给出下载命令
+- 模型：Qwen 0.6B 8bit（魔搭或 HF 固定 revision，哪份齐了用哪份）、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；来源、大小、sha256 和本机目录见 `stt check`，清单在 `src/ai_voice/catalog.py`
 
 同一段音频，环境里装没装 torch 结果可能差一两个字：Qwen 的特征提取有 torch 时走另一套实现。独立版没有 torch，中文固定集 16 个错，带 torch 的开发环境 15 个（共 565 字）
 
@@ -232,22 +232,52 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 
 `stt check` 默认输出 JSON，也接受 `--json`；`--model all|qwen|nano|sherpa` 限定范围，默认 all。退出码 0 表示所选范围的静态检查通过，1 表示有检查失败，2 表示命令用法错误
 
-顶层字段：`schema_version: 1`、`scope`、`level: "static"`、`ok`、`message`、`checks`。每条检查包含：
+顶层字段（`schema_version: 2`，在 1 的基础上只加字段）：
 
 | 字段 | 含义 |
 |---|---|
-| `id` | 稳定的检查标识，如 python.main、python.mlx.mlx_audio、model.qwen、cache.tmp |
+| `scope`、`level: "static"`、`ok`、`message`、`checks` | 同 1 |
+| `default_model` | 不传 `--model` 时用的模型，现在是 qwen |
+| `ready_models` | 所选范围里相关检查全部通过、现在就能用的模型 |
+| `missing` | 没通过的检查摘要：id、kind、code、required_for、required_for_default、hint；模型类另有 model、size_bytes（还要下多少）、expected_path、files（缺的文件）、repo_id、hub |
+| `download_bytes` | `missing` 里模型还要下载的字节数合计 |
+| `caches` | huggingface / modelscope 两个缓存的实际目录 `path`、起作用的环境变量 `env`（没设为 null）和支持的变量名 |
+
+每条检查包含：
+
+| 字段 | 含义 |
+|---|---|
+| `id` | 稳定的检查标识，如 runtime、python.mlx.mlx_audio、model.qwen、cache.tmp |
+| `kind` | platform / dependency / ffmpeg / model / cache / build，给界面分类用 |
 | `status` | ok / error |
 | `code` | 可供程序判断的状态码 |
 | `message` | 给人阅读的说明，不建议程序解析此文案 |
 | `required_for` | 依赖此条件的模型名列表 |
+| `required_for_default` | 默认模型是否需要它 |
 | `path` | 相关解释器、工具、模型或目录路径（适用时） |
-| `details` | 模块检测信息或 required_files / missing_files 等细节（适用时） |
-| `hint` | 没通过时才有：修复办法，通常是要运行的命令。只是提示，stt 不会替你安装或下载 |
+| `details` | 模块检测信息（适用时） |
+| `model` | 模型类才有，见下表 |
+| `hint` | 没通过时才有：修复办法，通常是要运行的命令，只给人看。stt 不会替你安装或下载 |
 
-状态码：OK、PYTHON_UNAVAILABLE、PYTHON_VERSION、DEPENDENCY_MISSING、DEPENDENCY_UNCHECKED、FFMPEG_UNAVAILABLE、MODEL_FILES_MISSING、CACHE_UNAVAILABLE、PLATFORM_UNSUPPORTED、ARCH_UNSUPPORTED、BUILD_CONFIG_MISSING
+`model` 字段：
 
-检查不会启动后台、加载模型、下载/安装、创建缓存目录或试写文件；只在固定解释器内运行轻量模块发现探针，并执行 FFmpeg -version，各子进程最多 5 秒。模型检查采用约定的全局缓存路径，报告必要文件缺失、空文件或不可读；不校验权重哈希。目录权限只是只读权限预判
+| 字段 | 含义 |
+|---|---|
+| `key`、`name` | qwen / vad / nano / sherpa 和显示名 |
+| `hub`、`repo_id`、`revision` | 推荐的那个来源；已经齐了就是正在用的那个 |
+| `expected_path` | 文件该放的目录。齐了就是正在用的目录；都不齐时优先报已经下了一部分的来源，否则报第一个来源 |
+| `size_bytes`、`missing_bytes` | 必要文件总大小、还缺多少 |
+| `files` | 每个必要文件的 name、size_bytes、sha256、present |
+| `missing_files` | 缺少、不可读或大小对不上的文件 |
+| `sources` | 全部来源，魔搭在前：hub、repo_id、revision、path（这个来源对应的本机目录）、base_url（拼上文件名就是下载地址） |
+
+调用方可以按 `hint` 跑命令，也可以自己按 `base_url + 文件名` 下载，放进 `expected_path`，用 sha256 校验。任何一个来源的目录齐了都能用，Qwen 魔搭 master 和 HF 固定提交的文件逐字节一致
+
+缓存位置跟 huggingface_hub、modelscope 的规则一致：`HF_HUB_CACHE` > `HF_HOME/hub` > `~/.cache/huggingface/hub`；`MODELSCOPE_CACHE/models` > `~/.cache/modelscope/hub/models`。魔搭把名字里的点号存成 `___`，所以 Qwen 的魔搭目录是 `mlx-community/Qwen3-ASR-0___6B-8bit`。check 和后台用的是各自进程的环境变量，后台由谁先启动就按谁的环境找模型；改了变量要先 `stt stop`
+
+状态码：OK、PYTHON_UNAVAILABLE、PYTHON_VERSION、DEPENDENCY_MISSING、DEPENDENCY_UNCHECKED、FFMPEG_UNAVAILABLE、MODEL_FILES_MISSING、MODEL_NOT_IN_BUILD、CACHE_UNAVAILABLE、PLATFORM_UNSUPPORTED、ARCH_UNSUPPORTED、BUILD_CONFIG_MISSING
+
+检查不会启动后台、加载模型、下载/安装、创建缓存目录或试写文件；只在固定解释器内运行轻量模块发现探针，并执行 FFmpeg -version，各子进程最多 5 秒。模型检查报告必要文件缺失、不可读或大小不对；不算哈希。目录权限只是只读权限预判
 
 这是静态检查：模块可发现不保证所有原生库都能导入，文件存在不保证模型内容正确，目录权限预测不保证实际写入一定成功。需要真实加载与推理验收时再显式运行 warmup/transcribe
 
@@ -300,7 +330,7 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 
 `last_task` 保留本次后台生命周期内最近一个实际执行任务的 id、阶段、起止时间、耗时、ok、exit_code、message；被繁忙拒绝的请求不会覆盖它。任务结束后 task=null。warmup/transcribe 的 --json 结果新增 task_id，可与状态、日志关联。状态快照可能在任务阶段切换时短暂滞后
 
-`stt info` 输出版本、构建标识、包装形式（`pyinstaller` 独立版 / `zipapp` 开发版）、默认模型、这个构建带的模型及 Python、FFmpeg、Socket、缓存、日志路径；不进行依赖检查，检查请用 check
+`stt info` 输出版本、构建标识、包装形式（`pyinstaller` 独立版 / `zipapp` 开发版）、默认模型、这个构建带的模型及 Python、FFmpeg、Socket、缓存、日志路径和模型缓存目录（`paths.model_caches`）；不进行依赖检查，检查请用 check
 
 `stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。日志文本混有第三方库输出和本程序 JSON 事件，不能把每行都当 JSON 解析
 

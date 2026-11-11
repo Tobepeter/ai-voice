@@ -13,8 +13,7 @@ import numpy as np
 
 from .e2e_vad import E2EVadModel
 
-MODEL = Path.home() / ".cache/modelscope/hub/models/iic/speech_fsmn_vad_zh-cn-16k-common-onnx"
-FILES = ["model_quant.onnx", "config.yaml", "am.mvn"]
+# 模型目录、文件和来源见 ai_voice/catalog.py
 # 停顿多久算一句结束。1.5 秒时短句的切法和原来一样，7 分钟拼接从 71 段降到 22 段，固定集错误数不变
 SILENCE_MS = 1500
 
@@ -32,10 +31,13 @@ def load_cmvn(path):
 
 
 class FsmnVad:
-    def __init__(self, folder=MODEL, silence_ms=SILENCE_MS, longest_ms=3600000, threads=4):
+    def __init__(self, folder=None, silence_ms=SILENCE_MS, longest_ms=3600000, threads=4):
         import kaldi_native_fbank as knf
         import onnxruntime as ort
         import yaml
+        if folder is None:
+            from ai_voice import catalog
+            folder = catalog.path("vad")
         folder = Path(folder)
         config = yaml.safe_load((folder / "config.yaml").read_text())
         front = config["frontend_conf"]

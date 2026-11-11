@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import sys
 
+from ai_voice import catalog
+
 from .runtime import Failure, bundled, config, models, paths, probe
 
 
@@ -10,14 +12,15 @@ def info():
     root, run, tmp = paths()
     settings = config()
     return dict(schema_version=1, version='0.1.0', build=settings['build'],
-        packaging='pyinstaller' if bundled() else 'zipapp', default_model='qwen', models=models(),
+        packaging='pyinstaller' if bundled() else 'zipapp', default_model=catalog.DEFAULT, models=models(),
         capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
                           system_prompt=dict(local_only=True, models=['qwen']),
                           screen_fix=dict(local_only=True, requires=['tidy', 'context_stdin'],
                                           available=bool((config().get('postprocess') or {}).get('screen')))),
         paths=dict(cache=str(root), runtime=str(run), temp=str(tmp), socket=str(run / 'daemon.sock'),
                    log=str(run / 'daemon.log'), python=sys.executable if bundled() else settings['python'],
-                   workers={} if bundled() else settings.get('workers', {}), ffmpeg=settings.get('ffmpeg')))
+                   workers={} if bundled() else settings.get('workers', {}), ffmpeg=settings.get('ffmpeg'),
+                   model_caches=catalog.caches()))
 
 
 def status():

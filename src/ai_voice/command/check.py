@@ -8,14 +8,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ai_voice import catalog
+
 from .hints import BUILD, ENV_SETUP, at_root, install
 from .runtime import Failure, bundled, config, paths
 from .runtime import models as build_models
 from .runtime import find_ffmpeg
 
 MODELS = ['qwen', 'nano', 'sherpa']
-# 和 ai_voice.vad 里的一致；这里不导入它，免得 check 把 numpy 带进来
-VAD_FILES = ['model_quant.onnx', 'config.yaml', 'am.mvn']
+DEFAULT = catalog.DEFAULT
+# 给界面分类用，按 id 的前缀定
+KINDS = dict(platform='platform', architecture='platform', runtime='dependency', python='dependency',
+             ffmpeg='ffmpeg', model='model', cache='cache', build='build')
 PROBE = '''
 import importlib.util,json,sys
 modules=json.loads(sys.argv[1])
@@ -35,12 +39,14 @@ def tool(executable, name, fallback):
     return str(path) if path and path.is_file() else fallback
 
 
-def huggingface(executable, repository, revision):
-    return f"{tool(executable, 'hf', 'uvx --from huggingface_hub hf')} download {repository} --revision {revision}"
-
-
-def modelscope(executable, repository):
-    return f"{tool(executable, 'modelscope', 'uvx modelscope')} download --model {repository}"
+def download(executable, source, names):
+    """下载缺的那几个文件；用了缓存环境变量时带上，免得复制到别的终端下到默认位置"""
+    if source['hub'] == 'huggingface':
+        command = f"{tool(executable, 'hf', 'uvx --from huggingface_hub hf')} download {source['repo_id']} {' '.join(names)} --revision {source['revision']}"
+    else:
+        command = f"{tool(executable, 'modelscope', 'uvx modelscope')} download --model {source['repo_id']} {' '.join(names)}"
+    env = catalog.caches()[source['hub']]['env']
+    return f"{env}={os.environ[env]} {command}" if env else command
 
 
 class Inspector:
@@ -52,8 +58,9 @@ class Inspector:
     def add(self, identity, ok, code, message, required_for, hint=None, **extra):
         if not set(required_for).intersection(self.selected):
             return
-        item = dict(id=identity, status='ok' if ok else 'error',
-            code='OK' if ok else code, message=message, required_for=required_for, **extra)
+        item = dict(id=identity, kind=KINDS[identity.split('.')[0]], status='ok' if ok else 'error',
+            code='OK' if ok else code, message=message, required_for=required_for,
+            required_for_default=DEFAULT in required_for, **extra)
         if hint and not ok:
             item['hint'] = hint
         self.checks.append(item)
@@ -86,21 +93,26 @@ class Inspector:
                 self.add(f'{identity}.{name}', False, 'DEPENDENCY_UNCHECKED',
                          f'环境不可用，无法检查 {name}', models, hint='先解决这个 Python 环境的问题', path=executable)
 
-    def files(self, identity, folder, names, required, hint=None):
+    def model(self, key, required, executable):
+        """模型文件在不在、去哪下；目录跟着 HF_HOME / MODELSCOPE_CACHE 走，和运行时取的是同一个"""
         if not set(required).intersection(self.selected):
             return
-        missing = []
-        for name in names:
-            path = folder / name
-            try:
-                valid = path.is_file() and path.stat().st_size > 0 and os.access(path, os.R_OK)
-            except OSError:
-                valid = False
-            if not valid:
-                missing.append(name)
-        self.add(identity, not missing, 'MODEL_FILES_MISSING',
-            '必要文件存在且可读（未校验哈希或加载）' if not missing else '缺少、空白或不可读的模型文件，请自行准备',
-            required, hint=hint, path=str(folder), details=dict(required_files=names, missing_files=missing))
+        source, folder, missing = catalog.locate(key)
+        files = catalog.FILES[key]
+        sizes = {name: size for name, size, _ in files}
+        sources = [dict(hub=item['hub'], repo_id=item['repo_id'], revision=item['revision'],
+                        path=str(catalog.source_path(item)), base_url=catalog.file_url(item, ''))
+                   for item in catalog.MODELS[key]['sources']]
+        info = dict(key=key, name=catalog.MODELS[key]['name'], hub=source['hub'], repo_id=source['repo_id'],
+                    revision=source['revision'], expected_path=str(folder),
+                    size_bytes=sum(sizes.values()), missing_bytes=sum(sizes[name] for name in missing),
+                    files=[dict(name=name, size_bytes=size, sha256=digest, present=name not in missing)
+                           for name, size, digest in files],
+                    missing_files=missing, sources=sources)
+        self.add(f'model.{key}', not missing, 'MODEL_FILES_MISSING',
+            '必要文件齐全、大小对得上（未校验哈希或加载）' if not missing else
+            f'缺 {len(missing)} 个模型文件，约 {info["missing_bytes"] / 1e6:.0f} MB，放到 expected_path 下即可',
+            required, hint=download(executable, source, missing), path=str(folder), model=info)
 
     def run(self):
         try:
@@ -143,25 +155,11 @@ class Inspector:
             self.add('ffmpeg', valid, 'FFMPEG_UNAVAILABLE', message or 'FFmpeg 无法执行', MODELS, hint=ffmpeg_hint, path=ffmpeg)
         except (OSError, subprocess.TimeoutExpired, Failure) as error:
             self.add('ffmpeg', False, 'FFMPEG_UNAVAILABLE', f'FFmpeg 不可用：{error}', MODELS, hint=ffmpeg_hint)
-        home = Path.home()
-        hub = home / '.cache/huggingface/hub'
-        ms = home / '.cache/modelscope/hub/models'
-        qwen, sherpa = '89e96d92ba34aca20b3e29fb10cc284097d1219f', '2365baeacb507f821a0c8120fcee3d484dba7a07'
-        sherpa_repository = 'csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17'
         mlx, main = workers.get('qwen'), workers.get('nano') or workers.get('sherpa')
-        self.files('model.vad', ms / 'iic/speech_fsmn_vad_zh-cn-16k-common-onnx', VAD_FILES, MODELS,
-                   hint=modelscope(main or mlx, 'iic/speech_fsmn_vad_zh-cn-16k-common-onnx'))
-        self.files('model.qwen', hub / f'models--mlx-community--Qwen3-ASR-0.6B-8bit/snapshots/{qwen}',
-                   ['model.safetensors', 'config.json', 'vocab.json', 'merges.txt', 'preprocessor_config.json', 'tokenizer_config.json'], ['qwen'],
-                   hint=huggingface(mlx, 'mlx-community/Qwen3-ASR-0.6B-8bit', qwen))
-        self.files('model.nano', ms / 'FunAudioLLM/Fun-ASR-Nano-2512',
-                   ['model.pt', 'configuration.json', 'config.yaml', 'multilingual.tiktoken'] +
-                   [f'Qwen3-0.6B/{name}' for name in ['tokenizer.json', 'config.json', 'tokenizer_config.json',
-                    'generation_config.json', 'merges.txt', 'vocab.json']], ['nano'],
-                   hint=modelscope(main, 'FunAudioLLM/Fun-ASR-Nano-2512'))
-        self.files('model.sherpa', hub / f'models--csukuangfj--sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/snapshots/{sherpa}',
-                   ['model.int8.onnx', 'tokens.txt', 'LICENSE'], ['sherpa'],
-                   hint=huggingface(main, sherpa_repository, sherpa))
+        self.model('vad', MODELS, main or mlx)
+        self.model('qwen', ['qwen'], mlx)
+        self.model('nano', ['nano'], main)
+        self.model('sherpa', ['sherpa'], main)
         for name, target in zip(['root', 'run', 'tmp'], paths()):
             ancestor = target
             while not ancestor.exists() and ancestor != ancestor.parent:
@@ -174,10 +172,23 @@ class Inspector:
 
     def report(self):
         ok = all(item['status'] == 'ok' for item in self.checks)
-        failed = sum(item['status'] != 'ok' for item in self.checks)
-        return dict(schema_version=1, scope=self.scope, level='static', ok=ok,
-                    message='静态检查通过；未验证模型加载或推理' if ok else f'{failed} 项检查未通过，请自行准备所需环境或文件，修复办法见各项的 hint',
-                    checks=self.checks)
+        failed = [item for item in self.checks if item['status'] != 'ok']
+        ready = [name for name in self.selected if name in MODELS and
+                 all(item['status'] == 'ok' for item in self.checks if name in item['required_for'])]
+        missing = []
+        for item in failed:
+            entry = dict(id=item['id'], kind=item['kind'], code=item['code'], required_for=item['required_for'],
+                         required_for_default=item['required_for_default'], hint=item.get('hint'))
+            if 'model' in item:
+                model = item['model']
+                entry.update(model=model['key'], size_bytes=model['missing_bytes'], expected_path=model['expected_path'],
+                             files=model['missing_files'], repo_id=model['repo_id'], hub=model['hub'])
+            missing.append(entry)
+        return dict(schema_version=2, scope=self.scope, level='static', ok=ok,
+                    message='静态检查通过；未验证模型加载或推理' if ok else f'{len(failed)} 项检查未通过，修复办法见各项的 hint',
+                    default_model=DEFAULT, ready_models=ready, missing=missing,
+                    download_bytes=sum(entry.get('size_bytes', 0) for entry in missing),
+                    caches=catalog.caches(), checks=self.checks)
 
 
 def inspect(scope='all'):

@@ -7,34 +7,67 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from ai_voice import catalog
 from ai_voice.command.check import Inspector, install
 from ai_voice.command.runtime import Failure
 
 
+def catalog_size(key):
+    return sum(size for _, size, _ in catalog.FILES[key])
+
+
 class CheckTest(unittest.TestCase):
+    def caches(self, folder):
+        return patch.dict('os.environ', dict(HF_HOME=str(Path(folder) / 'hf'), MODELSCOPE_CACHE=str(Path(folder) / 'ms')))
+
     def test_selected_model_ignores_unrelated_missing_files(self):
         check = Inspector('qwen')
-        with tempfile.TemporaryDirectory() as folder:
-            check.files('model.nano', Path(folder), ['missing'], ['nano'])
+        with tempfile.TemporaryDirectory() as folder, self.caches(folder):
+            check.model('nano', ['nano'], None)
             self.assertEqual(check.checks, [])
-            check.files('model.vad', Path(folder), ['model.pt'], ['qwen', 'nano', 'sherpa'])
+            check.model('vad', ['qwen', 'nano', 'sherpa'], None)
             report = check.report()
-            self.assertFalse(report['ok'])
-            self.assertEqual(report['checks'][0]['details']['missing_files'], ['model.pt'])
-            self.assertEqual(report['checks'][0]['code'], 'MODEL_FILES_MISSING')
+        self.assertFalse(report['ok'])
+        item = report['checks'][0]
+        self.assertEqual((item['kind'], item['code'], item['required_for_default']), ('model', 'MODEL_FILES_MISSING', True))
+        self.assertEqual(item['model']['missing_files'], ['model_quant.onnx', 'config.yaml', 'am.mvn'])
+        self.assertEqual(report['missing'][0]['size_bytes'], catalog_size('vad'))
+        self.assertEqual(report['download_bytes'], catalog_size('vad'))
+        self.assertEqual(report['ready_models'], [])
 
-    def test_empty_model_is_reported_without_writing(self):
-        check = Inspector('qwen')
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / 'model.pt'
-            path.touch()
-            check.files('model.qwen', Path(folder), ['model.pt'], ['qwen'])
-            self.assertFalse(check.report()['ok'])
-            self.assertEqual(path.stat().st_size, 0)
-            path.write_bytes(b'weights')
+    def test_wrong_size_counts_as_missing_and_partial_download_is_preferred(self):
+        with tempfile.TemporaryDirectory() as folder, self.caches(folder):
+            ms = Path(folder) / 'ms/models/mlx-community/Qwen3-ASR-0___6B-8bit'
+            ms.mkdir(parents=True)
+            (ms / 'preprocessor_config.json').write_bytes(b'x' * 330)
+            (ms / 'config.json').write_bytes(b'short')
             check = Inspector('qwen')
-            check.files('model.qwen', Path(folder), ['model.pt'], ['qwen'])
-            self.assertTrue(check.report()['ok'])
+            check.model('qwen', ['qwen'], None)
+            model = check.checks[0]['model']
+            self.assertEqual(model['expected_path'], str(ms))
+            self.assertEqual(model['hub'], 'modelscope')
+            self.assertIn('config.json', model['missing_files'])
+            self.assertNotIn('preprocessor_config.json', model['missing_files'])
+            self.assertEqual([source['hub'] for source in model['sources']], ['modelscope', 'huggingface'])
+            # 用了环境变量时命令里带上，粘到别的终端也下到同一个地方
+            self.assertTrue(check.checks[0]['hint'].startswith(f"MODELSCOPE_CACHE={Path(folder) / 'ms'} uvx modelscope download"))
+            self.assertNotIn('preprocessor_config.json', check.checks[0]['hint'])
+
+    def test_complete_huggingface_cache_is_ready(self):
+        with tempfile.TemporaryDirectory() as folder, self.caches(folder):
+            hf = Path(folder) / 'hf/hub/models--mlx-community--Qwen3-ASR-0.6B-8bit/snapshots/89e96d92ba34aca20b3e29fb10cc284097d1219f'
+            hf.mkdir(parents=True)
+            for name, size, _ in catalog.FILES['qwen']:
+                with open(hf / name, 'wb') as file:
+                    file.truncate(size)
+            check = Inspector('qwen')
+            check.model('qwen', ['qwen'], None)
+            report = check.report()
+            self.assertTrue(report['ok'])
+            self.assertEqual(report['checks'][0]['model']['expected_path'], str(hf))
+            self.assertEqual(catalog.path('qwen'), hf)
+        self.assertEqual(report['ready_models'], ['qwen'])
+        self.assertNotIn('hint', report['checks'][0])
 
     def test_broken_python_and_timeout_are_structured(self):
         for error in [FileNotFoundError('missing'), subprocess.TimeoutExpired('python', 5)]:
@@ -71,24 +104,33 @@ class CheckTest(unittest.TestCase):
             main, mlx = str(base / 'none/bin/python'), str(base / 'mlx/bin/python')
             settings = dict(python=mlx, workers=dict(qwen=mlx, tidy=mlx, nano=main, sherpa=main))
             (base / 'mlx/bin').mkdir(parents=True)
-            (base / 'mlx/bin/hf').touch()
+            (base / 'mlx/bin/modelscope').touch()
             with patch('ai_voice.command.check.config', return_value=settings), \
                     patch('ai_voice.command.check.build_models', return_value=['qwen', 'nano', 'sherpa']), \
                     patch('ai_voice.command.check.find_ffmpeg', side_effect=Failure('缺少 FFmpeg')), \
                     patch('ai_voice.command.check.paths', return_value=(base, base, base)), \
                     patch('ai_voice.command.check.platform.system', return_value='Linux'), \
                     patch('ai_voice.command.check.platform.machine', return_value='x86_64'), \
-                    patch('ai_voice.command.check.Path.home', return_value=base):
+                    patch('ai_voice.catalog.Path.home', return_value=base), \
+                    patch.dict('os.environ', {}, clear=False) as env:
+                for name in ['HF_HUB_CACHE', 'HUGGINGFACE_HUB_CACHE', 'HF_HOME', 'XDG_CACHE_HOME', 'MODELSCOPE_CACHE']:
+                    env.pop(name, None)
                 report = Inspector('all').run()
         failed = [item for item in report['checks'] if item['status'] == 'error']
         self.assertGreater(len(failed), 10)
         self.assertEqual([item['id'] for item in failed if not item.get('hint')], [])
         hints = {item['id']: item['hint'] for item in failed}
         self.assertIn('brew install ffmpeg', hints['ffmpeg'])
-        self.assertEqual(hints['model.qwen'], f"{base / 'mlx/bin/hf'} download mlx-community/Qwen3-ASR-0.6B-8bit "
-                                              '--revision 89e96d92ba34aca20b3e29fb10cc284097d1219f')
-        # 环境里没有 modelscope 命令时借 uvx 临时跑，不给一个不存在的路径
-        self.assertEqual(hints['model.vad'], 'uvx modelscope download --model iic/speech_fsmn_vad_zh-cn-16k-common-onnx')
+        self.assertEqual({item['kind'] for item in failed}, {'platform', 'dependency', 'ffmpeg', 'model'})
+        # 魔搭在前；环境里没有 modelscope 命令时借 uvx 临时跑，不给一个不存在的路径
+        self.assertEqual(hints['model.qwen'], f"{base / 'mlx/bin/modelscope'} download --model mlx-community/Qwen3-ASR-0.6B-8bit "
+                                              'model.safetensors config.json vocab.json merges.txt preprocessor_config.json tokenizer_config.json')
+        self.assertEqual(hints['model.vad'], 'uvx modelscope download --model iic/speech_fsmn_vad_zh-cn-16k-common-onnx '
+                                             'model_quant.onnx config.yaml am.mvn')
+        self.assertTrue(hints['model.sherpa'].startswith('uvx --from huggingface_hub hf download csukuangfj/'))
+        self.assertTrue(hints['model.sherpa'].endswith('--revision 2365baeacb507f821a0c8120fcee3d484dba7a07'))
+        self.assertEqual(report['ready_models'], [])
+        self.assertEqual(report['download_bytes'], sum(catalog_size(key) for key in ['vad', 'qwen', 'nano', 'sherpa']))
 
     def test_model_missing_from_build_is_reported_not_checked(self):
         # 只查 nano，构建里却没有：只报这一条，不去查 Qwen 的环境、模型和 FFmpeg

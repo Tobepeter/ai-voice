@@ -215,7 +215,7 @@ def bundle(install):
     folder = output / "stt"
     (folder / "manifest.json").write_text(json.dumps(dict(
         name="stt", version=VERSION, build=settings["build"], platform="macos-arm64", models=settings["models"],
-        schema_version=dict(check=1, status=1, http="v1")), ensure_ascii=False, indent=2) + "\n")
+        schema_version=dict(check=2, status=1, http="v1")), ensure_ascii=False, indent=2) + "\n")
     archive = ROOT / f"dist/{BUNDLE_NAME}.zip"
     archive.unlink(missing_ok=True)
     # onedir 里有符号链接，用 ditto 打包，zip 命令会把它们变成重复文件
