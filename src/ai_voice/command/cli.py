@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import Failure, PORT, config, file_lock, initialize, paths, probe, request, stream_options
+from .runtime import Failure, PORT, bundled, config, file_lock, initialize, launcher, paths, probe, request, stream_options
 
 
 def ensure_server(port=None, idle_timeout=None):
@@ -20,13 +20,12 @@ def ensure_server(port=None, idle_timeout=None):
             if state["build"] != config()["build"]:
                 raise Failure("后台仍是旧构建，请先运行 stt stop")
             return
-        archive = str(Path(sys.argv[0]).resolve())
         # Only a built archive is a supported launch entry.
-        if not archive.endswith("/stt"):
+        if not bundled() and not str(Path(sys.argv[0]).resolve()).endswith("/stt"):
             raise Failure("请使用构建后的 stt 命令")
         with (paths()[1] / "daemon.log").open("wb") as log:
             process = subprocess.Popen(
-                [sys.executable, archive, "_daemon", str(port or PORT), *([] if idle_timeout is None else [str(idle_timeout)])],
+                [*launcher(), "_daemon", str(port or PORT), *([] if idle_timeout is None else [str(idle_timeout)])],
                 start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=paths()[1],
             )

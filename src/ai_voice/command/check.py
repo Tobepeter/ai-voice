@@ -5,12 +5,17 @@ import json
 import os
 import platform
 import subprocess
+import sys
 from pathlib import Path
 
 from .hints import BUILD, ENV_SETUP, at_root, install
-from .runtime import config, paths
+from .runtime import Failure, bundled, config, paths
+from .runtime import models as build_models
+from .runtime import find_ffmpeg
 
 MODELS = ['qwen', 'nano', 'sherpa']
+# 和 ai_voice.vad 里的一致；这里不导入它，免得 check 把 numpy 带进来
+VAD_FILES = ['model_quant.onnx', 'config.yaml', 'am.mvn']
 PROBE = '''
 import importlib.util,json,sys
 modules=json.loads(sys.argv[1])
@@ -24,16 +29,18 @@ print(json.dumps(dict(version=list(sys.version_info[:3]),modules=checks)))
 '''
 
 
-def tool(executable, name):
-    return Path(executable).with_name(name)
+def tool(executable, name, fallback):
+    """开发版的环境里装了下载工具就用它；独立版或环境里没有时，借 uvx 临时跑"""
+    path = Path(executable).with_name(name) if executable else None
+    return str(path) if path and path.is_file() else fallback
 
 
 def huggingface(executable, repository, revision):
-    return f"{tool(executable, 'hf')} download {repository} --revision {revision}"
+    return f"{tool(executable, 'hf', 'uvx --from huggingface_hub hf')} download {repository} --revision {revision}"
 
 
 def modelscope(executable, repository):
-    return f"{tool(executable, 'modelscope')} download --model {repository}"
+    return f"{tool(executable, 'modelscope', 'uvx modelscope')} download --model {repository}"
 
 
 class Inspector:
@@ -98,38 +105,52 @@ class Inspector:
     def run(self):
         try:
             settings = config()
-            main = settings['python']
-            mlx = settings['mlx_python']
-            ffmpeg = settings['ffmpeg']
+            included = build_models()
+            workers = {} if bundled() else settings['workers']
         except (ImportError, KeyError) as error:
             self.add('build', False, 'BUILD_CONFIG_MISSING', f'构建配置不可用，请重新构建：{error}', MODELS, hint=at_root(BUILD))
             return self.report()
+        if self.scope == 'all':
+            # 默认只查这个构建带了的模型；明确用 --model 查一个没带的才报错
+            self.selected = list(included)
+        for name in self.selected:
+            if name not in included:
+                self.add(f'build.{name}', False, 'MODEL_NOT_IN_BUILD', f'这个构建没有包含 {name}，只有 {"、".join(included)}', [name],
+                         hint=f'用开发版构建并加上它：{at_root(BUILD)} --models {",".join([*included, name])}')
+        self.selected = [name for name in self.selected if name in included]
         self.add('platform', platform.system() == 'Darwin', 'PLATFORM_UNSUPPORTED',
                  f'当前 {platform.system()}，此命令面向 macOS', MODELS, hint='目前只支持 macOS，没有其他系统的版本')
         self.add('architecture', platform.machine() == 'arm64', 'ARCH_UNSUPPORTED',
                  f'当前 {platform.machine()}，Qwen MLX 需要 Apple Silicon', ['qwen'],
                  hint='Qwen 只能在 Apple Silicon 上跑，Intel Mac 改用 --model nano 或 --model sherpa')
-        shared = dict(funasr=MODELS, torch=MODELS, soundfile=MODELS, modelscope=MODELS)
-        shared.update(sherpa_onnx=['sherpa'], huggingface_hub=['sherpa'], opencc=['nano', 'sherpa'])
-        self.environment('python.main', main, shared)
-        self.environment('python.mlx', mlx, {name: ['qwen'] for name in
-            ['mlx', 'mlx_audio', 'soundfile', 'opencc', 'transformers', 'huggingface_hub']})
-        ffmpeg_hint = f'brew install ffmpeg；装到了别的路径就在项目根目录重新运行 {BUILD}'
+        if bundled():
+            # 独立版的解释器和依赖都在包里，PyInstaller 打包时已经收齐，这里不再逐个查模块
+            self.add('runtime', True, 'OK', '独立版，自带 Python 和依赖', MODELS, path=sys.executable)
+        else:
+            vad = dict(soundfile=MODELS, onnxruntime=MODELS, kaldi_native_fbank=MODELS, yaml=MODELS)
+            self.environment('python.mlx', workers.get('qwen', settings['python']), {**{name: ['qwen'] for name in
+                ['mlx', 'mlx_audio', 'opencc', 'transformers', 'huggingface_hub']}, **{name: ['qwen'] for name in vad}})
+            if set(['nano', 'sherpa']).intersection(self.selected):
+                self.environment('python.main', workers.get('nano') or workers.get('sherpa'), dict(
+                    {name: ['nano', 'sherpa'] for name in vad}, funasr=['nano'], torch=['nano'], modelscope=['nano'],
+                    sherpa_onnx=['sherpa'], huggingface_hub=['sherpa'], opencc=['nano', 'sherpa']))
+        ffmpeg_hint = 'brew install ffmpeg'
         try:
+            ffmpeg = find_ffmpeg(settings.get('ffmpeg'))
             result = subprocess.run([ffmpeg, '-version'], capture_output=True, text=True, timeout=5)
             valid = result.returncode == 0
             message = result.stdout.splitlines()[0] if valid and result.stdout else result.stderr[-1000:]
             self.add('ffmpeg', valid, 'FFMPEG_UNAVAILABLE', message or 'FFmpeg 无法执行', MODELS, hint=ffmpeg_hint, path=ffmpeg)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            self.add('ffmpeg', False, 'FFMPEG_UNAVAILABLE', f'FFmpeg 不可用：{error}', MODELS, hint=ffmpeg_hint, path=ffmpeg)
+        except (OSError, subprocess.TimeoutExpired, Failure) as error:
+            self.add('ffmpeg', False, 'FFMPEG_UNAVAILABLE', f'FFmpeg 不可用：{error}', MODELS, hint=ffmpeg_hint)
         home = Path.home()
         hub = home / '.cache/huggingface/hub'
         ms = home / '.cache/modelscope/hub/models'
         qwen, sherpa = '89e96d92ba34aca20b3e29fb10cc284097d1219f', '2365baeacb507f821a0c8120fcee3d484dba7a07'
         sherpa_repository = 'csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17'
-        self.files('model.vad', ms / 'iic/speech_fsmn_vad_zh-cn-16k-common-pytorch',
-                   ['model.pt', 'config.yaml', 'configuration.json', 'am.mvn'], MODELS,
-                   hint=modelscope(main, 'iic/speech_fsmn_vad_zh-cn-16k-common-pytorch'))
+        mlx, main = workers.get('qwen'), workers.get('nano') or workers.get('sherpa')
+        self.files('model.vad', ms / 'iic/speech_fsmn_vad_zh-cn-16k-common-onnx', VAD_FILES, MODELS,
+                   hint=modelscope(main or mlx, 'iic/speech_fsmn_vad_zh-cn-16k-common-onnx'))
         self.files('model.qwen', hub / f'models--mlx-community--Qwen3-ASR-0.6B-8bit/snapshots/{qwen}',
                    ['model.safetensors', 'config.json', 'vocab.json', 'merges.txt', 'preprocessor_config.json', 'tokenizer_config.json'], ['qwen'],
                    hint=huggingface(mlx, 'mlx-community/Qwen3-ASR-0.6B-8bit', qwen))

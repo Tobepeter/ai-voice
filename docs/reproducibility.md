@@ -31,7 +31,8 @@ uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt
 | Qwen | HF `mlx-community/Qwen3-ASR-0.6B-8bit`，`89e96d92ba34aca20b3e29fb10cc284097d1219f` | `~/.cache/huggingface/hub` |
 | sherpa SenseVoice INT8 | HF `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，`2365baeacb507f821a0c8120fcee3d484dba7a07` | 同上 |
 | Nano | ModelScope `FunAudioLLM/Fun-ASR-Nano-2512`，主权重 SHA256 `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499` | `~/.cache/modelscope/hub/models` |
-| 共享 FSMN-VAD | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-pytorch` | 同上 |
+| stt 切段 FSMN-VAD（onnx） | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`，用其中的 `model_quant.onnx` | 同上 |
+| 研究脚本的 FSMN-VAD（PyTorch） | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-pytorch`，stt 不再用 | 同上 |
 
 下载可以手动调用平台的 `snapshot_download`；HF 指定表中 revision，ModelScope 保留原缓存目录层级。Nano 主权重哈希由 [适配器](../src/ai_voice/stt/engines/funasr_models.py)校验，HF 同名 Nano 权重不能替代。ModelScope 的完整配置/分词器和 VAD 尚没有完整冻结清单，这是跨机器精确复现的缺口。`stt check` 仅查文件存在与可读，不证明内容或哈希正确
 

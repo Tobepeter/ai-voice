@@ -46,7 +46,8 @@ class PromptsTest(unittest.TestCase):
             prompts.validate_system_prompt('a' * 6001, 'qwen')
 
     def test_info_declares_qwen_only_capability_without_starting_models(self):
-        with patch.object(diagnostics, 'config', return_value=dict(build='test', python='p', mlx_python='m', ffmpeg='f')):
+        with patch.object(diagnostics, 'config', return_value=dict(build='test', python='p', workers=dict(qwen='m'), ffmpeg='f')), \
+                patch.object(diagnostics, 'models', return_value=['qwen']):
             info = diagnostics.info()
         self.assertEqual(info['capabilities']['context_stdin'],
                          dict(schema_version=1, local_only=True, models=['qwen']))
@@ -80,7 +81,7 @@ class PromptsTest(unittest.TestCase):
             pool.call = Mock(side_effect=[{'bounds': [] if skipped else [[0, 10]]},
                                          {'text': '', 'prompt_used': consumed, 'skipped': skipped}])
             with patch.object(engine, 'paths', return_value=(base, base, base)), \
-                    patch.object(engine, 'config', return_value={'ffmpeg': 'ffmpeg'}), \
+                    patch.object(engine, 'ffmpeg', return_value='ffmpeg'), patch.object(engine, 'require_model'), \
                     patch.object(engine.subprocess, 'run'):
                 result = pool.execute(dict(action='transcribe', model=model, audio=str(audio), hotwords=['Tobe'], **extra), time.monotonic()+10)
             return result, pool.call.call_args_list[-1].args[1]

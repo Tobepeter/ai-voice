@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import Failure, config
+from .runtime import Failure, bundle_path, config
 
 VARIANTS = ("lora", "base")
 
@@ -20,7 +20,7 @@ def settings():
     value = config().get("postprocess")
     if not value:
         raise Failure("这个构建不含后处理，请重新构建", 2)
-    return value
+    return {key: bundle_path(item) for key, item in value.items()}
 
 
 def use_code():

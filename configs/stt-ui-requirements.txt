@@ -8,3 +8,7 @@ mlx-lm==0.32.2
 mlx-whisper==0.4.3
 soundfile==0.14.0
 opencc-python-reimplemented==0.1.7
+# stt 切段用的 FSMN-VAD onnx 版（src/ai_voice/vad），不需要 torch
+onnxruntime==1.26.0
+kaldi-native-fbank==1.23.0
+pyyaml==6.0.3

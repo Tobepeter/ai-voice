@@ -5,7 +5,6 @@ import json
 import os
 import select
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -13,7 +12,7 @@ import urllib.request
 import wave
 from pathlib import Path
 
-from .runtime import Failure, MAX_MESSAGE, config, encode, paths
+from .runtime import Failure, MAX_MESSAGE, encode, ffmpeg, launcher, paths, require_model
 from .prompts import compose_prompt, usage, validate_context, validate_system_prompt
 
 MAX_DOWNLOAD = 200 * 1024 * 1024
@@ -79,14 +78,12 @@ class Engines:
         if len(data) > MAX_MESSAGE:
             raise Failure("模型请求过大")
         if name not in self.workers:
-            python = config()["mlx_python" if name in ("qwen", "tidy") else "python"]
-            if not Path(python).is_file():
-                raise Failure(f"缺少 Python 环境：{python}")
+            command = launcher(name)
             env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
             env.pop("PYTHONPATH", None)
             # Worker stderr follows the daemon log, never the CLI text output.
             self.workers[name] = subprocess.Popen(
-                [python, str(Path(sys.argv[0]).resolve()), "_worker", name],
+                [*command, "_worker", name],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, env=env,
                 cwd=paths()[1], bufsize=0,
             )
@@ -169,6 +166,7 @@ class Engines:
         if payload.get("context") is not None:
             context, reason = validate_context(payload["context"])
         prompt = compose_prompt(system_prompt, context)
+        require_model(model)
         started = time.perf_counter()
         # Private scratch is separate from the application-managed temp directory.
         with tempfile.TemporaryDirectory(prefix="job-", dir=paths()[1]) as folder:
@@ -177,9 +175,9 @@ class Engines:
                 wav.write_bytes(importlib.resources.files("ai_voice.command").joinpath("warmup.wav").read_bytes())
                 with wave.open(str(wav)) as audio:
                     frames = audio.getnframes()
-                # Preheat shared VAD too; it is needed even for a Qwen-only request.
+                # 切段在模型自己的进程里做，预热时一起加载
                 self.progress("vad")
-                prepared = self.call("nano", dict(action="prepare", audio=str(wav)), deadline)
+                prepared = self.call(model, dict(action="prepare", audio=str(wav)), deadline)
                 self.progress("model_warmup")
                 result = self.call(model, dict(action="warmup", audio=str(wav), frames=frames), deadline)
             else:
@@ -199,7 +197,7 @@ class Engines:
                     header = ["-format_whitelist", AUDIO_FORMATS, *header]
                 try:
                     subprocess.run(
-                        [config()["ffmpeg"], "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
+                        [ffmpeg(), "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
                          "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
                         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                         timeout=max(0.01, min(120, deadline - time.monotonic())),
@@ -215,7 +213,7 @@ class Engines:
                     if stream["start"] > length:
                         raise Failure(f"from {stream['start']} 超出音频长度 {length:.2f} 秒", 2)
                 self.progress("vad")
-                prepared = self.call("nano", dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
+                prepared = self.call(model, dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
                 # 带整理的任务耗时主要看 4B 模型，按音频长度估不准，就不报了
                 if "duration" in prepared and not payload.get("tidy"):
                     self.measure(prepared["duration"] - (stream["start"] if stream else 0))

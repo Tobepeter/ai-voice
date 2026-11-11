@@ -109,7 +109,7 @@ class ReviewFixTest(unittest.TestCase):
                      patch.object(builder.shutil, 'which', return_value=ffmpeg), \
                      patch.object(builder.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()):
                     run.return_value.returncode = 0
-                    builder.main()
+                    builder.main([])
                 with zipfile.ZipFile(root / 'dist/stt') as archive:
                     source = archive.read('ai_voice/command/build_config.py').decode()
                     settings.append(ast.literal_eval(source.split('=', 1)[1].strip()))

@@ -1,22 +1,24 @@
 """无需启动后台的状态、信息和日志查询"""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-from .runtime import Failure, config, paths, probe
+from .runtime import Failure, bundled, config, models, paths, probe
 
 
 def info():
     root, run, tmp = paths()
-    return dict(schema_version=1, version='0.1.0', build=config()['build'],
-        packaging='zipapp', default_model='qwen', models=['qwen', 'nano', 'sherpa'],
+    settings = config()
+    return dict(schema_version=1, version='0.1.0', build=settings['build'],
+        packaging='pyinstaller' if bundled() else 'zipapp', default_model='qwen', models=models(),
         capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
                           system_prompt=dict(local_only=True, models=['qwen']),
                           screen_fix=dict(local_only=True, requires=['tidy', 'context_stdin'],
                                           available=bool((config().get('postprocess') or {}).get('screen')))),
         paths=dict(cache=str(root), runtime=str(run), temp=str(tmp), socket=str(run / 'daemon.sock'),
-                   log=str(run / 'daemon.log'), python=config()['python'],
-                   mlx_python=config()['mlx_python'], ffmpeg=config()['ffmpeg']))
+                   log=str(run / 'daemon.log'), python=sys.executable if bundled() else settings['python'],
+                   workers={} if bundled() else settings.get('workers', {}), ffmpeg=settings.get('ffmpeg')))
 
 
 def status():

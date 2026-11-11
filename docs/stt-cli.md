@@ -21,11 +21,13 @@ python3 scripts/build-stt.py
 
 构建前自行准备（构建脚本会一次查完，缺什么、该运行什么命令都会列出来，不替你安装）：
 
-- Python 3.11+ 与主环境 `.venv`：`funasr`、`torch`、`sherpa_onnx`、`soundfile`、`opencc`，原工程依赖见 `pyproject.toml` / `uv.lock`
-- MLX 环境 `.temp/playground/mlx-stt/.venv`：`mlx`、`mlx_audio`、`soundfile`、`opencc`，现有直接依赖见 `configs/stt-ui-requirements.txt`
+- MLX 环境 `.temp/playground/mlx-stt/.venv`：后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`（`mlx`、`mlx_audio`、`onnxruntime`、`kaldi-native-fbank`、`opencc` 等）
+- 默认只带 Qwen。要比较 Nano / sherpa 时用 `python3 scripts/build-stt.py --models qwen,nano,sherpa`，这时才需要主环境 `.venv`（`funasr`、`torch`、`sherpa_onnx`，见 `pyproject.toml` / `uv.lock`）；构建里没有的模型，运行时报「这个构建没有包含」
 - PATH 中可用的 FFmpeg
 - 预热物料 `data/input/zh-clean-001.wav`：已有 AISHELL 4.229 秒样本，来源见 `data/reports/materials-manifest.md`；构建时复制进命令包，运行不依赖原文件
-- 模型：Qwen 0.6B 8bit 固定 HF revision、Nano 固定 SHA256 的 ModelScope 缓存、sherpa SenseVoice INT8 固定 HF revision，以及共享的 FSMN-VAD 模型。缓存约定与既有实验相同
+- 模型：Qwen 0.6B 8bit 固定 HF revision、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；带 Nano / sherpa 时另需它们的模型。缓存约定与既有实验相同
+
+切段用 FSMN-VAD 的 onnx 版（`src/ai_voice/vad`，改写自 funasr-onnx），按固定 1.5 秒停顿断句，不需要 torch。原来的 PyTorch 版默认开动态静音阈值，说话累计越久停顿越短也切，7 分钟拼接音频被切成 73 段、段边缘丢字；换成现在的做法后是 30 段，固定集错误率不变
 
 ## 命令
 

@@ -5,7 +5,9 @@ import fcntl
 import json
 import math
 import os
+import shutil
 import socket
+import sys
 import time
 from pathlib import Path
 
@@ -51,6 +53,53 @@ def initialize():
 def config():
     from ai_voice.command.build_config import CONFIG
     return CONFIG
+
+
+def bundled():
+    """独立版（PyInstaller 打包，自带解释器和依赖）；否则是开发版 zipapp，用工程里的 Python 环境"""
+    return bool(getattr(sys, "frozen", False))
+
+
+def models():
+    """这个构建带了哪些识别模型；没写的老构建三个都有"""
+    return config().get("models", ["qwen", "nano", "sherpa"])
+
+
+def require_model(model):
+    if model not in models():
+        raise Failure(f"这个构建没有包含 {model} 模型，只有 {'、'.join(models())}；要用请在开发版构建时加上它", 2)
+
+
+def launcher(name=None):
+    """拉起后台或模型进程的命令前缀。独立版就是程序自己；开发版是对应环境的 Python 加 zipapp"""
+    if bundled():
+        return [sys.executable]
+    settings = config()
+    python = settings.get("workers", {}).get(name) or settings["python"]
+    if not Path(python).is_file():
+        raise Failure(f"缺少 Python 环境：{python}，运行 stt check 看怎么修")
+    return [python, str(Path(sys.argv[0]).resolve())]
+
+
+def ffmpeg():
+    return find_ffmpeg(config().get("ffmpeg"))
+
+
+def find_ffmpeg(recorded=None):
+    """构建时记下的路径优先；独立版不带 FFmpeg，从 PATH 和 Homebrew 的常见位置找（应用拉起时 PATH 往往很短）"""
+    for path in (recorded, shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+        if path and Path(path).is_file() and os.access(path, os.X_OK):
+            return path
+    raise Failure("缺少 FFmpeg，先运行 brew install ffmpeg")
+
+
+def bundle_path(value):
+    """独立版把后处理快照放在包里，构建配置里用 @bundle/ 开头记相对位置；~ 开头的展开成当前用户目录"""
+    if not isinstance(value, str):
+        return value
+    if value.startswith("@bundle/"):
+        return str(Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / value[len("@bundle/"):])
+    return str(Path(value).expanduser()) if value.startswith("~") else value
 
 
 def encode(value):

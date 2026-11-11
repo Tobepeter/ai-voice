@@ -87,11 +87,18 @@ def probe(interpreter, modules):
     return check.stdout.strip().split(", ") if check.returncode else []
 
 
-def preflight(python, mlx, ffmpeg):
-    """一次查完，返回 [(缺什么, 怎么修)]，免得修一个报一个"""
+VAD = ["onnxruntime", "kaldi_native_fbank", "yaml", "soundfile"]
+EXTRA = ("nano", "sherpa")
+
+
+def preflight(python, mlx, ffmpeg, extra=()):
+    """一次查完，返回 [(缺什么, 怎么修)]，免得修一个报一个。默认只带 Qwen，只查 MLX 环境；
+    extra 里有 nano / sherpa 时才查主环境"""
     problems = [] if ffmpeg else [("缺少 FFmpeg", "brew install ffmpeg")]
-    for identity, interpreter, modules in [("python.main", python, ["funasr", "torch", "sherpa_onnx", "soundfile", "opencc"]),
-                                           ("python.mlx", mlx, ["mlx_audio", "mlx", "soundfile", "opencc"])]:
+    environments = [("python.mlx", mlx, ["mlx_audio", "mlx", "opencc", *VAD])]
+    if extra:
+        environments.insert(0, ("python.main", python, ["funasr", "torch", "sherpa_onnx", "opencc", *VAD]))
+    for identity, interpreter, modules in environments:
         setup = hints.at_root(hints.ENV_SETUP[identity])
         if not interpreter.is_file():
             problems.append((f"缺少 Python 环境：{interpreter}", setup))
@@ -119,11 +126,26 @@ def describe(problems):
     return "\n".join(lines)
 
 
-def main():
+def chosen(value):
+    """--models 的值：逗号分隔，必须带 qwen，其他只能是 nano、sherpa"""
+    names = [name.strip() for name in value.split(",") if name.strip()]
+    unknown = [name for name in names if name not in ("qwen", *EXTRA)]
+    if unknown or "qwen" not in names:
+        raise RuntimeError(f"--models 只能是 qwen 加上 {'、'.join(EXTRA)}，现在是 {value}")
+    return list(dict.fromkeys(names))
+
+
+def main(argv=None):
+    import argparse
+    cli = argparse.ArgumentParser(description="构建开发版 stt：用工程里的 Python 环境，几秒完成")
+    cli.add_argument("--models", default="qwen", help="带哪些识别模型，逗号分隔，默认只有 qwen；nano、sherpa 要用主环境")
+    args = cli.parse_args(argv)
+    models = chosen(args.models)
+    extra = [name for name in models if name != "qwen"]
     python = ROOT / ".venv/bin/python"
     mlx = ROOT / ".temp/playground/mlx-stt/.venv/bin/python"
     ffmpeg = shutil.which("ffmpeg")
-    problems = preflight(python, mlx, ffmpeg)
+    problems = preflight(python, mlx, ffmpeg, extra)
     if problems:
         raise RuntimeError(describe(problems))
     target = ROOT / "dist/stt"
@@ -137,22 +159,24 @@ def main():
         shutil.copytree(ROOT / "src/ai_voice", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         # Build resources are fixed; no dependency on test data at runtime.
         shutil.copy2(ROOT / WARMUP, package / "command/warmup.wav")
-        settings = dict(python=str(python), mlx_python=str(mlx), ffmpeg=ffmpeg, postprocess=snapshot_postprocess(mlx))
+        # 后台、Qwen 和整理都用 MLX 环境；只有带了 nano / sherpa 才用到主环境
+        settings = dict(kind="dev", python=str(mlx), workers=dict(qwen=str(mlx), tidy=str(mlx), **{name: str(python) for name in extra}),
+                        models=models, ffmpeg=ffmpeg, postprocess=snapshot_postprocess(mlx))
         settings["build"] = build_id(package, settings, Path(__file__))
         (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")
         (stage / "__main__.py").write_text("from ai_voice.command.cli import main\nmain()\n")
         archive = target.with_suffix(".new")
         # Shell preamble gives an actionable error even when the pinned Python disappears.
         zipapp.create_archive(stage, target=archive, compressed=True)
-        preamble = ("#!/bin/sh\n" + f"[ -x {shlex.quote(str(python))} ] || {{ echo 'stt: 缺少构建时约定的 Python 环境，请自行准备后重新构建' >&2; exit 1; }}\n"
-                    + f"exec {shlex.quote(str(python))} \"$0\" \"$@\"\n").encode()
+        preamble = ("#!/bin/sh\n" + f"[ -x {shlex.quote(str(mlx))} ] || {{ echo 'stt: 缺少构建时约定的 Python 环境，请自行准备后重新构建' >&2; exit 1; }}\n"
+                    + f"exec {shlex.quote(str(mlx))} \"$0\" \"$@\"\n").encode()
         archive.write_bytes(preamble + archive.read_bytes())
         archive.chmod(0o755)
         archive.replace(target)
     link.parent.mkdir(parents=True, exist_ok=True)
     if not link.is_symlink():
         link.symlink_to(target)
-    print(f"已构建 {target} ({target.stat().st_size / 1024:.0f} KiB)")
+    print(f"已构建 {target} ({target.stat().st_size / 1024:.0f} KiB)，模型：{'、'.join(models)}")
     print(f"已链接 {link} -> {target}")
     print("使用 stt --help；重新构建后若后台已运行，请先 stt stop")
 

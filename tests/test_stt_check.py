@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from ai_voice.command.check import Inspector, install
+from ai_voice.command.runtime import Failure
 
 
 class CheckTest(unittest.TestCase):
@@ -67,8 +68,13 @@ class CheckTest(unittest.TestCase):
     def test_every_failure_says_how_to_fix_it(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
-            settings = dict(python=str(base / 'none/bin/python'), mlx_python=str(base / 'mlx/bin/python'), ffmpeg=str(base / 'ffmpeg'))
+            main, mlx = str(base / 'none/bin/python'), str(base / 'mlx/bin/python')
+            settings = dict(python=mlx, workers=dict(qwen=mlx, tidy=mlx, nano=main, sherpa=main))
+            (base / 'mlx/bin').mkdir(parents=True)
+            (base / 'mlx/bin/hf').touch()
             with patch('ai_voice.command.check.config', return_value=settings), \
+                    patch('ai_voice.command.check.build_models', return_value=['qwen', 'nano', 'sherpa']), \
+                    patch('ai_voice.command.check.find_ffmpeg', side_effect=Failure('缺少 FFmpeg')), \
                     patch('ai_voice.command.check.paths', return_value=(base, base, base)), \
                     patch('ai_voice.command.check.platform.system', return_value='Linux'), \
                     patch('ai_voice.command.check.platform.machine', return_value='x86_64'), \
@@ -81,7 +87,27 @@ class CheckTest(unittest.TestCase):
         self.assertIn('brew install ffmpeg', hints['ffmpeg'])
         self.assertEqual(hints['model.qwen'], f"{base / 'mlx/bin/hf'} download mlx-community/Qwen3-ASR-0.6B-8bit "
                                               '--revision 89e96d92ba34aca20b3e29fb10cc284097d1219f')
-        self.assertEqual(hints['model.vad'], f"{base / 'none/bin/modelscope'} download --model iic/speech_fsmn_vad_zh-cn-16k-common-pytorch")
+        # 环境里没有 modelscope 命令时借 uvx 临时跑，不给一个不存在的路径
+        self.assertEqual(hints['model.vad'], 'uvx modelscope download --model iic/speech_fsmn_vad_zh-cn-16k-common-onnx')
+
+    def test_model_missing_from_build_is_reported_not_checked(self):
+        # 只查 nano，构建里却没有：只报这一条，不去查 Qwen 的环境、模型和 FFmpeg
+        settings = dict(python='/missing/python', workers=dict(qwen='/missing/python'))
+        with patch('ai_voice.command.check.config', return_value=settings), \
+                patch('ai_voice.command.check.build_models', return_value=['qwen']):
+            report = Inspector('nano').run()
+        self.assertEqual([(item['id'], item['code']) for item in report['checks']], [('build.nano', 'MODEL_NOT_IN_BUILD')])
+        self.assertIn('--models qwen,nano', report['checks'][0]['hint'])
+
+    def test_bundle_skips_python_environment_checks(self):
+        with patch('ai_voice.command.check.config', return_value=dict(build='x', models=['qwen'])), \
+                patch('ai_voice.command.check.build_models', return_value=['qwen']), \
+                patch('ai_voice.command.check.bundled', return_value=True), \
+                patch.object(Inspector, 'environment') as environment:
+            report = Inspector('all').run()
+        environment.assert_not_called()
+        self.assertEqual(next(item for item in report['checks'] if item['id'] == 'runtime')['status'], 'ok')
+        self.assertTrue(report['checks'][-1]['id'].startswith('cache.'))
 
     def test_missing_build_config_says_rebuild(self):
         with patch('ai_voice.command.check.config', side_effect=ImportError('x')):
@@ -99,7 +125,10 @@ class BuildPreflightTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, patch.object(build, 'ROOT', Path(folder)), \
                 patch.object(build.shutil, 'which', return_value=None):
             base = Path(folder)
-            problems = build.preflight(base / 'a/python', base / 'b/python', None)
+            problems = build.preflight(base / 'a/python', base / 'b/python', None, ['nano'])
+            only_qwen = build.preflight(base / 'a/python', base / 'b/python', None)
+        # 默认只带 Qwen，不要求主环境
+        self.assertNotIn('uv sync --locked', build.describe(only_qwen))
         self.assertEqual(problems[0], ('缺少 uv', 'brew install uv'))
         text = build.describe(problems)
         for part in ('brew install ffmpeg', 'uv sync --locked', '-r configs/stt-ui-requirements.txt', 'download_materials.py'):
@@ -111,7 +140,7 @@ class BuildPreflightTest(unittest.TestCase):
                 patch.object(build, 'WARMUP', 'w.wav'), patch.object(build, 'probe', side_effect=[['opencc'], ['mlx', 'mlx_audio']]), \
                 patch.object(build.shutil, 'which', return_value='/bin/uv'):
             (Path(folder) / 'w.wav').touch()
-            problems = build.preflight(python, mlx, '/bin/ffmpeg')
+            problems = build.preflight(python, mlx, '/bin/ffmpeg', ['sherpa'])
         self.assertEqual(problems[0][1], install('python.main', python, 'opencc'))
         self.assertEqual(problems[1][1], problems[2][1])
         self.assertEqual(build.describe(problems).count('stt-ui-requirements'), 1)

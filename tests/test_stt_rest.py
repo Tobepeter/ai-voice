@@ -164,7 +164,7 @@ class EngineSourceTest(unittest.TestCase):
         pool = engine.Engines()
         pool.call = Mock(side_effect=[{"bounds": [[0, 10]], "done_until": 0.5, "duration": 1.0}, {"text": "你好", "prompt_used": False}])
         self.run_mock = Mock(side_effect=lambda args, **_: sf.write(args[-1], np.zeros(16000), 16000))
-        with patch.object(engine, "paths", return_value=(base, base, base)), patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), \
+        with patch.object(engine, "paths", return_value=(base, base, base)), patch.object(engine, "ffmpeg", return_value="ffmpeg"), patch.object(engine, "require_model"), \
                 patch.object(engine.subprocess, "run", self.run_mock):
             return pool.execute(dict(action="transcribe", model="qwen", audio=audio, hotwords=extra.pop("hotwords", []), **extra), time.monotonic() + 10), pool
 
@@ -220,7 +220,7 @@ class EngineSourceTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as folder:
                 audio = Path(folder) / "a.wav"
                 audio.touch()
-                with patch.object(engine, "paths", return_value=(Path(folder),) * 3), patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), \
+                with patch.object(engine, "paths", return_value=(Path(folder),) * 3), patch.object(engine, "ffmpeg", return_value="ffmpeg"), patch.object(engine, "require_model"), \
                         patch.object(engine.subprocess, "run", side_effect=failure), self.assertRaises(Failure) as caught:
                     engine.Engines().execute(dict(action="transcribe", model="qwen", audio=str(audio), hotwords=[], **extra), time.monotonic() + 10)
             self.assertEqual(caught.exception.code, code)

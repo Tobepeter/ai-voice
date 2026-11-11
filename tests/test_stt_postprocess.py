@@ -84,7 +84,7 @@ class EngineTidyTest(unittest.TestCase):
             pool.call = Mock(side_effect=[{"bounds": [[0, 10]]}, {"text": "嗯，原文", "prompt_used": False},
                                           dict(text="原文。", variant="lora", chunks=1, retried=0, fallback=0, seconds=0.1)])
             with patch.object(engine, "paths", return_value=(base, base, base)), \
-                    patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), patch.object(engine.subprocess, "run"):
+                    patch.object(engine, "ffmpeg", return_value="ffmpeg"), patch.object(engine, "require_model"), patch.object(engine.subprocess, "run"):
                 result = pool.execute(dict(action="transcribe", model="qwen", audio=str(audio), tidy=True), time.monotonic() + 10)
         self.assertEqual((result["text"], result["text_asr"]), ("原文。", "嗯，原文"))
         self.assertEqual(result["tidy"]["variant"], "lora")
@@ -101,7 +101,7 @@ class EngineTidyTest(unittest.TestCase):
                                           dict(text="让祁骁发一下。", variant="lora", chunks=1, retried=0, fallback=0, seconds=0.1)])
             context = dict(schema_version=1, window_title="群聊", text="祁骁：稿子放共享盘了")
             with patch.object(engine, "paths", return_value=(base, base, base)), \
-                    patch.object(engine, "config", return_value={"ffmpeg": "ffmpeg"}), patch.object(engine.subprocess, "run"):
+                    patch.object(engine, "ffmpeg", return_value="ffmpeg"), patch.object(engine, "require_model"), patch.object(engine.subprocess, "run"):
                 result = pool.execute(dict(action="transcribe", model="qwen", audio=str(audio), tidy=True, context=context,
                                            context_requested=True), time.monotonic() + 10)
         screen_call, tidy_call = pool.call.call_args_list[2].args[1], pool.call.call_args_list[3].args[1]
@@ -138,8 +138,9 @@ class EngineTidyTest(unittest.TestCase):
 
     def test_tidy_worker_uses_mlx_environment(self):
         pool = engine.Engines()
-        with patch.object(engine, "config", return_value=dict(python="/py", mlx_python="/mlx")), \
-                patch.object(engine.Path, "is_file", return_value=False), self.assertRaises(Failure) as error:
+        from ai_voice.command import runtime
+        with patch.object(runtime, "config", return_value=dict(python="/py", workers=dict(tidy="/mlx", nano="/main"))), \
+                patch.object(runtime.Path, "is_file", return_value=False), self.assertRaises(Failure) as error:
             pool.call("tidy", dict(action="warmup"), time.monotonic() + 1)
         self.assertIn("/mlx", str(error.exception))
 

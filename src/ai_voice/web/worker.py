@@ -12,7 +12,8 @@ from pathlib import Path
 for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ[key] = "4"
 os.environ["HF_HUB_OFFLINE"] = "1"
-# VAD 要 0.8 秒静音才断句，再留一点余量；边录边转时，离文件末尾不到这么久的段可能还没说完
+# 边录边转时，离文件末尾不到这么久的段可能还没说完，留到下次。VAD 自己按 1.5 秒停顿断句（ai_voice.vad），
+# 这里只管文件末尾那一段；边录边转的延迟按 1.2 秒验收过，换 VAD 时没有跟着改
 TAIL = 1.2
 # 一口气说超过 LONG 秒不停时，在 SEARCH–LONG 秒之间最安静的 0.2 秒处切开，不从词中间切
 SEARCH, LONG = 15, 25
@@ -52,15 +53,11 @@ class Worker:
         import soundfile as sf
         started = time.perf_counter()
         if self.vad is None:
-            self.init_torch()
-            from funasr import AutoModel
-            path = Path.home() / ".cache/modelscope/hub/models/iic/speech_fsmn_vad_zh-cn-16k-common-pytorch"
-            if self.local_only:
-                for filename in ("model.pt", "config.yaml", "configuration.json", "am.mvn"):
-                    if not (path / filename).is_file():
-                        raise FileNotFoundError(f"缺少 VAD 文件：{path / filename}")
-            self.vad = AutoModel(model=str(path), device="cpu", ncpu=4, disable_update=True,
-                                 disable_pbar=True, disable_log=True, max_single_segment_time=3600000)
+            from ai_voice.vad import FILES, MODEL, FsmnVad
+            for filename in FILES:
+                if not (MODEL / filename).is_file():
+                    raise FileNotFoundError(f"缺少 VAD 文件：{MODEL / filename}")
+            self.vad = FsmnVad()
         loaded = time.perf_counter() - started
         samples, rate = sf.read(audio, dtype="float32")
         assert rate == 16000 and samples.ndim == 1
