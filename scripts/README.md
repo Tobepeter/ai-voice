@@ -160,7 +160,7 @@ bash scripts/postprocess-ui.sh
 
 - **识别**：声音可以自己录音或上传，也可以选「合成语音」，用 macOS 自带的 `say` 念一段文字（带示例和 6 个普通话声音，合成的音频存在 `data/outputs/postprocess-ui/tts/`，可以先播放听一下）。识别调用已安装的 `stt`（Qwen），后台忙时自动等一会儿重试；提示词模板第一项是空白，选完可以直接改；热词一行一个，逐个传给 `--hotword`。合成语音念得很机械，只适合快速自测，结论以真人录音为准
 - **整理**：输入文字，用本地 4B 整理，流程同 [scripts/research/postprocess/pipeline.py](research/postprocess/pipeline.py)。并排显示原模型和 LoRA（第二版，`data/models/postprocess-lora/qwen3.5-4b-v2-step300/`，本机没有就只显示原模型）两份结果；第一次使用要加载两个模型，约半分钟
-- **规则**：输入文字和词表，按 `configs/postprocess/rules.yaml` 一次套用全部规则，见 [rules.py](research/postprocess/rules.py)；全部用例的左右对照页用 `rules_eval.py` 生成
+- **规则**：输入文字和词表，按 `configs/postprocess/rules.yaml` 一次套用全部规则，见 [rules.py](research/postprocess/rules.py)；全部用例用 `rules_eval.py` 检查，左右对照在实验看板（http://127.0.0.1:5185/#tidy）的「规则层」
 
 整理和规则各有一个示例下拉框，选一个就自动填入，可以再改；整理的示例取自 `configs/postprocess` 的测试物料。两者都会用红色标出删掉的、绿色标出新加的
 

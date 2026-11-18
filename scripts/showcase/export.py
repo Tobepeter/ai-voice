@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -153,7 +154,7 @@ def vad():
 
 
 def tidy():
-    """后处理：短句三组用例和长口述，原话、期望、现在的输出"""
+    """后处理：短句三组用例、长口述和规则层，原话、期望、现在的输出"""
     conf = ROOT / "configs/postprocess"
     run = json.loads((ROOT / "data/outputs/postprocess/pipeline-qwen3.5-4b-4bit+qwen3.5-4b-v2-step300.json").read_text())
     sets = []
@@ -173,7 +174,9 @@ def tidy():
     inputs = {c["id"]: c for c in yaml.safe_load((conf / "long.yaml").read_text())["cases"]}
     longs = [dict(id=r["id"], topic=inputs[r["id"]].get("topic", ""), input=inputs[r["id"]]["input"],
                   output=r["runs"]["chunk"]["output"], fails=r["runs"]["chunk"]["fails"]) for r in long if r["id"] in inputs]
-    return dict(sets=sets, long=longs)
+    sys.path.insert(0, str(ROOT / "scripts/research/postprocess"))
+    import rules_eval
+    return dict(sets=sets, long=longs, rules=rules_eval.evaluate())
 
 
 def tts():

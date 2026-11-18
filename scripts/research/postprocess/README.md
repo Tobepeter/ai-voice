@@ -15,7 +15,7 @@
 | `chunking.py` | 切块与分段规则，聊天版和基础模型共用 |
 | `pipeline.py` | 在选配置的整理流程：切块、列举提示、追问、分段、繁转简、兜底；`longform.py` 和调试台共用 |
 | `rules.py` | 规则层，配置见 `configs/postprocess/rules.yaml`：分 4 组整组开关：英文写法（拼读合并、单字母连写、词表）、替换表、数字、格式（句首叹词、句尾啊改呀、标点规范、感叹号改逗号、中英文空格、去段尾句号） |
-| `rules_eval.py` | 跑 `configs/postprocess/rules-cases.yaml` 的规则用例，生成左右对照页 `data/outputs/postprocess/rules.html` |
+| `rules_eval.py` | 跑 `configs/postprocess/rules-cases.yaml` 的规则用例，有失败时退出码为 1；`evaluate()` 给看板导出左右对照 |
 | `pipeline_eval.py` | 短句走完整流程的评测，生成 `pipeline.json` |
 | `longform.py` | 长文：整段处理作对照；切块逐块处理，规则提示是否成列表、不符时追问一轮，再按规则分段 |
 | `completion.py` | 基础模型：不用聊天模板，用「原文：… / 整理：…」续写格式跑短句和长文 |
@@ -27,9 +27,8 @@
 | `lora_build.py` | 按预筛结果组训练集和验证集（mlx-lm 对话格式，短提示词） |
 | `lora_train.py` | 限速版训练入口：不锁内存并给 MLX 设上限、降低优先级、每步之间停一会儿，其余参数交给 `mlx_lm lora` |
 | `lora_eval.py` | 在 LoRA 验证集上评测某个配置，统计原来不会、现在已会的变化 |
+| 看板 | 物料、短句和长文结果、规则层对照都在实验看板「口语整理」页（`pnpm showcase:export` 导出，`pnpm dev` 打开 http://127.0.0.1:5185/#tidy） |
 | `report.py` | 规则初筛并汇总，生成 `review.md`、`summary.json`、`prefix-cache.json`、`long.json`、`verbose.json` 和 `request.json` |
-| `view_cases.py` | 把物料渲染成 `data/outputs/postprocess/cases.html`，方便阅读 |
-| `view_long.py` | 把长文结果渲染成 `data/outputs/postprocess/long.html`，并排对比整段和切块，标出没删掉的改口 |
 
 ## 运行
 

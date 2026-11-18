@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DataState } from '@/components/data-state'
+import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
@@ -7,15 +8,18 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { Run } from '@/data/stt'
 import { useShowcase } from '@/lib/data'
 
 type TidyCase = { id: string; input: string; expect: string; output: string; fails: string[]; fallback: boolean }
 type TidySet = { key: string; title: string; categories: { key: string; name: string; rule: string; cases: TidyCase[] }[] }
 type LongCase = { id: string; topic: string; input: string; output: string; fails: string[] }
+type RuleCase = { input: string; output: string; expect: string; ok: boolean; rules: string[]; words: string[]; note: string; runs: Run[] }
+type RuleGroup = { key: string; name: string; cases: RuleCase[] }
 
-// 口语整理：短句按类别看原话和整理后，长口述左右对照
+// 口语整理：短句按类别看原话和整理后，长口述左右对照，规则层看每条改了哪里
 export function TidyPage() {
-  const { data, missing } = useShowcase<{ sets: TidySet[]; long: LongCase[] }>('tidy')
+  const { data, missing } = useShowcase<{ sets: TidySet[]; long: LongCase[]; rules?: RuleGroup[] }>('tidy')
   if (!data) return <DataState missing={missing} />
 
   return (
@@ -23,6 +27,7 @@ export function TidyPage() {
       <TabsList>
         <TabsTrigger value='short'>短句</TabsTrigger>
         <TabsTrigger value='long'>长口述</TabsTrigger>
+        {data.rules ? <TabsTrigger value='rules'>规则层</TabsTrigger> : null}
       </TabsList>
       <TabsContent value='short'>
         <Short sets={data.sets} />
@@ -30,6 +35,11 @@ export function TidyPage() {
       <TabsContent value='long'>
         <Long items={data.long} />
       </TabsContent>
+      {data.rules ? (
+        <TabsContent value='rules'>
+          <Rules groups={data.rules} />
+        </TabsContent>
+      ) : null}
     </Tabs>
   )
 }
@@ -119,6 +129,58 @@ function Long(props: { items: LongCase[] }) {
           <CardContent className='whitespace-pre-wrap'>{curr.output}</CardContent>
         </Card>
       </div>
+    </div>
+  )
+}
+
+// 规则层：不过模型，按 rules.yaml 一次套用全部规则；每组都有该改和不该改的用例
+function Rules(props: { groups: RuleGroup[] }) {
+  const [key, setKey] = useState(props.groups[0].key)
+  const curr = props.groups.find(group => group.key === key) ?? props.groups[0]
+
+  return (
+    <div className='grid gap-4'>
+      <ToggleGroup value={[curr.key]} onValueChange={value => value[0] && setKey(value[0])} variant='outline' className='flex-wrap'>
+        {props.groups.map(group => (
+          <ToggleGroupItem key={group.key} value={group.key}>
+            {group.name}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Card>
+        <CardHeader>
+          <CardTitle>{curr.name}</CardTitle>
+          <CardDescription>
+            {curr.cases.filter(item => item.ok).length} / {curr.cases.length} 条和期望一致；红色删掉、绿色新增
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>原文</TableHead>
+                <TableHead>规则处理后</TableHead>
+                <TableHead>说明</TableHead>
+                <TableHead className='w-24'>结果</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {curr.cases.map((item, index) => (
+                <TableRow key={index}>
+                  <TableCell className='whitespace-pre-wrap text-muted-foreground'>{item.input}</TableCell>
+                  <TableCell className='whitespace-pre-wrap'>
+                    <DiffText runs={item.runs} />
+                  </TableCell>
+                  <TableCell className='whitespace-normal text-muted-foreground'>
+                    {[item.words.length ? `词表：${item.words.join('、')}` : '', item.note, item.rules.length ? '' : '没有改动'].filter(Boolean).join(' · ')}
+                  </TableCell>
+                  <TableCell className='whitespace-normal'>{item.ok ? <Badge variant='secondary'>通过</Badge> : <Badge variant='destructive'>期望：{item.expect}</Badge>}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   )
 }

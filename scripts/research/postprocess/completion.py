@@ -4,7 +4,7 @@
 基础模型没有经过指令微调，不用聊天模板：开头写整理规则（取自 prompt.txt），接着是 fewshot.yaml 的示范，
 格式为「原文：… / 整理：…」，最后接要整理的原文和「整理：」，让模型往下续写。示范之间用空行分隔，所以续写遇到空行就停
 复用规则 + 示范的前缀缓存；长文切块和分段规则与 longform.py 相同，块之间不传上下文
-短句结果按 bench.py 的结构写成 <name>--fewshot.json（专项物料再加 --verbose 后缀），长文按 longform.py 的结构写成 long-<name>.json，report.py、view_long.py 直接汇总
+短句结果按 bench.py 的结构写成 <name>--fewshot.json（专项物料再加 --verbose 后缀），长文按 longform.py 的结构写成 long-<name>.json，report.py 直接汇总
 """
 import argparse
 import copy
