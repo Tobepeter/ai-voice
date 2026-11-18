@@ -14,7 +14,7 @@
 
 ## 从新 checkout 准备日常 CLI
 
-在项目根目录执行；先自行准备 Python 3.11+、uv 和 PATH 中的 FFmpeg
+在项目根目录执行；先自行准备 Python 3.11+、uv，独立版编译 FFmpeg 还要 Xcode 命令行工具（clang、make），开发版要 PATH 中的 FFmpeg
 
 日常用的独立版只需要 uv：构建时按 `configs/stt-bundle-requirements.txt` 自动在 `.temp/build/stt-env` 建打包环境。下面两个环境给开发版和研究脚本用，预热录音的下载脚本也用主环境
 
@@ -57,7 +57,7 @@ python3 scripts/build-stt.py
 ~/.local/bin/stt stop
 ```
 
-默认产物是自带 Python 和依赖的独立版，复制到 `~/.local/share/stt`，`~/.local/bin/stt` 是启动脚本，不覆盖其他同名命令；不含模型。`--dev` 构建的开发版 zipapp 绑定工程里的环境，移动工程后要重建。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台；后处理调试台用 `bash scripts/postprocess-ui.sh`，同一个 MLX UI 环境，另需 mlx-lm（已写进 UI 依赖文件），语音层直接调用已安装的 `stt`
+默认产物是自带 Python、依赖和 FFmpeg（官方源码编译的 LGPL 版，源码 sha256 写在构建脚本里）的独立版，复制到 `~/.local/share/stt`，`~/.local/bin/stt` 是启动脚本，不覆盖其他同名命令；不含模型。`--dev` 构建的开发版 zipapp 绑定工程里的环境，移动工程后要重建。详细合同见 [CLI 文档](stt-cli.md)。页面用 `bash scripts/stt-ui.sh`，独立于 CLI 后台；后处理调试台用 `bash scripts/postprocess-ui.sh`，同一个 MLX UI 环境，另需 mlx-lm（已写进 UI 依赖文件），语音层直接调用已安装的 `stt`
 
 ## 重跑研究
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""构建本机命令包并安装软链接；不安装依赖或下载模型"""
+"""构建 stt：默认是自带 Python 和 FFmpeg 的独立版，复制安装；--dev 是用工程环境的开发版。不安装依赖、不下载模型"""
 from __future__ import annotations
 
 import hashlib
@@ -8,8 +8,10 @@ import json
 import shlex
 import shutil
 import subprocess
+import os
 import tempfile
 import time
+import urllib.request
 import zipapp
 from pathlib import Path
 
@@ -136,7 +138,7 @@ def chosen(value):
     return list(dict.fromkeys(names))
 
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 BUNDLE_ENV = ".temp/build/stt-env"
 BUNDLE_NAME = f"stt-{VERSION}-macos-arm64"
 INSTALL = Path.home() / ".local/share/stt"
@@ -171,12 +173,64 @@ def home_relative(path):
         return path
 
 
+# 独立版带的 FFmpeg：官方源码，不开 --enable-gpl，所以是 LGPL；只开解码要的部分，只依赖系统自带的库
+FFMPEG = dict(version="9.0.2", sha256="8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+              url="https://ffmpeg.org/releases/ffmpeg-{version}.tar.xz")
+FFMPEG_CONFIGURE = [
+    "--cc=clang", "--enable-static", "--disable-shared", "--disable-autodetect", "--enable-zlib",
+    "--disable-everything", "--disable-doc", "--disable-debug", "--disable-network",
+    "--disable-ffplay", "--disable-ffprobe", "--disable-avdevice", "--disable-swscale",
+    "--enable-protocol=file,pipe", "--enable-demuxers", "--enable-parsers", "--enable-decoders",
+    "--enable-muxer=wav", "--enable-encoder=pcm_s16le", "--enable-filter=aresample,aformat,anull,atrim",
+]
+
+
+def static_ffmpeg():
+    """源码版本和编译选项不变就复用上次编好的（在 .temp/build 下），变了才重新编，约 1 分钟"""
+    key = hashlib.sha256(json.dumps([FFMPEG, FFMPEG_CONFIGURE]).encode()).hexdigest()[:12]
+    target = ROOT / f".temp/build/ffmpeg-{FFMPEG['version']}-{key}"
+    if (target / "ffmpeg").is_file():
+        return target
+    if not shutil.which("clang") or not shutil.which("make"):
+        raise RuntimeError("编译 FFmpeg 要 clang 和 make，先运行 xcode-select --install")
+    tarball = ROOT / f".temp/build/ffmpeg-src/ffmpeg-{FFMPEG['version']}.tar.xz"
+    if not tarball.is_file() or hashlib.sha256(tarball.read_bytes()).hexdigest() != FFMPEG["sha256"]:
+        tarball.parent.mkdir(parents=True, exist_ok=True)
+        print(f"下载 FFmpeg {FFMPEG['version']} 源码")
+        partial = tarball.with_suffix(".part")
+        urllib.request.urlretrieve(FFMPEG["url"].format(**FFMPEG), partial)
+        if hashlib.sha256(partial.read_bytes()).hexdigest() != FFMPEG["sha256"]:
+            raise RuntimeError(f"FFmpeg 源码的 sha256 对不上，没有使用：{partial}")
+        partial.replace(tarball)
+    print(f"编译 FFmpeg {FFMPEG['version']}（LGPL，只带解码）")
+    with tempfile.TemporaryDirectory(prefix="stt-ffmpeg-") as folder:
+        subprocess.run(["tar", "-xf", str(tarball), "-C", folder], check=True)
+        source = Path(folder) / f"ffmpeg-{FFMPEG['version']}"
+        env = dict(os.environ, MACOSX_DEPLOYMENT_TARGET="13.0")
+        log = ROOT / ".temp/build/ffmpeg-build.log"
+        with log.open("w") as output:
+            for step in (["./configure", *FFMPEG_CONFIGURE], ["make", f"-j{os.cpu_count() or 4}", "ffmpeg"]):
+                if subprocess.run(step, cwd=source, env=env, stdout=output, stderr=subprocess.STDOUT).returncode:
+                    raise RuntimeError(f"FFmpeg 编译失败，见 {log}")
+        staging = target.with_name(target.name + ".new")
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True)
+        shutil.copy2(source / "ffmpeg", staging / "ffmpeg")
+        shutil.copy2(source / "COPYING.LGPLv2.1", staging / "COPYING.LGPLv2.1")
+        (staging / "SOURCE.txt").write_text(
+            f"FFmpeg {FFMPEG['version']}，LGPL 2.1 或更高\n源码 {FFMPEG['url'].format(**FFMPEG)}\nsha256 {FFMPEG['sha256']}\n"
+            f"编译选项 {' '.join(FFMPEG_CONFIGURE)}\n")
+        staging.rename(target)
+    return target
+
+
 def bundle(install):
     """独立版：PyInstaller onedir，自带解释器和依赖，不引用工程里的任何路径；只带 Qwen，模型从标准缓存读"""
     started = time.perf_counter()
     if not (ROOT / WARMUP).is_file():
         raise RuntimeError(describe([(f"缺少预热录音：{WARMUP}", hints.at_root(".venv/bin/python scripts/download_materials.py --only zh-clean-001"))]))
     python = bundle_env()
+    ffmpeg = static_ffmpeg()
     work = ROOT / ".temp/build"
     output = ROOT / "dist/bundle"
     with tempfile.TemporaryDirectory(prefix="stt-bundle-") as folder:
@@ -189,7 +243,7 @@ def bundle(install):
             shutil.copytree(ROOT / "dist/stt-postprocess", stage / "postprocess")
             snapshot.update(code="@bundle/postprocess/code", configs="@bundle/postprocess/configs",
                             adapter="@bundle/postprocess/lora" if snapshot["adapter"] else None, model=home_relative(snapshot["model"]))
-        settings = dict(kind="bundle", models=["qwen"], ffmpeg=None, postprocess=snapshot, version=VERSION)
+        settings = dict(kind="bundle", models=["qwen"], ffmpeg="@bundle/ffmpeg/ffmpeg", postprocess=snapshot, version=VERSION)
         settings["build"] = build_id(package, settings, Path(__file__))
         (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")
         entry = stage / "stt_main.py"
@@ -200,6 +254,8 @@ def bundle(install):
         command = [str(python), "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--onedir", "--name", "stt",
                    "--distpath", str(output), "--workpath", str(work / "work"), "--specpath", str(work), "--paths", str(stage),
                    "--add-data", f"{package / 'command/warmup.wav'}:ai_voice/command"]
+        command += ["--add-binary", f"{ffmpeg / 'ffmpeg'}:ffmpeg", "--add-data", f"{ffmpeg / 'COPYING.LGPLv2.1'}:ffmpeg",
+                    "--add-data", f"{ffmpeg / 'SOURCE.txt'}:ffmpeg"]
         if snapshot:
             command += ["--add-data", f"{stage / 'postprocess'}:postprocess"]
         for name in HIDDEN:
@@ -215,6 +271,7 @@ def bundle(install):
     folder = output / "stt"
     (folder / "manifest.json").write_text(json.dumps(dict(
         name="stt", version=VERSION, build=settings["build"], platform="macos-arm64", models=settings["models"],
+        ffmpeg=dict(version=FFMPEG["version"], license="LGPL-2.1-or-later", path="_internal/ffmpeg/ffmpeg"),
         schema_version=dict(check=2, status=1, http="v1")), ensure_ascii=False, indent=2) + "\n")
     archive = ROOT / f"dist/{BUNDLE_NAME}.zip"
     archive.unlink(missing_ok=True)
@@ -276,7 +333,7 @@ def main(argv=None):
         # Build resources are fixed; no dependency on test data at runtime.
         shutil.copy2(ROOT / WARMUP, package / "command/warmup.wav")
         # 后台、Qwen 和整理都用 MLX 环境；只有带了 nano / sherpa 才用到主环境
-        settings = dict(kind="dev", python=str(mlx), workers=dict(qwen=str(mlx), tidy=str(mlx), **{name: str(python) for name in extra}),
+        settings = dict(kind="dev", version=VERSION, python=str(mlx), workers=dict(qwen=str(mlx), tidy=str(mlx), **{name: str(python) for name in extra}),
                         models=models, ffmpeg=ffmpeg, postprocess=snapshot_postprocess(mlx))
         settings["build"] = build_id(package, settings, Path(__file__))
         (package / "command/build_config.py").write_text("CONFIG = " + repr(settings) + "\n")
@@ -290,7 +347,7 @@ def main(argv=None):
         archive.chmod(0o755)
         archive.replace(target)
     print(f"已构建开发版 {target} ({target.stat().st_size / 1024:.0f} KiB)，模型：{'、'.join(models)}")
-    print(f"直接运行 {target}；它和 ~/.local/bin/stt 共用一个后台，换着用之前先 stt stop")
+    print(f"直接运行 {target}；它和 ~/.local/bin/stt 共用一个后台，谁先起的就用谁的，要用这份的代码先 stt stop")
 
 
 if __name__ == "__main__":

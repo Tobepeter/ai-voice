@@ -8,6 +8,41 @@ from ai_voice.command import diagnostics, server
 from ai_voice.command.runtime import Failure
 
 
+class SharedBackendTest(unittest.TestCase):
+    """几份 stt（本机装的、mediacrawler 内置的）共用一个后台"""
+
+    def check(self, state, mine='/me/stt', build='new'):
+        from ai_voice.command import runtime
+        with patch.object(runtime, 'install', return_value=mine), \
+                patch.object(runtime, 'config', return_value=dict(build=build)):
+            return runtime.shared(dict(dict(build='new', install='/me/stt', protocol=runtime.PROTOCOL), **state))
+
+    def test_same_build_or_other_compatible_install_is_shared(self):
+        self.assertIsNone(self.check({}))
+        self.assertIsNone(self.check(dict(build='other', install='/Applications/MediaCrawler Studio.app/stt')))
+
+    def test_own_old_build_must_be_stopped(self):
+        with self.assertRaisesRegex(Failure, '重新构建前'):
+            self.check(dict(build='old'))
+
+    def test_other_install_with_different_protocol_or_unknown_owner_is_refused(self):
+        with self.assertRaisesRegex(Failure, '/other/stt'):
+            self.check(dict(build='other', install='/other/stt', protocol=99))
+        with self.assertRaisesRegex(Failure, '旧版 stt'):
+            self.check(dict(build='other', install=None))
+
+    def test_status_says_whether_the_backend_is_usable(self):
+        from ai_voice.command import runtime
+        state = dict(build='other', install='/other/stt', protocol=runtime.PROTOCOL)
+        with patch.object(diagnostics, 'probe', return_value=dict(state)), \
+                patch.object(diagnostics, 'config', return_value=dict(build='new')), \
+                patch.object(diagnostics, 'install', return_value='/me/stt'), \
+                patch.object(runtime, 'install', return_value='/me/stt'), \
+                patch.object(runtime, 'config', return_value=dict(build='new')):
+            value = diagnostics.status()
+        self.assertEqual((value['usable'], value['same_install'], value['build_matches']), (True, False, False))
+
+
 class DiagnosticsTest(unittest.TestCase):
     def test_not_running_is_json_state_without_starting(self):
         with patch.object(diagnostics, 'probe', return_value=None):

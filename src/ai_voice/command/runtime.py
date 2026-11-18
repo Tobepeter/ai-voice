@@ -60,6 +60,24 @@ def bundled():
     return bool(getattr(sys, "frozen", False))
 
 
+def install():
+    """这份 stt 装在哪：独立版是程序所在目录，开发版是 zipapp 文件。几份 stt 共用一个后台时，用它分辨是不是自己的旧构建"""
+    return str(Path(sys.executable).resolve().parent if bundled() else Path(sys.argv[0]).resolve())
+
+
+def shared(state):
+    """后台能不能直接用。同一份 stt 换了构建要先停掉旧后台；另一份 stt 起的后台接口版本一致就共用"""
+    if state["build"] == config()["build"]:
+        return
+    owner = state.get("install")
+    if owner == install():
+        raise Failure("后台还是这份 stt 重新构建前的版本，先运行 stt stop")
+    if owner is None:
+        raise Failure("后台是旧版 stt 启动的，分不清是哪一份、能不能共用；先运行 stt stop 再用这份")
+    if state.get("protocol") != PROTOCOL:
+        raise Failure(f"后台是另一份 stt（{owner}）启动的，接口版本不同；先运行 stt stop 再用这份")
+
+
 def models():
     """这个构建带了哪些识别模型；没写的老构建三个都有"""
     return config().get("models", ["qwen", "nano", "sherpa"])
@@ -67,7 +85,8 @@ def models():
 
 def require_model(model):
     if model not in models():
-        raise Failure(f"这个构建没有包含 {model} 模型，只有 {'、'.join(models())}；要用请构建开发版：python3 scripts/build-stt.py --dev --models qwen,{model}", 2)
+        raise Failure(f"后台这份 stt（{install()}）没有包含 {model} 模型，只有 {'、'.join(models())}；"
+                      f"要用请构建开发版：python3 scripts/build-stt.py --dev --models qwen,{model}，并先 stt stop", 2)
 
 
 def launcher(name=None):
@@ -86,8 +105,9 @@ def ffmpeg():
 
 
 def find_ffmpeg(recorded=None):
-    """构建时记下的路径优先；独立版不带 FFmpeg，从 PATH 和 Homebrew 的常见位置找（应用拉起时 PATH 往往很短）"""
-    for path in (recorded, shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+    """构建时记下的路径优先：独立版是包里自带的那个，开发版是构建时 PATH 里的；
+    都没有时从 PATH 和 Homebrew 的常见位置找（应用拉起时 PATH 往往很短）"""
+    for path in (bundle_path(recorded), shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
         if path and Path(path).is_file() and os.access(path, os.X_OK):
             return path
     raise Failure("缺少 FFmpeg，先运行 brew install ffmpeg")

@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import Failure, PORT, bundled, config, file_lock, initialize, launcher, paths, probe, request, stream_options
+from .runtime import Failure, PORT, bundled, config, file_lock, initialize, launcher, paths, probe, request, shared, stream_options
 
 
 def ensure_server(port=None, idle_timeout=None):
@@ -17,8 +17,7 @@ def ensure_server(port=None, idle_timeout=None):
     with file_lock(paths()[1] / "startup.lock", timeout=3):
         state = probe()
         if state:
-            if state["build"] != config()["build"]:
-                raise Failure("后台仍是旧构建，请先运行 stt stop")
+            shared(state)
             return
         # Only a built archive is a supported launch entry.
         if not bundled() and not str(Path(sys.argv[0]).resolve()).endswith("/stt"):
@@ -79,9 +78,16 @@ def add_rules_payload(args, payload, words):
         payload.update(rules=args.rules, rules_config=path, hotwords=words)
 
 
+def version():
+    try:
+        return config().get("version", "0.1.0")
+    except ImportError:
+        return "（未构建）"
+
+
 def parser():
     cli = argparse.ArgumentParser(prog="stt", description="本机语音转文字，默认 Qwen；依赖和模型需自行准备")
-    cli.add_argument("--version", action="version", version="stt 0.1.0")
+    cli.add_argument("--version", action="version", version=f"stt {version()}")
     commands = cli.add_subparsers(dest="command")
     for name, help_text in [("transcribe", "转写音频文件"), ("warmup", "加载模型并预热")]:
         sub = commands.add_parser(name, help=help_text, description=help_text)

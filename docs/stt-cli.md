@@ -17,9 +17,9 @@ python3 scripts/build-stt.py
 - `dist/stt-<版本>-macos-arm64.zip` 和 `.sha256`：用 `ditto` 打包（onedir 里有符号链接），约 190 MB，给别的应用复制或发布用
 - 安装：复制到 `~/.local/share/stt/`，`~/.local/bin/stt` 是一小段启动脚本（不是软链接），只替换我们自己装的东西。`--no-install` 只构建不安装
 
-独立版只带 Qwen，整理（`--tidy`）和规则层都在；FFmpeg 不打包，按 PATH、`/opt/homebrew/bin`、`/usr/local/bin` 的顺序找，应用拉起时 PATH 很短也能找到。打包环境在 `.temp/build/stt-env`，依赖固定在 `configs/stt-bundle-requirements.txt`，没有 torch
+独立版只带 Qwen，整理（`--tidy`）和规则层都在；自带 FFmpeg：`_internal/ffmpeg/ffmpeg`，构建时从官方源码编译（9.0.2，sha256 固定），不开 GPL 选项，是 LGPL 版，只开解码、重采样和写 WAV，14 MB，只依赖系统自带的库；许可证和源码地址放在同一个目录。源码版本和编译选项不变就复用 `.temp/build/ffmpeg-*` 里编好的，变了重新编，约 1 分钟。和 Homebrew 8.1 比，WAV 输入解出来逐样本一致，视频只在结尾差几毫秒，固定集错误数不变。打包环境在 `.temp/build/stt-env`，依赖固定在 `configs/stt-bundle-requirements.txt`，没有 torch
 
-**开发版**（`--dev`）：Python zipapp，约 160 KiB，几秒构建完，用工程里的 MLX 环境，输出到 `dist/stt`，不动 `~/.local/bin/stt`。用来调试，或用 `--dev --models qwen,nano,sherpa` 比较模型，这时才需要主环境 `.venv`（`funasr`、`torch`、`sherpa_onnx`）；构建里没有的模型，运行时报「这个构建没有包含」。开发版和独立版共用一个后台，换着用之前先 `stt stop`
+**开发版**（`--dev`）：Python zipapp，约 160 KiB，几秒构建完，用工程里的 MLX 环境，输出到 `dist/stt`，不动 `~/.local/bin/stt`。用来调试，或用 `--dev --models qwen,nano,sherpa` 比较模型，这时才需要主环境 `.venv`（`funasr`、`torch`、`sherpa_onnx`）；构建里没有的模型，运行时报「这个构建没有包含」。开发版用构建时 PATH 里的 FFmpeg。开发版和独立版共用一个后台，规则见下面的「几份 stt 共用一个后台」
 
 构建标识覆盖代码、预热资源、运行配置与构建脚本。重新构建后运行 `stt stop` 结束旧版本后台，下一次调用自动启动新版本
 
@@ -29,7 +29,7 @@ python3 scripts/build-stt.py
 
 - 独立版：uv（自动按依赖清单建打包环境）
 - 开发版：MLX 环境 `.temp/playground/mlx-stt/.venv`，后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`
-- FFmpeg（运行时要用）
+- 独立版编译 FFmpeg 要 clang 和 make（`xcode-select --install`）；开发版运行时要 PATH 里有 FFmpeg
 - 预热物料 `data/input/zh-clean-001.wav`：已有 AISHELL 4.229 秒样本，来源见 `data/reports/materials-manifest.md`；构建时复制进命令包，运行不依赖原文件
 - 模型：Qwen 0.6B 8bit（魔搭或 HF 固定 revision，哪份齐了用哪份）、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；来源、大小、sha256 和本机目录见 `stt check`，清单在 `src/ai_voice/catalog.py`
 
@@ -87,7 +87,7 @@ stt clean
 
 **提示词多长**：系统提示词和 `--context-stdin` 的屏幕文字拼成同一段文字给模型读，每个 VAD 分段都要读一遍，合起来最好不超过约 400 字。阿里云同系列的云端服务把这种上下文限制在每轮 400 个字以内，并说明它靠「文字里包含音频里的原词」生效。屏幕文字实测有用：说的词在约 200 字的屏幕文字里时就能认对；放到 3,000 字会慢到约 3 倍，还会被文中相近的词带偏
 
-输入路径相对于调用命令时的目录解析，再作为绝对路径传给后台。FFmpeg 解码为 16k 单声道，VAD 在停顿处分段，一口气说超过 25 秒不停时，在 15–25 秒之间最安静的 0.2 秒处切开；音频由外部应用提供，CLI 不录音，不实现麦克风实时转写。返回的分段边界来自 VAD，不是精确逐字字幕
+输入路径相对于调用命令时的目录解析，再作为绝对路径传给后台。FFmpeg（独立版用包里自带的）解码为 16k 单声道，VAD 在停顿处分段，一口气说超过 25 秒不停时，在 15–25 秒之间最安静的 0.2 秒处切开；音频由外部应用提供，CLI 不录音，不实现麦克风实时转写。返回的分段边界来自 VAD，不是精确逐字字幕
 
 ### 边录边转
 
@@ -228,6 +228,19 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 - 共用一个后台，`stt stop`、空闲退出时间、重新构建都对两边生效；重新构建后要 `stt stop`，否则 HTTP 继续跑旧代码
 - `--rules` 现在在后台执行，CLI 的结果不变
 
+### 几份 stt 共用一个后台
+
+本机装的 stt、mediacrawler 里内置的 stt、开发版，都用同一个 Socket 和 HTTP 端口，一台机器只跑一个后台，不会各自加载一份模型、抢同一块 GPU。后台由谁先启动就用谁的代码、模型清单、空闲退出时间和环境变量（包括模型缓存位置）；任何一份的 `stt stop` 都会停掉它
+
+CLI 连上后台前按 `stt status` 里的 `install`（启动后台的那份 stt 装在哪）、`build`、`protocol` 判断：
+
+- 构建号相同：直接用
+- 同一个位置、构建号不同：是自己重新构建前的旧后台，报错要求先 `stt stop`，免得继续跑旧代码
+- 不同位置、接口版本相同：直接共用，HTTP 调用方本来就不看构建号
+- 不同位置、接口版本不同，或者后台是没有 `install` 字段的旧版：报错要求先 `stt stop`
+
+`stt status` 会多给 `install`、`version`、`protocol`、`included_models`（后台这份带了哪些模型），以及从当前这份看的 `client_install`、`same_install`、`usable`、`unusable_reason`。后台没有带某个模型时，报错里会写出是哪一份 stt 起的后台
+
 ## 环境检查接口
 
 `stt check` 默认输出 JSON，也接受 `--json`；`--model all|qwen|nano|sherpa` 限定范围，默认 all。退出码 0 表示所选范围的静态检查通过，1 表示有检查失败，2 表示命令用法错误
@@ -313,7 +326,7 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 
 这些查询都不会启动后台或预热，也不会延长后台空闲计时
 
-`stt status`（也接受 --json）始终输出 JSON，包括未运行情况。顶层 `schema_version=1`、`ok`、`running`、`state`、`message`；运行时还包含 PID、后台 build、client_build、build_matches、运行时长、空闲倒计时、busy、models、task、last_task 和 log_path
+`stt status`（也接受 --json）始终输出 JSON，包括未运行情况。顶层 `schema_version=1`、`ok`、`running`、`state`、`message`；运行时还包含 PID、后台 build、version、install、protocol、included_models、client_build、build_matches、client_install、same_install、usable、unusable_reason、运行时长、空闲倒计时、busy、models、task、last_task 和 log_path
 
 | state | 含义 |
 |---|---|

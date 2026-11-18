@@ -146,7 +146,8 @@ class Inspector:
                 self.environment('python.main', workers.get('nano') or workers.get('sherpa'), dict(
                     {name: ['nano', 'sherpa'] for name in vad}, funasr=['nano'], torch=['nano'], modelscope=['nano'],
                     sherpa_onnx=['sherpa'], huggingface_hub=['sherpa'], opencc=['nano', 'sherpa']))
-        ffmpeg_hint = 'brew install ffmpeg'
+        # 独立版自带 FFmpeg，找不到说明包不完整
+        ffmpeg_hint = '独立版自带的 FFmpeg 不见了，重新安装这份 stt' if bundled() else 'brew install ffmpeg'
         try:
             ffmpeg = find_ffmpeg(settings.get('ffmpeg'))
             result = subprocess.run([ffmpeg, '-version'], capture_output=True, text=True, timeout=5)

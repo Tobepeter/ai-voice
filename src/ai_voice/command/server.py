@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from .engine import Engines
 from .rest import open_rest
 from .runtime import (Failure, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
-                      config, encode, file_lock, initialize, paths)
+                      config, encode, file_lock, initialize, install, paths)
 
 # 预估剩余时间用的倍速：还没有实测时按 SPEED，几十秒以上的任务完成后换成它的实测值；
 # 没人声的长文件会快得离谱，MAX_SPEED 防止把后面的预估带偏
@@ -90,7 +90,8 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             return dict(schema_version=1, service="stt", http=dict(self.http), state=state, message=message,
                 pid=os.getpid(), busy=self.busy.locked(), models=self.engines.loaded(),
                 stop_after_task=self.stop_after_task, pending_idle_timeout_seconds=self.pending_idle_timeout,
-                build=config()["build"], idle_timeout_seconds=self.idle_timeout,
+                build=config()["build"], version=config().get("version"), install=install(), protocol=PROTOCOL,
+                included_models=config().get("models"), idle_timeout_seconds=self.idle_timeout,
                 idle_remaining_seconds=None if task or self.idle_timeout == -1 else
                     round(max(0, self.idle_timeout - (now - self.last_used)), 3),
                 uptime_seconds=round(now - self.started, 3), task=task,

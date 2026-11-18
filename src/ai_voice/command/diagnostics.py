@@ -5,13 +5,13 @@ import sys
 
 from ai_voice import catalog
 
-from .runtime import Failure, bundled, config, models, paths, probe
+from .runtime import Failure, bundled, config, install, models, paths, probe, shared
 
 
 def info():
     root, run, tmp = paths()
     settings = config()
-    return dict(schema_version=1, version='0.1.0', build=settings['build'],
+    return dict(schema_version=1, version=settings.get('version', '0.1.0'), build=settings['build'],
         packaging='pyinstaller' if bundled() else 'zipapp', default_model=catalog.DEFAULT, models=models(),
         capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
                           system_prompt=dict(local_only=True, models=['qwen']),
@@ -27,8 +27,15 @@ def status():
     try:
         result = probe()
         if result:
+            try:
+                shared(result)
+                usable, reason = True, None
+            except Failure as error:
+                usable, reason = False, str(error)
             result.update(schema_version=1, ok=True, running=True,
-                          client_build=config()['build'], build_matches=result['build'] == config()['build'])
+                          client_build=config()['build'], build_matches=result['build'] == config()['build'],
+                          client_install=install(), same_install=result.get('install') == install(),
+                          usable=usable, unusable_reason=reason)
             return result
         return dict(schema_version=1, ok=True, running=False, state='not_running',
                     message='后台未运行', busy=False, models=[], task=None, last_task=None,
