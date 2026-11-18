@@ -30,7 +30,7 @@ const pages = [
   { id: 'media', label: '视频转写', icon: Clapperboard, claim: '真实视频也用本机 Qwen：不漏句、不编片尾字幕，约 50 倍速', page: MediaPage },
   { id: 'vad', label: '长音频切段', icon: Scissors, claim: '换成 onnx 版 VAD、固定 1.5 秒停顿，7 分钟从 71 段降到 22 段，不再越说越碎', page: VadPage },
   { id: 'tidy', label: '口语整理', icon: MessageSquareText, claim: '4B + LoRA 收拾改口、列举、口头禅，不改意思；残留少量口头禅', page: TidyPage },
-  { id: 'tts', label: '语音合成', icon: Speech, claim: '本机 MLX 上 Qwen3-TTS 1.7B 读得最准、比实时快 4 倍；VoxCPM2 最像参考声音，但重复词会乱；还没人工听过', page: TtsPage },
+  { id: 'tts', label: '语音合成', icon: Speech, claim: '本机 MLX 上 Qwen3-TTS 1.7B 读得最准、比实时快 4 倍；VoxCPM2 最像但重复词会乱；IndexTTS 2.5 能控情绪，但长句常常没声音；还没人工听过', page: TtsPage },
 ]
 
 // 视觉看板：shadcn 默认 Sidebar，右侧一页一个结论

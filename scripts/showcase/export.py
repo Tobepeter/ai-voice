@@ -235,7 +235,7 @@ def tts_eval():
     conf = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
     folder = ROOT / "data/outputs/tts-eval"
     names = {"qwen3": "Qwen3-TTS 1.7B", "qwen3-design": "Qwen3-TTS 1.7B 声音设计", "omnivoice": "OmniVoice",
-             "voxcpm2": "VoxCPM2", "indextts": "IndexTTS 2.5"}
+             "voxcpm2": "VoxCPM2", "indextts": "IndexTTS 2.5 8bit", "indextts-fp16": "IndexTTS 2.5 fp16"}
     models, results = [], {}
     for key, name in names.items():
         path = folder / key / "scores.jsonl"
