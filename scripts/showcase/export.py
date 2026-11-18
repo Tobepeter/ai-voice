@@ -230,6 +230,36 @@ def tts():
     return dict(groups=[g for g in groups if g["samples"]])
 
 
+def tts_eval():
+    """TTS 横评：configs/tts/cases.yaml 的每条，各模型生成的语音、转回的文字、错误数、相似度、耗时"""
+    conf = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
+    folder = ROOT / "data/outputs/tts-eval"
+    names = {"qwen3": "Qwen3-TTS 1.7B", "qwen3-design": "Qwen3-TTS 1.7B 声音设计", "omnivoice": "OmniVoice",
+             "voxcpm2": "VoxCPM2", "indextts": "IndexTTS 2.5"}
+    models, results = [], {}
+    for key, name in names.items():
+        path = folder / key / "scores.jsonl"
+        if not path.is_file():
+            continue
+        rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        models.append(dict(key=key, name=name, load_seconds=rows[0].get("load_seconds") if rows else None))
+        for row in rows:
+            results.setdefault(f"{row['group']}/{row['id']}", {})[key] = {k: row.get(k) for k in
+                ("audio", "heard", "errors", "total", "similarity", "seconds", "audio_seconds", "rtf", "error")}
+    root = conf["seed_root"]
+    groups = []
+    for group in conf["groups"]:
+        cases = []
+        for case in group["cases"]:
+            prompt = case.get("prompt") or group.get("prompt")
+            if prompt and prompt.startswith("prompt-wavs/"):
+                prompt = f"{root}/{prompt}"
+            cases.append(dict(id=case["id"], text=case["text"], expect=case.get("expect"), instruct=case.get("instruct"),
+                              prompt=prompt, results=results.get(f"{group['key']}/{case['id']}", {})))
+        groups.append(dict(key=group["key"], name=group["name"], look=group["look"], cases=cases))
+    return dict(models=models, groups=groups)
+
+
 def clean(text):
     if not text:
         return None
@@ -238,7 +268,7 @@ def clean(text):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts", tts)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts", tts), ("tts-eval", tts_eval)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:

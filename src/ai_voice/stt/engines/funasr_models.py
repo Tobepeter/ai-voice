@@ -40,7 +40,8 @@ def load_model(model_name: str, device: str = "cpu", local_only: bool = False) -
         from huggingface_hub.errors import LocalEntryNotFoundError
 
         try:
-            path = Path(snapshot_download(profile["repo"], revision=profile["revision"], local_files_only=True))
+            # 只下了需要的文件；新版 huggingface_hub 离线读取时会检查快照完整，所以只按这几个文件查
+            path = Path(snapshot_download(profile["repo"], revision=profile["revision"], allow_patterns=profile["files"], local_files_only=True))
         except LocalEntryNotFoundError:
             path = None
         if path is None or not all((path / name).is_file() for name in profile["files"]):

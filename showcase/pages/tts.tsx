@@ -1,17 +1,37 @@
 import { useState } from 'react'
 import { DataState } from '@/components/data-state'
+import { TtsEval } from '@/components/tts-eval'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useShowcase } from '@/lib/data'
 import { fileUrl } from '@/lib/file'
 
 type Sample = { title: string; audio: string; text: string; instruction?: string; reference?: string }
 type Group = { key: string; title: string; note: string; samples: Sample[] }
 
-// 语音合成：左边挑一组，右边逐个试听；克隆组先放参考录音
+// 语音合成：横评（同一批用例、几个模型并排）和以前零散跑过的样本分开
 export function TtsPage() {
+  return (
+    <Tabs defaultValue='eval'>
+      <TabsList>
+        <TabsTrigger value='eval'>横评</TabsTrigger>
+        <TabsTrigger value='samples'>以前的样本</TabsTrigger>
+      </TabsList>
+      <TabsContent value='eval'>
+        <TtsEval />
+      </TabsContent>
+      <TabsContent value='samples'>
+        <Samples />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+// 以前的样本：左边挑一组，右边逐个试听；克隆组先放参考录音
+function Samples() {
   const { data, missing } = useShowcase<{ groups: Group[] }>('tts')
   const [key, setKey] = useState<string>()
   if (!data) return <DataState missing={missing} />
@@ -31,7 +51,7 @@ export function TtsPage() {
         ))}
       </ItemGroup>
 
-      <ScrollArea className='h-[calc(100vh-11rem)]'>
+      <ScrollArea className='h-[calc(100vh-14rem)]'>
         <div className='grid gap-4 pr-3'>
           {curr.note || reference ? (
             <Card>

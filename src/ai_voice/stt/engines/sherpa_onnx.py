@@ -23,7 +23,7 @@ def load_model(model_name: str = DEFAULT_MODEL, device: str = "cpu", local_only:
     files = ["model.int8.onnx", "tokens.txt", "LICENSE"]
     try:
         model_dir = Path(snapshot_download(
-            repo_id=MODEL_REPO, revision=MODEL_REVISION, local_files_only=True,
+            repo_id=MODEL_REPO, revision=MODEL_REVISION, allow_patterns=files, local_files_only=True,
         ))
     except LocalEntryNotFoundError:
         model_dir = None

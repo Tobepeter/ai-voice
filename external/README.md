@@ -25,3 +25,16 @@ Python 环境和权重另行准备，已有实验入口见 [声线报告](../dat
 `external/qwen3-tts/` 当前仅存放独立 `.venv`，不是独立源码仓库。不要把在该目录执行 `git rev-parse` 得到的外层工程提交当成 Qwen3-TTS 的版本
 
 直接依赖约定见 [scripts/README.md](../scripts/README.md)，已有结果见 [VoiceDesign 报告](../data/reports/voice-cloning/qwen3-tts-voice-design.md)
+
+## mlx-indextts2（IndexTTS 2.5 的 MLX 版）
+
+2026-11-18 克隆，给 TTS 横评用（见 `data/reports/tts-eval.md`）；依赖还没装，装依赖被自动权限拦下，等 tobe 决定
+
+- 源码：<https://github.com/vanch007/mlx-indextts2>（MIT）
+- 提交：`a7666367b8551656a2029ad75f259cb5e4936b3b`
+- 权重：HF `vanch007/mlx-indextts2-2.5-8bit`，`3170ceff8032ab6d0c2945e72068a03ea8c68461`；模型许可是 B 站的模型使用协议，不是开源许可
+
+```bash
+git clone https://github.com/vanch007/mlx-indextts2.git external/mlx-indextts2
+git -C external/mlx-indextts2 checkout a7666367b8551656a2029ad75f259cb5e4936b3b
+```

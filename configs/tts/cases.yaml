@@ -1,0 +1,74 @@
+# TTS 横评物料：参考录音 + 参考文本 + 要说的话 → 生成的语音
+# 目的：在本机 Apple 芯片上挑一个日常能用的中文 TTS，看三件事：说得对不对、像不像参考声音、快不快
+# 计分：生成后用 Paraformer-zh 转回文字算 CER（Seed-TTS-Eval 中文的做法），CAM++ 算和参考录音的说话人相似度；
+#       另记加载时间和 RTF（生成耗时 / 音频时长）。听感不计分，看板上逐条试听
+#
+# seed-tts-eval：字节跳动发布的零样本 TTS 公开评测集（https://github.com/BytedanceSpeech/seed-tts-eval），
+#   中文普通集 2020 条、难例 400 条（200 条绕口令 + 200 条重复词等），每条自带参考录音和参考文本。
+#   清单和参考录音下载自 HF 镜像 wanghappy/seedtts-eval 的 zh/，放在 data/input/tts-eval/seed-tts-eval/（不进 Git）
+#   用 random.Random(20261118) 抽样：普通集 8 位不同说话人、文本 12–40 字；绕口令 4 条；含连续重复词的难例 3 条
+
+seed_root: data/input/tts-eval/seed-tts-eval
+
+groups:
+  - key: seed-normal
+    name: 普通句子
+    look: 标准零样本克隆：字说对、音色像参考录音
+    cases:
+      - {id: 00005431-00000118, prompt: prompt-wavs/00005431-00000004.wav, prompt_text: 不过因为档期的原因，一直没能如约播出。, text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。}
+      - {id: 00005125-00000086, prompt: prompt-wavs/00005125-00000094.wav, prompt_text: 这山这水这草地，这鸟这阳光。, text: 父亲在巴库一家，德国石油公司当工程师。}
+      - {id: 00005341-00000081, prompt: prompt-wavs/00005341-00000018.wav, prompt_text: 得益于来自欧洲时尚，与亚洲文化的碰撞。, text: 一会给你们发链接，那辆车差一点撞到我。}
+      - {id: 00004517-00000116, prompt: prompt-wavs/00004517-00000040.wav, prompt_text: 多云有阵雨，暴雷有大风。, text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。}
+      - {id: 00004674-00000117, prompt: prompt-wavs/00004674-00000102.wav, prompt_text: 开车扣篮挑战扣断篮架时长十一秒。, text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。}
+      - {id: 10003617-00000068, prompt: prompt-wavs/10003617-00000040.wav, prompt_text: 自动驾驶将为现有的司机运力提供补充。, text: 上下班耗费的时间，影响着人们对工作的满意度。}
+      - {id: 10002895-00000015, prompt: prompt-wavs/10002895-00000035.wav, prompt_text: 体验是用户感知，是主观的用户价值。, text: 目前共享出行市场处于高速增长阶段。}
+      - {id: 00005257-00000065, prompt: prompt-wavs/00005257-00000071.wav, prompt_text: 冬天对于田野和河流来说，是一个放松休息的季节。, text: 办公和电信设备的出口占比在二零零九年，超越欧盟以后稳居第一。}
+
+  - key: seed-tongue
+    name: 绕口令
+    look: 音近字密集，不能吞字、串字
+    cases:
+      - {id: raokouling-0169, prompt: prompt-wavs/00004745-00000114.wav, prompt_text: 因为越南在军事和经济上，都与中国不相匹敌。, text: 黄姓黄，像太阳一样的光。一步三黄，步步都亮。黄黄黄，像金子一样闪亮。黄姓黄，个个都是英勇豪杰。}
+      - {id: raokouling-0051, prompt: prompt-wavs/00004585-00000091.wav, prompt_text: 解放军摩托化部队，能否四十八小时抵达新德里。, text: 四只箱子，藏着四粒子，四粒子，吓退四只狮子}
+      - {id: raokouling-0043, prompt: prompt-wavs/00005311-00000073.wav, prompt_text: 幸运又苦命的孩子，终于活下来了，与爷爷相依为命。, text: 小蝴蝶，穿花衣，飞到东，鸡吃你，飞到西，猫抓你，飞到我的手心里，说了话，放了你。}
+      - {id: raokouling-0053, prompt: prompt-wavs/00004645-00000022.wav, prompt_text: 有时球该往球门里踢，他会一脚踢到界外去。, text: 找宝一座棚傍峭壁旁，峰边喷泻瀑布长。不怕暴雨瓢泼冰雹落，不怕寒风扑面雪飘扬，并排分班翻山攀坡把宝找，聚宝盆里松柏飘香百宝藏。}
+
+  - key: seed-repeat
+    name: 重复词
+    look: 同一个词连说好几遍，自回归模型容易卡住、多说或少说
+    cases:
+      - {id: 00004609-00000038, prompt: prompt-wavs/00004609-00000024.wav, prompt_text: 本次活动共计收到来自全球，六百余位新人的报名。, text: 他们都可以证明证明证明证明证明证明，蚯蚓王的通讯网站搜索很准，动物界家喻户晓。}
+      - {id: 00004723-00000007, prompt: prompt-wavs/00004723-00000037.wav, prompt_text: 跑车的车头被撞得拱起，保险杠也凹进去一块。, text: 老太太青面獠牙，姑娘一见心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战，打算打算打算打算打算打算打算赶快逃走。}
+      - {id: 00005377-00000071, prompt: prompt-wavs/00005377-00000114.wav, prompt_text: 多缴多得最近这一两年间，也淡出了中央文件。, text: 也将将将将将将将源自法国巴黎塞纳河畔塞纳河畔塞纳河畔塞纳河畔塞纳河畔塞纳河畔的的的的的的永恒承诺承诺承诺承诺承诺承诺，带给带给带给带给带给带给了了了了了了无数猎人。}
+
+  # 下面几组用 tobe 自己的录音当参考，看日常会遇到的写法；参考文本是之前 SenseVoice 自动转写的（tobe-voice.auto.txt），没有人工核对
+  - key: daily
+    name: 日常写法
+    look: 多音字、数字日期金额、中英夹杂、问句和感叹的语气；要按中文习惯读，不能逐字念符号
+    prompt: data/input/voice-cloning/refs/user/tobe-voice.wav
+    prompt_text: 这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。
+    cases:
+      - {id: polyphone, text: 银行行长说，这批行李要重新称重，长期来看，还得调整一下发货的重量。, expect: 行（háng / xíng）、长（zhǎng / cháng）、重（chóng / zhòng）都读对}
+      - {id: numbers, text: 会议定在2026年11月18日下午3点半，预算12500元，比去年增长了7.5%。, expect: 年份逐位读、金额按数值读、百分号读成百分之七点五}
+      - {id: mixed, text: 我们用 Python 写了一个 API，部署到 GitHub 以后，延迟从 200ms 降到了 80ms。, expect: 英文单词按英文读，ms 读成毫秒或 M S 都算对}
+      - {id: tone, text: 真的吗？你已经做完了？太好了！那我们明天就可以上线了。, expect: 问句上扬、感叹有情绪，不是平铺直叙}
+      - {id: en, text: This is a public voice cloning baseline for checking speaker similarity and pronunciation., expect: 英文自然，不带明显中文口音}
+
+  - key: long
+    name: 长段落
+    look: 两百字左右一口气生成，不跳句、不重复、音色从头到尾一致
+    prompt: data/input/voice-cloning/refs/user/tobe-voice.wav
+    prompt_text: 这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。
+    cases:
+      - id: weekly
+        text: 我先同步一下这周的进度。登录页面的改版基本做完了，设计稿是上周三定的，这周一到周三在写代码，现在已经提测了。测试那边反馈了十二个问题，其中四个比较严重，主要是在 Safari 上样式会错位，还有一个是验证码收不到。这几个问题我打算明天上午全部改完。下周的安排是先把注册流程按新的设计改一遍，再配合后端把手机号登录接上，最后做一下埋点，产品那边要看转化率。
+
+  # 不给参考录音，只用文字描述造声音；只有支持的模型才跑
+  # OmniVoice 不收自由描述，只收性别、年龄、音高这类属性词，用 attrs
+  - key: design
+    name: 声音设计
+    look: 声音和描述对得上，说得清楚
+    cases:
+      - {id: narrator, text: 三分钟看完这部高分悬疑片。男人醒来时发现自己被困在一间陌生的房子里，而桌上的倒计时，只剩下最后十分钟。, instruct: 一位三十岁左右的男性解说员，声音低沉有磁性，语速偏快，带一点悬念感, attrs: "male, middle-aged, low pitch"}
+      - {id: assistant, text: 好的，已经帮你把明天上午十点的会议提醒设好了，还有别的需要吗？, instruct: 一位二十多岁的年轻女性，声音温柔清亮，语气亲切自然，像手机里的语音助手, attrs: "female, young adult, high pitch"}
+      - {id: elder, text: 孩子啊，做事情不要急，一步一步来，慢慢就都好了。, instruct: 一位七十岁左右的老奶奶，声音慈祥，语速缓慢，带一点沙哑, attrs: "female, elderly, low pitch"}
