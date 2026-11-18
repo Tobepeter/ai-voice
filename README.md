@@ -24,6 +24,7 @@ stt transcribe ./audio.wav --tidy --rules   # 可选：识别后用本地 4B 整
 
 ## 快速入口
 
+- **实验看板**：`pnpm dev` 后打开 http://127.0.0.1:5185 ，听录音、看各模型结果和切段；数据先用 `pnpm showcase:export` 从本地实验结果导出（不进 Git），代码在 `showcase/`
 - [STT 当前选型](docs/stt-research.md) / [候选完成状态](docs/stt-candidates.md)
 - [环境准备与可重建性](docs/reproducibility.md)
 - [评测协议](docs/stt-benchmark-protocol.md) / [Qwen、VAD 与长音频补测](data/reports/priority-stt.md)

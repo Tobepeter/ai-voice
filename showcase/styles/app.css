@@ -1,0 +1,19 @@
+/* 预留根滚动条空间，避免短页面和长页面切换时横向跳动 */
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+/* 识别差异：删掉的是参考里有、输出里没有的；加上的是输出多出来的 */
+del.diff {
+  background: color-mix(in oklch, var(--destructive) 18%, transparent);
+  text-decoration: line-through;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+ins.diff {
+  background: color-mix(in oklch, var(--chart-2, oklch(0.7 0.15 150)) 25%, transparent);
+  text-decoration: none;
+  border-radius: 3px;
+  padding: 0 2px;
+}
