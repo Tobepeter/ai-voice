@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -24,22 +25,26 @@ from ai_voice.stt.engines.funasr_models import load_model
 from fair_stt_report import edit_distance, tokens
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "data/outputs/tts-eval"
+CASES = ROOT / os.environ.get("TTS_CASES", "configs/tts/cases.yaml")  # 和 mlx_run.py 一样可以换物料
+OUT = ROOT / os.environ.get("TTS_OUT", "data/outputs/tts-eval")
 CAMPP = Path.home() / ".cache/modelscope/hub/models/iic/speech_campplus_sv_zh-cn_16k-common"
 # 中英夹杂、英文用 stt；其余用 Paraformer。组或用例里写了 metric 的按它来（跨语种组是 en）
 METRIC = {"mixed": "mixed", "en": "en"}
 
 
 def conf():
-    data = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
-    root = ROOT / data["seed_root"]
+    data = yaml.safe_load(CASES.read_text())
+    root = ROOT / data.get("seed_root", ".")
     index = {}
     for group in data["groups"]:
         for case in group["cases"]:
             prompt = case.get("prompt") or group.get("prompt")
             if prompt:
                 prompt = root / prompt if prompt.startswith("prompt-wavs/") else ROOT / prompt
-            index[(group["key"], case["id"])] = dict(text=case["text"], prompt=prompt, metric=case.get("metric") or group.get("metric"))
+            # 相似度默认和参考录音比；写了 compare 的和它比（参考录音录多长那组：和没进参考的录音比）
+            compare = case.get("compare") or group.get("compare")
+            index[(group["key"], case["id"])] = dict(text=case["text"], prompt=ROOT / compare if compare else prompt,
+                                                     metric=case.get("metric") or group.get("metric"))
     return index
 
 
@@ -92,7 +97,7 @@ def main(names):
                 errors = edit_distance(reference, tokens(heard, metric))
                 similarity = None
                 if case["prompt"]:
-                    prompt = to16k(case["prompt"], folder, "ref")
+                    prompt = to16k(case["prompt"], folder, f"ref-{row['group']}")
                     similarity = float(torch.nn.functional.cosine_similarity(embed(wav), embed(prompt))[0])
                 scored.append(dict(row, heard=heard, metric=metric, errors=errors, total=len(reference),
                                    similarity=None if similarity is None else round(similarity, 3)))

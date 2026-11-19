@@ -57,6 +57,7 @@ export const tidyPoints: Point[] = [
 
 export const ttsPoints: Point[] = [
   { lead: '日常克隆用 Qwen3-TTS 1.7B', text: '数字、多音字、中英夹杂、两百字长段落都读对，加载 3 秒' },
+  { lead: '参考录音录 10 秒左右就够', text: '3 秒明显不像，到 10 秒三家都在 0.84–0.89；再长只有 VoxCPM2 还在涨，OmniVoice 超过 20 秒会读乱' },
   { lead: '参考录音不干净就用 VoxCPM2', text: '换成网上真实录音当参考（CV3-Eval），三家字都说对，Qwen3-TTS 相似度掉到 0.72，VoxCPM2 还有 0.80' },
   { lead: 'IndexTTS 2.5 现在不能用', text: '五六十字以上常常没声音，8bit 坏 8 条、fp16 坏 5 条，是这个 MLX 移植版的问题' },
   { lead: '还没人工听', text: '这里只有「说没说对」和「像不像」的机器分，自然度和情绪要到逐条听里听' },

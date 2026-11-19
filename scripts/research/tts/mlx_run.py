@@ -9,6 +9,7 @@ MLX 环境运行（模型要先下到 HF 缓存，这里只离线读）：
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -18,7 +19,9 @@ import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "data/outputs/tts-eval"
+# 换一套物料：TTS_CASES 指配置、TTS_OUT 指输出目录（参考录音录多长那组实验用），这时跑配置里的全部组
+CASES = ROOT / os.environ.get("TTS_CASES", "configs/tts/cases.yaml")
+OUT = ROOT / os.environ.get("TTS_OUT", "data/outputs/tts-eval")
 CLONE = ["seed-normal", "seed-tongue", "seed-repeat", "daily", "long"]
 CV3 = ["cv3-wild", "cv3-hard", "cv3-emotion", "cv3-cross-en"]
 
@@ -42,8 +45,8 @@ def snapshot(repo, revision):
 
 
 def cases():
-    conf = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
-    root = ROOT / conf["seed_root"]
+    conf = yaml.safe_load(CASES.read_text())
+    root = ROOT / conf.get("seed_root", ".")
     for group in conf["groups"]:
         for case in group["cases"]:
             prompt = case.get("prompt") or group.get("prompt")
@@ -80,7 +83,10 @@ def main(name, *only):
     load_seconds = time.perf_counter() - started
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
-    groups = [group for group in spec["groups"] if not only or group in only]
+    if "TTS_CASES" in os.environ:
+        groups = [group["key"] for group in yaml.safe_load(CASES.read_text())["groups"]]
+    else:
+        groups = [group for group in spec["groups"] if not only or group in only]
     path = folder / "runs.jsonl"
     kept = [line for line in path.read_text().splitlines() if line.strip() and json.loads(line)["group"] not in groups] if only and path.is_file() else []
     log = path.open("w")

@@ -209,9 +209,39 @@ def tts_eval():
     return dict(models=models, groups=groups)
 
 
+def tts_ref_length():
+    """参考录音录多长：configs/tts/ref-length.yaml 每组（说话人 × 秒数）各模型的错误率、相似度、RTF"""
+    conf = yaml.safe_load((ROOT / "configs/tts/ref-length.yaml").read_text())
+    folder = ROOT / "data/outputs/tts-ref-length"
+    names = {"qwen3": "Qwen3-TTS 1.7B", "voxcpm2": "VoxCPM2", "omnivoice": "OmniVoice"}
+    groups = {group["key"]: group for group in conf["groups"]}
+    rows = []
+    for key, name in names.items():
+        path = folder / key / "scores.jsonl"
+        if not path.is_file():
+            continue
+        scored = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        for speaker in dict.fromkeys(group["speaker"] for group in conf["groups"]):
+            cells = {}
+            for group in (g for g in conf["groups"] if g["speaker"] == speaker):
+                part = [r for r in scored if r["group"] == group["key"] and "error" not in r]
+                if not part:
+                    continue
+                sims = [r["similarity"] for r in part if r.get("similarity") is not None]
+                cells[str(group["seconds"])] = dict(
+                    errors=sum(r["errors"] for r in part), total=sum(r["total"] for r in part),
+                    similarity=round(sum(sims) / len(sims), 3) if sims else None,
+                    rtf=round(sum(r["seconds"] for r in part) / sum(r["audio_seconds"] for r in part), 2),
+                    actual=group["actual"], sentences=group["sentences"])
+            label = next(g["name"].split()[0] for g in conf["groups"] if g["speaker"] == speaker)
+            rows.append(dict(model=key, name=name, speaker=speaker, label=label, cells=cells))
+    lengths = sorted({group["seconds"] for group in groups.values()})
+    return dict(lengths=lengths, rows=rows)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:

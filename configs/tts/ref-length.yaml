@@ -1,0 +1,206 @@
+# 参考录音录多长：scripts/research/tts/ref_length.py 生成，别手改
+# AISHELL-3 两位说话人（女声 SSB0005、男声 SSB0273），参考取 3 / 6 / 10 / 20 / 40 秒，同样 5 句话；
+# 期望：越长越像，过了 10–20 秒基本不再涨（论文结论）；字不该因为参考变长而读错
+# 相似度和 compare（这个人没进参考的第 21–30 句）比，不和参考本身比
+
+groups:
+- key: SSB0005-3s
+  name: 女声 3 秒
+  speaker: SSB0005
+  seconds: 3
+  actual: 2.7
+  sentences: 1
+  prompt: data/input/tts-eval/ref-length/SSB0005/ref3s.wav
+  prompt_text: 七路无人售票。
+  compare: data/input/tts-eval/ref-length/SSB0005/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0005-6s
+  name: 女声 6 秒
+  speaker: SSB0005
+  seconds: 6
+  actual: 6.3
+  sentences: 1
+  prompt: data/input/tts-eval/ref-length/SSB0005/ref6s.wav
+  prompt_text: 该机场紧急处置一起非法干扰航班事件。
+  compare: data/input/tts-eval/ref-length/SSB0005/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0005-10s
+  name: 女声 10 秒
+  speaker: SSB0005
+  seconds: 10
+  actual: 9.9
+  sentences: 2
+  prompt: data/input/tts-eval/ref-length/SSB0005/ref10s.wav
+  prompt_text: 经广州日报报道后成为了社会热点，反倒会伤害国家队的长远利益。
+  compare: data/input/tts-eval/ref-length/SSB0005/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0005-20s
+  name: 女声 20 秒
+  speaker: SSB0005
+  seconds: 20
+  actual: 20.2
+  sentences: 3
+  prompt: data/input/tts-eval/ref-length/SSB0005/ref20s.wav
+  prompt_text: 北京万科总经理刘肖的观点极具代表性，五百四十五万七千一百二十二，广州大学城女尸案嫌疑犯变供称死者为女友。
+  compare: data/input/tts-eval/ref-length/SSB0005/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0005-40s
+  name: 女声 40 秒
+  speaker: SSB0005
+  seconds: 40
+  actual: 40.2
+  sentences: 8
+  prompt: data/input/tts-eval/ref-length/SSB0005/ref40s.wav
+  prompt_text: 七路无人售票，黑客宣布只要拨打某一个电话，北京万科总经理刘肖的观点极具代表性，五百四十五万七千一百二十二，广州大学城女尸案嫌疑犯变供称死者为女友，搜狐娱乐讯据台湾媒体报道，北郊，职业联赛该干的让职业联赛干。
+  compare: data/input/tts-eval/ref-length/SSB0005/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0273-3s
+  name: 男声 3 秒
+  speaker: SSB0273
+  seconds: 3
+  actual: 3.0
+  sentences: 1
+  prompt: data/input/tts-eval/ref-length/SSB0273/ref3s.wav
+  prompt_text: 在她面前是一个诡异的镜子。
+  compare: data/input/tts-eval/ref-length/SSB0273/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0273-6s
+  name: 男声 6 秒
+  speaker: SSB0273
+  seconds: 6
+  actual: 6.0
+  sentences: 1
+  prompt: data/input/tts-eval/ref-length/SSB0273/ref6s.wav
+  prompt_text: 将用三至五年时间建成偿付能力监管第二代。
+  compare: data/input/tts-eval/ref-length/SSB0273/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0273-10s
+  name: 男声 10 秒
+  speaker: SSB0273
+  seconds: 10
+  actual: 9.7
+  sentences: 2
+  prompt: data/input/tts-eval/ref-length/SSB0273/ref10s.wav
+  prompt_text: 在她面前是一个诡异的镜子，相关公司股票走势中国人寿中国平安新华保险。
+  compare: data/input/tts-eval/ref-length/SSB0273/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0273-20s
+  name: 男声 20 秒
+  speaker: SSB0273
+  seconds: 20
+  actual: 20.0
+  sentences: 4
+  prompt: data/input/tts-eval/ref-length/SSB0273/ref20s.wav
+  prompt_text: 保险行一业人士向每日经济新闻记者介绍，日剧逃亡者，也应该明确政府与保险行业社会功能的划分，斩断利益输送会有很大作用。
+  compare: data/input/tts-eval/ref-length/SSB0273/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
+- key: SSB0273-40s
+  name: 男声 40 秒
+  speaker: SSB0273
+  seconds: 40
+  actual: 40.0
+  sentences: 8
+  prompt: data/input/tts-eval/ref-length/SSB0273/ref40s.wav
+  prompt_text: 上海太太乐食品有限公司厦门分公司，将用三至五年时间建成偿付能力监管第二代，政策实施进程中房价未受其影响，再次站到了世界的巅峰，而是二零零三年陈忠和执教的中国女排，许多网民纷纷表示真想再看见广亮跟道济合体，保险行一业人士向每日经济新闻记者介绍，日剧逃亡者。
+  compare: data/input/tts-eval/ref-length/SSB0273/compare.wav
+  cases:
+  - id: t1
+    text: 一般也称阿萨姆红茶，以印度阿萨姆大叶种经过选株培育而成。
+  - id: t2
+    text: 父亲在巴库一家，德国石油公司当工程师。
+  - id: t3
+    text: 一会给你们发链接，那辆车差一点撞到我。
+  - id: t4
+    text: 过了一会一切都结束了，这座山在月光下显得幽静而静谧。
+  - id: t5
+    text: 蛇沾上公主的眼泪，立即却变成一个英俊的王子。
