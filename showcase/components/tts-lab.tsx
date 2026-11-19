@@ -87,10 +87,11 @@ export function TtsLab() {
 
           <Field
             label='参考文字'
-            tip={['参考录音里说的话，已自动填好，转写错了再改', '开着更像；关掉只学音色，Qwen3-TTS 和 VoxCPM2 会差一些']}
+            tip={['参考录音里说的话：预设的已配好；自己录的用本机 stt（Qwen3-ASR）自动转写，错了可以改', '开着更像；关掉只学音色，Qwen3-TTS 和 VoxCPM2 会差一些']}
             action={<Switch checked={useText} onCheckedChange={setUseText} />}
           >
-            {useText ? <Textarea value={refText} onChange={event => setRefText(event.target.value)} /> : null}
+            {/* 预设的文字和录音逐字对应，只读；自己录的是自动转写，可以改 */}
+            {useText ? ref === MINE ? <Textarea value={refText} onChange={event => setRefText(event.target.value)} /> : <p className='text-muted-foreground'>{refText}</p> : null}
           </Field>
 
           <Field label='要读的话'>
