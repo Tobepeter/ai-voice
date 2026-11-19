@@ -1,5 +1,6 @@
 import { AsideCard, PointsCard } from '@/components/conclusion'
 import { TtsCases, TtsSummary } from '@/components/tts-eval'
+import { TtsGsv } from '@/components/tts-gsv'
 import { TtsRefLength } from '@/components/tts-ref-length'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ttsPoints, ttsSkipped } from '@/data/overview'
@@ -15,6 +16,7 @@ export function TtsPage() {
       <TabsContent value='summary' className='grid gap-4'>
         <TtsSummary />
         <TtsRefLength />
+        <TtsGsv />
         <AsideCard items={ttsSkipped} />
         <PointsCard points={ttsPoints} />
       </TabsContent>

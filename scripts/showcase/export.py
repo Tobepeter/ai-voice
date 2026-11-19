@@ -239,9 +239,26 @@ def tts_ref_length():
     return dict(lengths=lengths, rows=rows)
 
 
+def tts_gsv():
+    """训练专属声线：GPT-SoVITS 训练前后，和另外三家在同一档参考（女声 10 秒）放一起比"""
+    rows = []
+    for key, name, folder in [("gsv-zero", "GPT-SoVITS v2ProPlus（不训练）", "tts-gsv"), ("gsv-1min", "GPT-SoVITS v2ProPlus（1 分钟训练）", "tts-gsv"),
+                              ("qwen3", "Qwen3-TTS 1.7B", "tts-ref-length"), ("voxcpm2", "VoxCPM2", "tts-ref-length"), ("omnivoice", "OmniVoice", "tts-ref-length")]:
+        path = ROOT / "data/outputs" / folder / key / "scores.jsonl"
+        if not path.is_file():
+            continue
+        part = [r for r in map(json.loads, path.read_text().splitlines()) if r.get("group") == "SSB0005-10s" and "error" not in r]
+        if not part:
+            continue
+        sims = [r["similarity"] for r in part if r.get("similarity") is not None]
+        rows.append(dict(key=key, name=name, errors=sum(r["errors"] for r in part), total=sum(r["total"] for r in part),
+                         similarity=round(sum(sims) / len(sims), 3), rtf=round(sum(r["seconds"] for r in part) / sum(r["audio_seconds"] for r in part), 2)))
+    return dict(rows=rows)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:
