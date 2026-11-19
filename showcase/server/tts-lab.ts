@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 import { labModels, refPresets } from '../data/tts-lab.ts'
 
 // 看板「现场试」的后端：Vite 开发服务里挂几个接口，第一次生成时拉起常驻的 Python 进程（scripts/research/tts/lab_worker.py），
-// pnpm dev 退出时一起退出，不用另外启动服务。生成的语音和录的参考都写到 data/outputs/tts-lab/（不进 Git）
+// 它闲置 10 分钟自己退出、下次生成再拉起；pnpm dev 退出时也一起退出，不用另外启动服务。生成的语音和录的参考都写到 data/outputs/tts-lab/（不进 Git）
 //   GET  /api/tts/status      进程和模型状态
 //   POST /api/tts/generate    {model, ref: 预设 key 或录音路径, refText, text} → 生成的语音地址和耗时
 //   POST /api/tts/upload      请求体是录音或上传的音频 → 转成 wav，用本机 stt 转写出文字稿
@@ -25,7 +25,7 @@ export function ttsLab(): Plugin {
   let stderr: string[] = []
 
   const start = () => {
-    if (worker && worker.exitCode == null) return worker
+    if (worker) return worker
     worker = spawn(PYTHON, [WORKER], { cwd: ROOT, env: { ...process.env, HF_HUB_OFFLINE: '1' }, stdio: ['pipe', 'pipe', 'pipe'] })
     createInterface({ input: worker.stdout! }).on('line', line => {
       const message = JSON.parse(line)
@@ -36,7 +36,9 @@ export function ttsLab(): Plugin {
     createInterface({ input: worker.stderr! }).on('line', line => {
       stderr = [...stderr.slice(-20), line]
     })
+    // 闲置太久它会自己退出（正常退出，下次 call 再拉起）；只有还有请求在等时才算出错
     worker.on('exit', code => {
+      worker = undefined
       for (const item of pending.values()) item.reject(new Error(`合成进程退出了（${code}）：${stderr.slice(-3).join(' ')}`))
       pending.clear()
     })
@@ -60,7 +62,7 @@ export function ttsLab(): Plugin {
       server.middlewares.use('/api/tts', async (req, res) => {
         try {
           if (req.method === 'GET' && req.url === '/status') {
-            const running = !!worker && worker.exitCode == null
+            const running = !!worker
             return send(res, running ? await call({ cmd: 'status' }) : { ok: true, model: null, running: false })
           }
           if (req.method === 'POST' && req.url === '/generate') return send(res, await generate(JSON.parse((await body(req)).toString())))

@@ -2,7 +2,8 @@
 
 由 showcase/server/tts-lab.ts（Vite 插件）在第一次用到时拉起，`pnpm dev` 退出时跟着退出，不用单独启动。
 模型调用复用 mlx_run.py（Qwen3-TTS、VoxCPM2、OmniVoice，MLX 环境）；一次只放一个模型在内存里，
-换模型先卸掉上一个，闲置 IDLE 秒后自动卸载
+换模型先卸掉上一个。闲置 IDLE 秒（默认 10 分钟，环境变量 TTS_LAB_IDLE 可改）整个进程退出，连运行时的约 0.5 GB 一起还掉，
+下次生成时插件再拉起，多等一两秒
 
 请求：{"id": 1, "cmd": "generate", "model": "qwen3", "ref": 绝对路径, "ref_text": "...", "text": "...", "out": 绝对路径}
       {"id": 2, "cmd": "status"}
@@ -14,13 +15,14 @@ from __future__ import annotations
 
 import gc
 import json
+import os
 import select
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-IDLE = 600
+IDLE = float(os.environ.get("TTS_LAB_IDLE", 600))
 
 # 模型加载和生成会往标准输出打日志，协议只走原来的标准输出，其余都挪到标准错误
 PROTOCOL = sys.stdout
@@ -85,10 +87,10 @@ def status():
 
 def main():
     while True:
-        ready, _, _ = select.select([sys.stdin], [], [], 30)
+        ready, _, _ = select.select([sys.stdin], [], [], min(30, IDLE))
         if not ready:
-            if state["name"] and time.time() - state["used"] > IDLE:
-                unload()
+            if time.time() - state["used"] > IDLE:
+                return
             continue
         line = sys.stdin.readline()
         if not line:
