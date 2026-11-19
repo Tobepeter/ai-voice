@@ -1,29 +1,39 @@
 import { useState } from 'react'
+import { PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { VerdictIcon } from '@/components/verdict-icon'
 import { groups, modelNotes, type Group, type SttCase, type SttModel } from '@/data/stt'
+import { sttPoints } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 import { fileUrl } from '@/lib/file'
 
-// 识别模型对比：固定集错误率、速度、内存
+// 语音识别：结论（固定集错误率、速度、内存、要点）在前，逐条听在后
 export function SttPage() {
   const { data, missing } = useShowcase<{ models: SttModel[]; cases: SttCase[] }>('stt')
   if (!data) return <DataState missing={missing} />
-  return <Summary models={data.models} />
-}
 
-// 逐条听：按分组切 Tab，听录音、看每个模型错在哪
-export function SttCasesPage() {
-  const { data, missing } = useShowcase<{ models: SttModel[]; cases: SttCase[] }>('stt')
-  if (!data) return <DataState missing={missing} />
-  return <Cases models={data.models} cases={data.cases} />
+  return (
+    <Tabs defaultValue='summary'>
+      <TabsList>
+        <TabsTrigger value='summary'>结论</TabsTrigger>
+        <TabsTrigger value='cases'>逐条听</TabsTrigger>
+      </TabsList>
+      <TabsContent value='summary' className='grid gap-4'>
+        <Summary models={data.models} />
+        <PointsCard points={sttPoints} />
+      </TabsContent>
+      <TabsContent value='cases'>
+        <Cases models={data.models} cases={data.cases} />
+      </TabsContent>
+    </Tabs>
+  )
 }
 
 function Summary(props: { models: SttModel[] }) {
@@ -86,7 +96,7 @@ function Cases(props: { models: SttModel[]; cases: SttCase[] }) {
     <div className='grid gap-4'>
       <div className='flex flex-wrap items-center gap-4'>
         <Tabs value={group} onValueChange={value => setGroup(value as Group)}>
-          <TabsList>
+          <TabsList variant='line'>
             {groups.map(item => (
               <TabsTrigger key={item.key} value={item.key}>
                 {item.label}
@@ -100,7 +110,7 @@ function Cases(props: { models: SttModel[]; cases: SttCase[] }) {
         </ToggleGroup>
         <span className='text-sm text-muted-foreground'>{shown.length} 条</span>
       </div>
-      <ScrollArea className='h-[calc(100vh-9rem)]'>
+      <ScrollArea className='h-[calc(100vh-12rem)]'>
         <div className='grid gap-4 pr-3 xl:grid-cols-2'>
           {shown.map(item => (
             <Card key={item.id} size='sm'>

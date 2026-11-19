@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PickCard, PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
@@ -7,6 +8,7 @@ import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/comp
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
+import { tidyPicks, tidyPoints } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 
 type TidyCase = { id: string; input: string; expect: string; output: string; fails: string[]; fallback: boolean }
@@ -17,29 +19,77 @@ type RuleGroup = { key: string; name: string; cases: RuleCase[] }
 
 type TidyData = { sets: TidySet[]; long: LongCase[]; rules?: RuleGroup[] }
 
-// 口语整理三个子页面共用一份导出：短句按类别看原话和整理后，长口述左右对照，规则层看每条改了哪里
-export function TidyShortPage() {
+// 训练前后通过的条数，来自 postprocess 的完整流程评测
+const scores = [
+  { name: '通用短句', total: 42, base: 40, lora: 40 },
+  { name: '啰嗦口语', total: 24, base: 16, lora: 20 },
+  { name: '像请求的话', total: 10, base: 10, lora: 10 },
+  { name: '长口述', total: 6, base: 3, lora: 3 },
+]
+
+// 口语整理：结论（怎么选、训练前后、要点）在前，短句、长口述、规则层的逐条在后
+export function TidyPage() {
   const { data, missing } = useShowcase<TidyData>('tidy')
   if (!data) return <DataState missing={missing} />
-  return <Short sets={data.sets} />
-}
 
-export function TidyLongPage() {
-  const { data, missing } = useShowcase<TidyData>('tidy')
-  if (!data) return <DataState missing={missing} />
-  return <Long items={data.long} />
-}
-
-export function TidyRulesPage() {
-  const { data, missing } = useShowcase<TidyData>('tidy')
-  if (!data?.rules) return <DataState missing={missing || !!data} />
-  return <Rules groups={data.rules} />
+  return (
+    <Tabs defaultValue='summary'>
+      <TabsList>
+        <TabsTrigger value='summary'>结论</TabsTrigger>
+        <TabsTrigger value='short'>短句</TabsTrigger>
+        <TabsTrigger value='long'>长口述</TabsTrigger>
+        {data.rules ? <TabsTrigger value='rules'>规则层</TabsTrigger> : null}
+      </TabsList>
+      <TabsContent value='summary' className='grid gap-4'>
+        <PickCard title='怎么选' picks={tidyPicks} />
+        <Card>
+          <CardHeader>
+            <CardTitle>训练前后通过的条数</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>用例</TableHead>
+                  <TableHead>条数</TableHead>
+                  <TableHead>4B 原模型</TableHead>
+                  <TableHead>4B + LoRA</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {scores.map(score => (
+                  <TableRow key={score.name}>
+                    <TableCell className='font-medium'>{score.name}</TableCell>
+                    <TableCell>{score.total}</TableCell>
+                    <TableCell>{score.base}</TableCell>
+                    <TableCell className={score.lora > score.base ? 'font-semibold' : ''}>{score.lora}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        <PointsCard points={tidyPoints} />
+      </TabsContent>
+      <TabsContent value='short'>
+        <Short sets={data.sets} />
+      </TabsContent>
+      <TabsContent value='long'>
+        <Long items={data.long} />
+      </TabsContent>
+      {data.rules ? (
+        <TabsContent value='rules'>
+          <Rules groups={data.rules} />
+        </TabsContent>
+      ) : null}
+    </Tabs>
+  )
 }
 
 function Short(props: { sets: TidySet[] }) {
   return (
     <Tabs defaultValue={props.sets[0].key}>
-      <TabsList>
+      <TabsList variant='line'>
         {props.sets.map(set => (
           <TabsTrigger key={set.key} value={set.key}>
             {set.title}
@@ -127,7 +177,7 @@ function Long(props: { items: LongCase[] }) {
 function Rules(props: { groups: RuleGroup[] }) {
   return (
     <Tabs defaultValue={props.groups[0].key}>
-      <TabsList className='h-auto flex-wrap justify-start'>
+      <TabsList variant='line' className='h-auto flex-wrap justify-start'>
         {props.groups.map(group => (
           <TabsTrigger key={group.key} value={group.key} className='flex-none'>
             {group.name}

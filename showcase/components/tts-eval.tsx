@@ -30,7 +30,7 @@ export function TtsCases() {
 
   return (
     <Tabs defaultValue={data.groups[0].key}>
-      <TabsList>
+      <TabsList variant='line'>
         {data.groups.map(group => (
           <TabsTrigger key={group.key} value={group.key}>
             {group.name}
