@@ -1,7 +1,7 @@
-import { PointsCard } from '@/components/conclusion'
+import { PointsCard, SkippedCard } from '@/components/conclusion'
 import { TtsCases, TtsSummary } from '@/components/tts-eval'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ttsPoints } from '@/data/overview'
+import { ttsPoints, ttsSkipped } from '@/data/overview'
 
 // 语音合成：结论（各组分数、要点）在前，逐条听在后
 export function TtsPage() {
@@ -13,6 +13,7 @@ export function TtsPage() {
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
         <TtsSummary />
+        <SkippedCard items={ttsSkipped} />
         <PointsCard points={ttsPoints} />
       </TabsContent>
       <TabsContent value='cases'>

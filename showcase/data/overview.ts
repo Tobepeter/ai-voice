@@ -60,3 +60,52 @@ export const ttsPoints: Point[] = [
   { lead: 'IndexTTS 2.5 现在不能用', text: '五六十字以上常常没声音，8bit 坏 8 条、fp16 坏 5 条，是这个 MLX 移植版的问题' },
   { lead: '还没人工听', text: '这里只有「说没说对」和「像不像」的机器分，自然度和情绪要到逐条听里听' },
 ]
+
+// 口语整理试过的模型：早期把 42 条通用短句直接交给模型（没有切块、规则、兜底），数字抄自 data/reports/postprocess-llm.md
+// 分类依次是改口 10、形似改口 7、列表 5、叙述 5、保护 7、口头禅 5、干净 3；每个模型取它最好的那种提示
+export const tidyCategories = [
+  { name: '改口', total: 10 },
+  { name: '形似改口', total: 7 },
+  { name: '列表', total: 5 },
+  { name: '叙述', total: 5 },
+  { name: '保护', total: 7 },
+  { name: '口头禅', total: 5 },
+  { name: '干净', total: 3 },
+]
+
+export const tidyModels: { name: string; prompt: string; scores: number[] | null; verdict: Verdict; why: string }[] = [
+  { name: 'Qwen3.5 4B', prompt: '只给系统提示', scores: [8, 6, 5, 5, 7, 4, 3], verdict: 'best', why: '选它：再加示范和 LoRA 就是现在的方案' },
+  { name: 'Qwen3.5 9B', prompt: '加示范', scores: [9, 6, 5, 5, 7, 5, 3], verdict: 'ok', why: '和 4B 差不多，啰嗦口语留下「你知道吗」；内存 5.9 GB，慢一倍多' },
+  { name: 'Qwen3.5 4B Base', prompt: '续写格式', scores: [9, 6, 5, 5, 7, 5, 3], verdict: 'weak', why: '短句也好，但啰嗦口语基本没整理，会把叙述排成列表、编出日期' },
+  { name: 'Qwen3.5 2B 4bit', prompt: '加示范', scores: [5, 7, 5, 5, 7, 5, 3], verdict: 'weak', why: '改口只收一半' },
+  { name: 'Qwen3.5 2B 8bit', prompt: '加示范', scores: [6, 7, 5, 5, 7, 3, 3], verdict: 'weak', why: '同上' },
+  { name: 'Qwen3.5 0.8B', prompt: '加示范', scores: [2, 6, 5, 5, 7, 4, 3], verdict: 'weak', why: '改口几乎不收' },
+  { name: 'MiniCPM5 2B', prompt: '加示范', scores: [5, 7, 4, 5, 7, 0, 3], verdict: 'weak', why: '把听写当成对它的请求去回答' },
+  { name: 'MiniCPM5 1B', prompt: '加示范', scores: [2, 6, 4, 5, 6, 2, 2], verdict: 'weak', why: '同上' },
+  { name: 'Qwen3.8', prompt: '—', scores: null, verdict: 'weak', why: '没跑：最小 27B，4bit 约 15 GB，超过单个模型 10 GB 的上限' },
+]
+
+export const tidySkipped = [
+  { name: '整段长文一次处理', why: '6 段只过 1 段：会加标题、把撤回的内容写回去、丢细节' },
+  { name: '切块之间传上下文', why: '通过数和单纯切块一样，更慢' },
+  { name: '分段交给模型', why: '4B 在每块后面都断开' },
+]
+
+export const mediaSkipped = [
+  { name: 'Nano、SenseVoice', why: '固定集上已经分出高下，没在视频上重跑；视频要的是不漏不编，Qwen 已经满足' },
+  { name: '本机的 faster-whisper、whisper.cpp', why: '中文都不如 Qwen，没在视频上跑' },
+]
+
+export const ttsSkipped = [
+  { name: 'CosyVoice2', why: '早期在 CPU 上克隆过你的声音，相似度约 0.89；只有 CPU / CUDA 版，Mac 上不能加速，没进这轮' },
+  { name: 'CosyVoice3', why: '在 CPU 上跑过 57 条能力样例（指令、细粒度控制、多语种）；同样不能在 Mac 上加速，边生成边播放会断' },
+  { name: 'Qwen3-TTS 0.6B', why: '早期在 CPU 上跑过；1.7B 在 MLX 上已经比实时快 4 倍，用不着换小的' },
+  { name: 'IndexTTS 2.5 官方 PyTorch 版', why: 'Mac 上只能用 CPU，没试；要查清无声问题才需要它对照' },
+  { name: 'GPT-SoVITS', why: '要拿你的录音训练，只写了方案；零样本克隆不够像时再做' },
+  { name: 'OpenVoice', why: '早期列为下一轮的轻量对照，后来横评已有 4 个能在 Mac GPU 上跑的，没测' },
+  { name: 'XTTS / Coqui', why: '许可证和维护状态不合适' },
+  { name: 'Seed-VC、RVC', why: '是把已有音频换成另一个声音（变声），不是文字转语音' },
+  { name: 'Kokoro、KittenTTS、Supertonic、PocketTTS', why: '英文为主，或只有预设声音不能克隆' },
+  { name: 'MOSS-TTS 8B、dots、Ming', why: '太大或只支持 NVIDIA / CPU，Mac 上不能加速' },
+  { name: 'fish、chatterbox、spark、confucius4', why: 'mlx-audio 里有，没测，中文效果也没查过' },
+]

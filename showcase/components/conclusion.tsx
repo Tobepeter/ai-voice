@@ -67,3 +67,23 @@ export function PointsCard(props: { points: Point[] }) {
     </Card>
   )
 }
+
+// 没进对比的：看过资料或只跑过几条，写清为什么没挑
+export function SkippedCard(props: { title?: string; items: { name: string; why: string }[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{props.title ?? '没进表的'}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className='grid list-disc gap-2 pl-5'>
+          {props.items.map(item => (
+            <li key={item.name}>
+              <strong>{item.name}</strong>：{item.why}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PickCard, PointsCard } from '@/components/conclusion'
+import { PickCard, PointsCard, SkippedCard } from '@/components/conclusion'
+import { VerdictIcon } from '@/components/verdict-icon'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +9,7 @@ import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/comp
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
-import { tidyPicks, tidyPoints } from '@/data/overview'
+import { tidyCategories, tidyModels, tidyPicks, tidyPoints, tidySkipped } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 
 type TidyCase = { id: string; input: string; expect: string; output: string; fails: string[]; fallback: boolean }
@@ -69,6 +70,8 @@ export function TidyPage() {
             </Table>
           </CardContent>
         </Card>
+        <Models />
+        <SkippedCard title='试过不用的做法' items={tidySkipped} />
         <PointsCard points={tidyPoints} />
       </TabsContent>
       <TabsContent value='short'>
@@ -83,6 +86,54 @@ export function TidyPage() {
         </TabsContent>
       ) : null}
     </Tabs>
+  )
+}
+
+// 试过的模型：42 条通用短句直接交给模型，各类对了几条
+function Models() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>试过的模型</CardTitle>
+        <CardDescription>早期把 42 条通用短句直接交给模型，没有切块、规则和兜底，看底子；「—」是没跑</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>模型</TableHead>
+              <TableHead>提示</TableHead>
+              <TableHead>总计 / 42</TableHead>
+              {tidyCategories.map(category => (
+                <TableHead key={category.name}>
+                  {category.name} / {category.total}
+                </TableHead>
+              ))}
+              <TableHead>评价</TableHead>
+              <TableHead>为什么</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {tidyModels.map(model => (
+              <TableRow key={model.name}>
+                <TableCell className='font-medium'>{model.name}</TableCell>
+                <TableCell>{model.prompt}</TableCell>
+                <TableCell className='tabular-nums'>{model.scores ? model.scores.reduce((a, b) => a + b, 0) : '—'}</TableCell>
+                {tidyCategories.map((category, index) => (
+                  <TableCell key={category.name} className='tabular-nums'>
+                    {model.scores ? model.scores[index] : '—'}
+                  </TableCell>
+                ))}
+                <TableCell>
+                  <VerdictIcon verdict={model.verdict} />
+                </TableCell>
+                <TableCell className='min-w-56 whitespace-normal'>{model.why}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }
 

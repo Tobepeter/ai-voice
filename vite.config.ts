@@ -14,7 +14,7 @@ export default defineConfig({
     port: 5185,
     host: '127.0.0.1',
     strictPort: true,
-    // 只有 showcase/ 是前端代码，其他目录都是实验产物和环境，不用监听
-    watch: { ignored: ['**/data/**', '**/.temp/**', '**/external/**', '**/.venv/**', '**/dist/**', '**/src/**', '**/scripts/**'] },
+    // 只有 showcase/ 是前端代码，根目录下其他目录都是实验产物和环境，不用监听；要锚在根目录，否则会把 showcase/data/ 也忽略掉
+    watch: { ignored: ['data', '.temp', 'external', '.venv', 'dist', 'src', 'scripts'].map(name => path.resolve(import.meta.dirname, name, '**')) },
   },
 })
