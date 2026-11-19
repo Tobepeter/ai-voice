@@ -4,6 +4,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { VerdictIcon } from '@/components/verdict-icon'
+import type { Verdict } from '@/data/verdict'
 import { useShowcase } from '@/lib/data'
 import { fileUrl } from '@/lib/file'
 
@@ -11,6 +13,16 @@ type Result = { audio?: string; heard?: string; errors?: number; total?: number;
 type EvalCase = { id: string; text: string; expect?: string; instruct?: string; prompt?: string; results: Record<string, Result> }
 type EvalGroup = { key: string; name: string; look: string; cases: EvalCase[] }
 type EvalModel = { key: string; name: string; load_seconds?: number }
+
+// 评价来自 data/reports/tts-eval.md 的结论，还没人工听
+const verdicts: Record<string, Verdict> = {
+  qwen3: 'best',
+  'qwen3-design': 'good',
+  voxcpm2: 'good',
+  omnivoice: 'ok',
+  indextts: 'weak',
+  'indextts-fp16': 'weak',
+}
 
 type EvalData = { models: EvalModel[]; groups: EvalGroup[] }
 
@@ -92,7 +104,7 @@ function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
     <Card>
       <CardHeader>
         <CardTitle>有比较意义的：同一批用例的本机横评</CardTitle>
-        <CardDescription>转回文字和原文比，越低越好；像：和参考录音的相似度，0.8 以上算像；RTF 小于 1 比实时快</CardDescription>
+        <CardDescription>格子里是错误率（相似度）：错误率是转回文字和原文比，越低越好；相似度和参考录音比，0.8 以上算像；「—」是不支持；RTF 小于 1 比实时快</CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea>
@@ -105,6 +117,7 @@ function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
                 ))}
                 <TableHead>RTF</TableHead>
                 <TableHead>加载</TableHead>
+                <TableHead>评价</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -126,6 +139,7 @@ function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
                     ))}
                     <TableCell className='tabular-nums'>{rtf.toFixed(2)}</TableCell>
                     <TableCell className='tabular-nums'>{model.load_seconds != null ? `${model.load_seconds.toFixed(0)} 秒` : '—'}</TableCell>
+                    <TableCell>{verdicts[model.key] ? <VerdictIcon verdict={verdicts[model.key]} /> : '—'}</TableCell>
                   </TableRow>
                 )
               })}
@@ -137,8 +151,9 @@ function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
   )
 }
 
+// 一个格子一行：错误率（相似度），有调用失败的再跟条数
 function GroupCell(props: { results: Result[] }) {
-  if (!props.results.length) return <span className='text-muted-foreground'>不支持</span>
+  if (!props.results.length) return <span className='text-muted-foreground'>—</span>
   const ok = props.results.filter(result => !result.error)
   const errors = ok.reduce((sum, result) => sum + result.errors, 0)
   const total = ok.reduce((sum, result) => sum + result.total, 0)
@@ -146,12 +161,10 @@ function GroupCell(props: { results: Result[] }) {
   const failed = props.results.length - ok.length
 
   return (
-    <div className='tabular-nums'>
-      <div>{total ? `${((errors / total) * 100).toFixed(1)}%` : '—'}</div>
-      <div className='text-muted-foreground'>
-        {sims.length ? `像 ${(sims.reduce((a, b) => a + b, 0) / sims.length).toFixed(2)}` : ''}
-        {failed ? ` · 失败 ${failed}` : ''}
-      </div>
-    </div>
+    <span className='whitespace-nowrap tabular-nums'>
+      {total ? `${((errors / total) * 100).toFixed(1)}%` : '—'}
+      {sims.length ? <span className='text-muted-foreground'>（{(sims.reduce((a, b) => a + b, 0) / sims.length).toFixed(2)}）</span> : null}
+      {failed ? <span className='text-muted-foreground'> · 失败 {failed}</span> : null}
+    </span>
   )
 }
