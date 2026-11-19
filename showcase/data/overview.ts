@@ -73,16 +73,16 @@ export const tidyCategories = [
   { name: '干净', total: 3 },
 ]
 
-export const tidyModels: { name: string; prompt: string; scores: number[] | null; verdict: Verdict; why: string }[] = [
+export const tidyModels: { name: string; prompt: string; scores: number[] | null; verdict: Verdict; why: string; ref?: boolean }[] = [
   { name: 'Qwen3.5 4B', prompt: '只给系统提示', scores: [8, 6, 5, 5, 7, 4, 3], verdict: 'best', why: '选它：再加示范和 LoRA 就是现在的方案' },
   { name: 'Qwen3.5 9B', prompt: '加示范', scores: [9, 6, 5, 5, 7, 5, 3], verdict: 'ok', why: '和 4B 差不多，啰嗦口语留下「你知道吗」；内存 5.9 GB，慢一倍多' },
   { name: 'Qwen3.5 4B Base', prompt: '续写格式', scores: [9, 6, 5, 5, 7, 5, 3], verdict: 'weak', why: '短句也好，但啰嗦口语基本没整理，会把叙述排成列表、编出日期' },
-  { name: 'Qwen3.5 2B 4bit', prompt: '加示范', scores: [5, 7, 5, 5, 7, 5, 3], verdict: 'weak', why: '改口只收一半' },
-  { name: 'Qwen3.5 2B 8bit', prompt: '加示范', scores: [6, 7, 5, 5, 7, 3, 3], verdict: 'weak', why: '同上' },
-  { name: 'Qwen3.5 0.8B', prompt: '加示范', scores: [2, 6, 5, 5, 7, 4, 3], verdict: 'weak', why: '改口几乎不收' },
-  { name: 'MiniCPM5 2B', prompt: '加示范', scores: [5, 7, 4, 5, 7, 0, 3], verdict: 'weak', why: '把听写当成对它的请求去回答' },
-  { name: 'MiniCPM5 1B', prompt: '加示范', scores: [2, 6, 4, 5, 6, 2, 2], verdict: 'weak', why: '同上' },
-  { name: 'Qwen3.8', prompt: '—', scores: null, verdict: 'weak', why: '没跑：最小 27B，4bit 约 15 GB，超过单个模型 10 GB 的上限' },
+  { name: 'Qwen3.5 2B 4bit', prompt: '加示范', scores: [5, 7, 5, 5, 7, 5, 3], verdict: 'weak', why: '改口只收一半', ref: true },
+  { name: 'Qwen3.5 2B 8bit', prompt: '加示范', scores: [6, 7, 5, 5, 7, 3, 3], verdict: 'weak', why: '同上', ref: true },
+  { name: 'Qwen3.5 0.8B', prompt: '加示范', scores: [2, 6, 5, 5, 7, 4, 3], verdict: 'weak', why: '改口几乎不收', ref: true },
+  { name: 'MiniCPM5 2B', prompt: '加示范', scores: [5, 7, 4, 5, 7, 0, 3], verdict: 'weak', why: '把听写当成对它的请求去回答', ref: true },
+  { name: 'MiniCPM5 1B', prompt: '加示范', scores: [2, 6, 4, 5, 6, 2, 2], verdict: 'weak', why: '同上', ref: true },
+  { name: 'Qwen3.8', prompt: '—', scores: null, verdict: 'weak', why: '没跑：最小 27B，4bit 约 15 GB，超过单个模型 10 GB 的上限', ref: true },
 ]
 
 export const tidySkipped = [

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -68,21 +69,25 @@ export function PointsCard(props: { points: Point[] }) {
   )
 }
 
-// 没进对比的：看过资料或只跑过几条，写清为什么没挑
-export function SkippedCard(props: { title?: string; items: { name: string; why: string }[] }) {
+// 第二块：没有比较意义的。可选先放一张表（测过但差一截、重复或只跑了几条），再列没进表的名单和原因
+export function AsideCard(props: { description?: string; items?: { name: string; why: string }[]; children?: ReactNode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{props.title ?? '没进表的'}</CardTitle>
+        <CardTitle>没有比较意义的</CardTitle>
+        {props.description ? <CardDescription>{props.description}</CardDescription> : null}
       </CardHeader>
-      <CardContent>
-        <ul className='grid list-disc gap-2 pl-5'>
-          {props.items.map(item => (
-            <li key={item.name}>
-              <strong>{item.name}</strong>：{item.why}
-            </li>
-          ))}
-        </ul>
+      <CardContent className='grid gap-4'>
+        {props.children}
+        {props.items?.length ? (
+          <ul className='grid list-disc gap-2 pl-5'>
+            {props.items.map(item => (
+              <li key={item.name}>
+                <strong>{item.name}</strong>：{item.why}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </CardContent>
     </Card>
   )

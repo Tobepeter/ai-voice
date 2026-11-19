@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PickCard, PointsCard, SkippedCard } from '@/components/conclusion'
+import { AsideCard, PickCard, PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -28,8 +28,8 @@ export function MediaPage() {
         <TabsTrigger value='cases'>逐条看</TabsTrigger>
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
-        <PickCard title='8 条真实视频' description='B 站、抖音、小红书的口播和教程，看重不漏、不编，同音错字可以接受' picks={mediaPicks} />
-        <SkippedCard items={mediaSkipped} />
+        <PickCard title='有比较意义的：8 条真实视频' description='B 站、抖音、小红书的口播和教程，看重不漏、不编，同音错字可以接受' picks={mediaPicks} />
+        <AsideCard items={mediaSkipped} />
         <PointsCard points={mediaPoints} />
       </TabsContent>
       <TabsContent value='cases'>

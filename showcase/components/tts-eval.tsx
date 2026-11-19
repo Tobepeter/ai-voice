@@ -91,7 +91,7 @@ function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>各组错误率</CardTitle>
+        <CardTitle>有比较意义的：同一批用例的本机横评</CardTitle>
         <CardDescription>转回文字和原文比，越低越好；像：和参考录音的相似度，0.8 以上算像；RTF 小于 1 比实时快</CardDescription>
       </CardHeader>
       <CardContent>

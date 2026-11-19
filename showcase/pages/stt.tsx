@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { PointsCard, SkippedCard } from '@/components/conclusion'
+import { AsideCard, PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { VerdictIcon } from '@/components/verdict-icon'
 import { groups, type Group, type SttCase, type SttModel } from '@/data/stt'
-import { sttFamilies, sttSkipped } from '@/data/stt-all'
+import { sttFamilies, sttSkipped, type SttRow } from '@/data/stt-all'
 import { sttPoints } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 import { fileUrl } from '@/lib/file'
@@ -29,7 +29,6 @@ export function SttPage() {
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
         <Summary />
-        <SkippedCard items={sttSkipped} />
         <PointsCard points={sttPoints} />
       </TabsContent>
       <TabsContent value='cases'>
@@ -39,68 +38,88 @@ export function SttPage() {
   )
 }
 
-// 全部测过的配置按家族分组；每列最好的加粗，没测的显示「—」
+type Key = 'zh' | 'mixed' | 'en' | 'seconds' | 'memory'
+
+// 结论分两块：能拿来比的配置一张表（每列最好的加粗），没有比较意义的另一张表加没测的名单
 function Summary() {
-  const rows = sttFamilies.flatMap(family => family.rows)
-  const best = (key: 'zh' | 'mixed' | 'en' | 'seconds' | 'memory') => Math.min(...rows.map(row => row[key] ?? Infinity))
+  const all = sttFamilies.flatMap(family => family.rows)
+  const compared = sttFamilies.map(family => ({ ...family, rows: family.rows.filter(row => !row.ref) }))
+  const others = sttFamilies.map(family => ({ ...family, rows: family.rows.filter(row => row.ref) }))
+  const rows = compared.flatMap(family => family.rows)
+  const best = (key: Key) => Math.min(...rows.map(row => row[key] ?? Infinity))
   const tops = { zh: best('zh'), mixed: best('mixed'), en: best('en'), seconds: best('seconds'), memory: best('memory') }
-  // 错误率和耗时统一一位小数，内存两位；加粗按原值比
-  const cell = (value: number | null, top: number, unit: string, digits = 1) => (
-    <TableCell className={cn('tabular-nums', value === top && 'font-semibold')}>{value == null ? '—' : `${value.toFixed(digits)}${unit}`}</TableCell>
-  )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>全部测过的 {rows.length} 个配置</CardTitle>
-        <CardDescription>同一批 96 条公开录音加 3 条纯静音，错误率越低越好，每列最好的加粗；「—」是没测；逐条听只放了前 3 个和托管的 2 个</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>方案</TableHead>
-              <TableHead>在哪跑</TableHead>
-              <TableHead>中文朗读</TableHead>
-              <TableHead>中英夹杂</TableHead>
-              <TableHead>英文朗读</TableHead>
-              <TableHead>静音编字</TableHead>
-              <TableHead>100 条耗时</TableHead>
-              <TableHead>内存</TableHead>
-              <TableHead>评价</TableHead>
-              <TableHead>为什么</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sttFamilies.map(family => (
-              <Fragment key={family.name}>
-                <TableRow className='bg-muted/50 hover:bg-muted/50'>
-                  <TableCell colSpan={10} className='font-medium text-muted-foreground'>
-                    {family.name}
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>有比较意义的 {rows.length} 个</CardTitle>
+          <CardDescription>同一批 96 条公开录音加 3 条纯静音，错误率越低越好，每列最好的加粗；「—」是托管服务没有这项</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SttTable families={compared} tops={tops} />
+        </CardContent>
+      </Card>
+      <AsideCard description={`测过但没有比较意义的 ${all.length - rows.length} 个：同一个模型的慢版本、明显差一截，或只跑了几条；下面是没装来测的`} items={sttSkipped}>
+        <SttTable families={others} />
+      </AsideCard>
+    </>
+  )
+}
+
+// 错误率和耗时统一一位小数，内存两位；给了 tops 才加粗，按原值比
+function SttTable(props: { families: typeof sttFamilies; tops?: Record<Key, number> }) {
+  const cell = (row: SttRow, key: Key, unit: string, digits = 1) => {
+    const value = row[key]
+    return <TableCell className={cn('tabular-nums', value === props.tops?.[key] && 'font-semibold')}>{value == null ? '—' : `${value.toFixed(digits)}${unit}`}</TableCell>
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>方案</TableHead>
+          <TableHead>在哪跑</TableHead>
+          <TableHead>中文朗读</TableHead>
+          <TableHead>中英夹杂</TableHead>
+          <TableHead>英文朗读</TableHead>
+          <TableHead>静音编字</TableHead>
+          <TableHead>100 条耗时</TableHead>
+          <TableHead>内存</TableHead>
+          <TableHead>评价</TableHead>
+          <TableHead>为什么</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {props.families
+          .filter(family => family.rows.length)
+          .map(family => (
+            <Fragment key={family.name}>
+              <TableRow className='bg-muted/50 hover:bg-muted/50'>
+                <TableCell colSpan={10} className='font-medium text-muted-foreground'>
+                  {family.name}
+                </TableCell>
+              </TableRow>
+              {family.rows.map(row => (
+                <TableRow key={`${family.name}/${row.name}`}>
+                  <TableCell className='font-medium'>{row.name}</TableCell>
+                  <TableCell>{row.where}</TableCell>
+                  {cell(row, 'zh', '%')}
+                  {cell(row, 'mixed', '%')}
+                  {cell(row, 'en', '%')}
+                  <TableCell className='tabular-nums'>{row.silence == null ? '—' : `${row.silence} / 3`}</TableCell>
+                  {cell(row, 'seconds', ' 秒')}
+                  {cell(row, 'memory', ' GB', 2)}
+                  <TableCell>
+                    <VerdictIcon verdict={row.verdict} />
                   </TableCell>
+                  <TableCell className='min-w-56 whitespace-normal'>{row.why}</TableCell>
                 </TableRow>
-                {family.rows.map(row => (
-                  <TableRow key={`${family.name}/${row.name}`}>
-                    <TableCell className='font-medium'>{row.name}</TableCell>
-                    <TableCell>{row.where}</TableCell>
-                    {cell(row.zh, tops.zh, '%')}
-                    {cell(row.mixed, tops.mixed, '%')}
-                    {cell(row.en, tops.en, '%')}
-                    <TableCell className='tabular-nums'>{row.silence == null ? '—' : `${row.silence} / 3`}</TableCell>
-                    {cell(row.seconds, tops.seconds, ' 秒')}
-                    {cell(row.memory, tops.memory, ' GB', 2)}
-                    <TableCell>
-                      <VerdictIcon verdict={row.verdict} />
-                    </TableCell>
-                    <TableCell className='min-w-56 whitespace-normal'>{row.why}</TableCell>
-                  </TableRow>
-                ))}
-              </Fragment>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+              ))}
+            </Fragment>
+          ))}
+      </TableBody>
+    </Table>
   )
 }
 
