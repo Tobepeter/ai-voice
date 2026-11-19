@@ -17,7 +17,9 @@ export function TtsRefLength() {
     <Card>
       <CardHeader>
         <CardTitle>有比较意义的：参考录音录多长</CardTitle>
-        <CardDescription>AISHELL-3 一位女声、一位男声，参考录音拼成几档秒数，读同样 5 句话；相似度和这个人没进参考的另外 10 句比。格子里是错误率（相似度），每行最像的加粗。OmniVoice 会把超过 20 秒的参考自己截到 15 秒，文字却没跟着截，所以那两格读出来是乱的</CardDescription>
+        <CardDescription>
+          AISHELL-3 一位女声、一位男声，参考录音拼成几档秒数，读同样 5 句话；相似度和这个人没进参考的另外 10 句比。格子里是错误率（相似度），每行最像的加粗。OmniVoice 参考超过 20 秒会读乱
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>

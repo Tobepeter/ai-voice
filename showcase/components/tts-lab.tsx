@@ -1,55 +1,57 @@
 import { useRef, useState } from 'react'
-import { CircleHelp, LoaderCircle, Mic, Square, Upload } from 'lucide-react'
+import { CircleHelp, LoaderCircle, Mic, RotateCcw, Square, Upload } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { labModels, refPresets, textPresets } from '@/data/tts-lab'
 import { fileUrl } from '@/lib/file'
+import { cn } from '@/lib/utils'
 
-type Mine = { path: string; seconds: number }
+type Mine = { path: string; seconds: number; text: string }
 type Result = { id: number; model: string; ref: string; text: string; audio?: string; error?: string; seconds?: number }
 
 const MINE = 'mine'
 
-// 现场试：选模型、参考声音（预设或自己录）、要读的话，点生成就听；结果按时间倒序留着方便对比
+// 现场试：选模型、参考声音（自己录放最前面，或用预设）、要读的话，点生成就听；结果按时间倒序留着方便对比
 // 演示页只放要操作的东西，耗时细节、内存这些在接口返回里有，不往页面上堆
 export function TtsLab() {
   const [model, setModel] = useState(labModels[0].key)
   const [ref, setRef] = useState(refPresets[0].key)
-  const [refText, setRefText] = useState(refPresets[0].text)
   const [mine, setMine] = useState<Mine>()
+  const [useText, setUseText] = useState(true)
+  const [refText, setRefText] = useState(refPresets[0].text)
   const [textKey, setTextKey] = useState(textPresets[0].key)
   const [text, setText] = useState(textPresets[0].text)
   const [busy, setBusy] = useState(false)
   const [results, setResults] = useState<Result[]>([])
 
-  const pickRef = (key: string) => {
+  const pickPreset = (key: string) => {
     setRef(key)
-    const preset = refPresets.find(item => item.key === key)
-    if (preset) setRefText(preset.text)
+    setRefText(refPresets.find(item => item.key === key)?.text ?? '')
+  }
+  const pickMine = (recorded: Mine) => {
+    setMine(recorded)
+    setRef(MINE)
+    setRefText(recorded.text)
   }
   const pickText = (key: string) => {
     setTextKey(key)
     setText(textPresets.find(item => item.key === key)?.text ?? '')
   }
-  const onMine = (recorded: Mine & { text: string }) => {
-    setMine(recorded)
-    setRef(MINE)
-    setRefText(recorded.text)
-  }
 
   const generate = async () => {
     const id = Date.now()
-    const refName = ref === MINE ? '自己录的' : refPresets.find(item => item.key === ref)?.name
+    const refName = (ref === MINE ? '自己录的' : refPresets.find(item => item.key === ref)?.name) + (useText ? '' : '（不带文字）')
     setBusy(true)
     try {
       const response = await fetch('/api/tts/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, ref: ref === MINE ? mine?.path : ref, refText, text }),
+        body: JSON.stringify({ model, ref: ref === MINE ? mine?.path : ref, refText: useText ? refText : null, text }),
       })
       const data = await response.json()
       setResults(list => [{ id, model, ref: refName, text, ...(data.ok ? data : { error: data.error }) }, ...list])
@@ -60,39 +62,35 @@ export function TtsLab() {
     }
   }
 
-  const refAudio = ref === MINE ? mine?.path : refPresets.find(item => item.key === ref)?.path
+  const preset = refPresets.find(item => item.key === ref)
   const tooLong = ref === MINE && model === 'omnivoice' && (mine?.seconds ?? 0) > 20
 
   return (
-    <div className='grid gap-4 xl:grid-cols-[minmax(0,32rem)_1fr]'>
+    <div className='grid gap-4 xl:grid-cols-[minmax(0,34rem)_1fr]'>
       <Card>
-        <CardContent className='grid gap-5'>
-          <Field label='模型' tip={labModels.map(item => `${item.name}：${item.note}`)}>
-            <ToggleGroup value={[model]} onValueChange={value => value[0] && setModel(value[0])} variant='outline' className='flex-wrap'>
-              {labModels.map(item => (
-                <ToggleGroupItem key={item.key} value={item.key}>
-                  {item.name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+        <CardContent className='grid gap-6'>
+          <Field label='参考声音' tip={['想克隆谁的声音，就给一段谁的录音', '10 秒左右、安静环境、正常语速就够']}>
+            <MyVoice mine={mine} selected={ref === MINE} onDone={pickMine} onSelect={() => mine && pickMine(mine)} />
+            <div className='grid gap-2'>
+              <span className='text-muted-foreground'>或用现成的声音</span>
+              <ToggleGroup value={ref === MINE ? [] : [ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
+                {refPresets.map(item => (
+                  <ToggleGroupItem key={item.key} value={item.key}>
+                    {item.name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {preset ? <audio key={preset.path} controls preload='none' src={fileUrl(preset.path)} className='h-8 w-full' /> : null}
+            </div>
+            {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱，重录短一点</p> : null}
           </Field>
 
-          <Field label='参考声音' tip={['自己录：10 秒左右、安静环境、正常语速就够']}>
-            <ToggleGroup value={[ref]} onValueChange={value => value[0] && pickRef(value[0])} variant='outline' className='flex-wrap'>
-              {refPresets.map(item => (
-                <ToggleGroupItem key={item.key} value={item.key}>
-                  {item.name}
-                </ToggleGroupItem>
-              ))}
-              <ToggleGroupItem value={MINE}>自己录</ToggleGroupItem>
-            </ToggleGroup>
-            {ref === MINE ? <Recorder onDone={onMine} /> : null}
-            {refAudio ? <audio key={refAudio} controls preload='none' src={fileUrl(refAudio)} className='h-8 w-full' /> : null}
-            {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱</p> : null}
-          </Field>
-
-          <Field label='参考文字' tip={['参考录音里说的话，要和录音对上；自己录的会自动转写']}>
-            <Textarea value={refText} onChange={event => setRefText(event.target.value)} />
+          <Field
+            label='参考文字'
+            tip={['参考录音里说的话，已自动填好，转写错了再改', '开着更像；关掉只学音色，Qwen3-TTS 和 VoxCPM2 会差一些']}
+            action={<Switch checked={useText} onCheckedChange={setUseText} />}
+          >
+            {useText ? <Textarea value={refText} onChange={event => setRefText(event.target.value)} /> : null}
           </Field>
 
           <Field label='要读的话'>
@@ -106,7 +104,17 @@ export function TtsLab() {
             <Textarea value={text} onChange={event => setText(event.target.value)} />
           </Field>
 
-          <Button onClick={generate} disabled={busy || !text.trim() || (ref === MINE && !mine)}>
+          <Field label='模型' tip={labModels.map(item => `${item.name}：${item.note}`)}>
+            <ToggleGroup value={[model]} onValueChange={value => value[0] && setModel(value[0])} variant='outline' className='flex-wrap'>
+              {labModels.map(item => (
+                <ToggleGroupItem key={item.key} value={item.key}>
+                  {item.name}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </Field>
+
+          <Button size='lg' onClick={generate} disabled={busy || !text.trim() || (ref === MINE && !mine)}>
             {busy ? <LoaderCircle className='animate-spin' /> : null}
             {busy ? '生成中' : '生成'}
           </Button>
@@ -142,10 +150,10 @@ export function TtsLab() {
   )
 }
 
-// 一项设置：标题，要说明的收进问号
-function Field(props: { label: string; tip?: string[]; children: React.ReactNode }) {
+// 一项设置：标题，要说明的收进问号，右边可以放开关
+function Field(props: { label: string; tip?: string[]; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className='grid gap-2'>
+    <div className='grid gap-3'>
       <div className='flex items-center gap-1 font-medium'>
         {props.label}
         {props.tip ? (
@@ -158,14 +166,15 @@ function Field(props: { label: string; tip?: string[]; children: React.ReactNode
             </TooltipContent>
           </Tooltip>
         ) : null}
+        {props.action ? <div className='ml-auto'>{props.action}</div> : null}
       </div>
       {props.children}
     </div>
   )
 }
 
-// 录音或上传：交给后端转成 wav 并自动转写出文字稿
-function Recorder(props: { onDone: (value: Mine & { text: string }) => void }) {
+// 自己的声音：放在参考声音最前面的大块，录音或上传；录完自动转写，选中时高亮
+function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) => void; onSelect: () => void }) {
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [working, setWorking] = useState(false)
@@ -217,30 +226,69 @@ function Recorder(props: { onDone: (value: Mine & { text: string }) => void }) {
     recorder.current?.stop()
   }
 
-  return (
-    <div className='flex flex-wrap items-center gap-2'>
-      {recording ? (
-        <Button variant='destructive' size='sm' onClick={stop}>
-          <Square />
-          停止（{seconds.toFixed(0)} 秒）
-        </Button>
-      ) : (
-        <Button variant='outline' size='sm' onClick={start} disabled={working}>
-          <Mic />
-          开始录音
-        </Button>
-      )}
-      <Button variant='outline' size='sm' onClick={() => file.current?.click()} disabled={working || recording}>
+  const upload = (
+    <>
+      <Button variant='outline' size='lg' onClick={() => file.current?.click()} disabled={working || recording}>
         <Upload />
         上传音频
       </Button>
       <input ref={file} type='file' accept='audio/*' className='hidden' onChange={event => event.target.files?.[0] && send(event.target.files[0])} />
-      {working ? (
-        <span className='flex items-center gap-1 text-muted-foreground'>
-          <LoaderCircle className='size-4 animate-spin' />转 wav、自动转写中
+    </>
+  )
+
+  return (
+    <div
+      className={cn(
+        'grid gap-3 rounded-xl border-2 border-dashed p-4 transition-colors',
+        props.selected ? 'border-primary bg-primary/5' : 'border-border',
+        props.mine && !props.selected && 'cursor-pointer hover:border-primary/50'
+      )}
+      onClick={() => props.mine && !props.selected && !recording && props.onSelect()}
+    >
+      {recording ? (
+        <div className='flex flex-wrap items-center gap-3'>
+          <Button variant='destructive' size='lg' onClick={stop}>
+            <Square />
+            停止录音
+          </Button>
+          <span className='flex items-center gap-2 tabular-nums'>
+            <span className='size-2.5 animate-pulse rounded-full bg-destructive' />
+            {seconds.toFixed(0)} 秒
+          </span>
+        </div>
+      ) : working ? (
+        <span className='flex items-center gap-2 text-muted-foreground'>
+          <LoaderCircle className='size-4 animate-spin' />
+          转写中
         </span>
-      ) : null}
-      {error ? <span className='text-destructive'>{error}</span> : null}
+      ) : props.mine ? (
+        <>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Badge variant={props.selected ? 'default' : 'outline'}>自己的声音 · {props.mine.seconds.toFixed(1)} 秒</Badge>
+            <div className='ml-auto flex gap-2'>
+              <Button variant='outline' size='sm' onClick={start}>
+                <RotateCcw />
+                重录
+              </Button>
+              <Button variant='outline' size='sm' onClick={() => file.current?.click()}>
+                <Upload />
+                换一个文件
+              </Button>
+              <input ref={file} type='file' accept='audio/*' className='hidden' onChange={event => event.target.files?.[0] && send(event.target.files[0])} />
+            </div>
+          </div>
+          <audio key={props.mine.path} controls src={fileUrl(props.mine.path)} className='h-8 w-full' onClick={event => event.stopPropagation()} />
+        </>
+      ) : (
+        <div className='flex flex-wrap items-center gap-3'>
+          <Button size='lg' onClick={start}>
+            <Mic />
+            录一段自己的声音
+          </Button>
+          {upload}
+        </div>
+      )}
+      {error ? <p className='text-destructive'>{error}</p> : null}
     </div>
   )
 }

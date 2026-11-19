@@ -65,7 +65,8 @@ def generate(request):
     model = state["model"]
     mx.reset_peak_memory()
     began = time.perf_counter()
-    case = dict(text=request["text"], prompt=request["ref"], prompt_text=request["ref_text"])
+    # 参考文字可以不给（页面上关掉开关）：各模型改走只用录音的克隆方式
+    case = dict(text=request["text"], prompt=request["ref"], prompt_text=request.get("ref_text") or None)
     pieces = [np.array(result.audio) for result in synthesize(request["model"], model, "lab", case)]
     audio = np.concatenate(pieces) if pieces else np.zeros(0)
     seconds = time.perf_counter() - began

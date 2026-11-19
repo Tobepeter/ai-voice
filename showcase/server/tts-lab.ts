@@ -73,12 +73,12 @@ export function ttsLab(): Plugin {
     },
   }
 
-  async function generate(input: { model: string; ref: string; refText: string; text: string }) {
+  async function generate(input: { model: string; ref: string; refText?: string | null; text: string }) {
     if (!labModels.some(model => model.key === input.model)) throw new Error(`不支持的模型：${input.model}`)
     if (!input.text?.trim()) throw new Error('要读的话是空的')
     const ref = resolveRef(input.ref)
     const name = `${Date.now()}-${input.model}.wav`
-    const result = await call({ cmd: 'generate', model: input.model, ref, ref_text: input.refText, text: input.text, out: path.join(ROOT, OUT, name) })
+    const result = await call({ cmd: 'generate', model: input.model, ref, ref_text: input.refText || null, text: input.text, out: path.join(ROOT, OUT, name) })
     return result.ok ? { ...result, audio: `${OUT}/${name}` } : result
   }
 
