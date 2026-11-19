@@ -31,9 +31,9 @@ export function VadPage() {
     audio.current.play()
   }
   const rows = [
-    { label: '原来：PyTorch 版 VAD', note: '说话越久静音阈值越低，后半段越切越碎', spans: data.old },
-    { label: '现在：onnx 版 VAD', note: '固定按 1.5 秒停顿切', spans: data.vad },
-    { label: '现在 stt 实际送进模型的段', note: '一口气超过 25 秒的，在 15–25 秒之间最安静处再切一刀', spans: data.stt.map(item => [item.start, item.end] as Span) },
+    { label: '原来：PyTorch 版 VAD', note: '越往后越碎', spans: data.old },
+    { label: '现在：onnx 版 VAD', note: '按 1.5 秒停顿切', spans: data.vad },
+    { label: '实际送进模型的段', note: '超过 25 秒的再切一刀', spans: data.stt.map(item => [item.start, item.end] as Span) },
   ]
 
   return (
@@ -41,7 +41,7 @@ export function VadPage() {
       <Card>
         <CardHeader>
           <CardTitle>7 分钟拼接音频怎么切</CardTitle>
-          <CardDescription>8 条真实视频的声音首尾相接；橙色是短于 2 秒的碎段，点任意一段从那里开始播放</CardDescription>
+          <CardDescription>橙色是短于 2 秒的碎段，点一段从那里播放</CardDescription>
         </CardHeader>
         <CardContent className='grid gap-4'>
           <audio ref={audio} controls preload='metadata' src={fileUrl(data.audio)} className='w-full' />
@@ -76,7 +76,6 @@ export function VadPage() {
       <Card>
         <CardHeader>
           <CardTitle>现在每段识别出的文字</CardTitle>
-          <CardDescription>正在播放的那段高亮，点一行跳过去</CardDescription>
         </CardHeader>
         <CardContent>
           <ScrollArea className='h-80'>

@@ -179,57 +179,6 @@ def tidy():
     return dict(sets=sets, long=longs, rules=rules_eval.evaluate())
 
 
-def tts():
-    """TTS 试听：克隆同一段话、CosyVoice3 的各种控制、Qwen3-TTS 声音设计"""
-    out = ROOT / "data/outputs"
-    groups = []
-
-    def sample(wav, title, **extra):
-        meta = json.loads(wav.with_suffix(".json").read_text()) if wav.with_suffix(".json").is_file() else {}
-        reference = meta.get("prompt_wav")
-        if reference and not Path(reference).is_file():
-            # 参考录音的目录后来改过名（user-tobe → user），按文件名找回来
-            found = sorted((ROOT / "data/input/voice-cloning/refs").rglob(Path(reference).name))
-            reference = found[0] if found else None
-        text = meta.get("target_text_content")
-        if not text and meta.get("target_text") and Path(meta["target_text"]).is_file():
-            text = Path(meta["target_text"]).read_text().strip()
-        return dict(title=title, audio=rel(wav), text=text or extra.pop("text", ""),
-                    instruction=clean(meta.get("instruction_content")), reference=rel(reference) if reference else None, **extra)
-
-    clones = []
-    for wav, title in [(out / "cosyvoice/user/zh-basic.tobe-voice.auto.wav", "CosyVoice2"),
-                       (out / "qwen3-tts/user/zh-basic.tobe-voice.0.6b.wav", "Qwen3-TTS 0.6B"),
-                       (out / "qwen3-tts/user/zh-basic.tobe-voice.1.7b.wav", "Qwen3-TTS 1.7B")]:
-        if wav.is_file():
-            clones.append(sample(wav, title))
-    for wav in sorted((out / "cosyvoice3/user/zero-shot").glob("*.wav")):
-        clones.append(sample(wav, f"CosyVoice3 · {wav.stem}"))
-    groups.append(dict(key="clone-user", title="克隆你的声音", note="同一段参考录音，几个模型说同一段话", samples=clones))
-    public = []
-    for wav, title in [(out / "cosyvoice/aishell3-SSB0005/zh-basic.ref10s.wav", "CosyVoice2 · 10 秒参考"),
-                       (out / "cosyvoice/aishell3-SSB0005/zh-basic.ref27s.wav", "CosyVoice2 · 27 秒参考"),
-                       (out / "qwen3-tts/aishell3-SSB0005/zh-basic.ref10s.0.6b.wav", "Qwen3-TTS 0.6B · 10 秒参考"),
-                       (out / "qwen3-tts/aishell3-SSB0005/zh-basic.ref10s.1.7b.wav", "Qwen3-TTS 1.7B · 10 秒参考")]:
-        if wav.is_file():
-            public.append(sample(wav, title))
-    groups.append(dict(key="clone-public", title="克隆公开录音", note="AISHELL-3 的一位说话人", samples=public))
-    for folder, title, note in [("instruct", "CosyVoice3 · 指令控制", "用一句话指定情绪、方言、风格"),
-                                ("fine-grained", "CosyVoice3 · 细粒度控制", "在文本里插笑声、呼吸、强调"),
-                                ("multilingual", "CosyVoice3 · 多语种", "用你的声音说别的语言"),
-                                ("cross-lingual", "CosyVoice3 · 跨语种", "")]:
-        wavs = sorted((out / "cosyvoice3/user" / folder).glob("*.wav"))
-        groups.append(dict(key=f"cosy3-{folder}", title=title, note=note, samples=[sample(w, w.stem) for w in wavs]))
-    # 分两批跑的（角色、口播解说），run-results.json 只有后一批，所以读每个目录自己的 audition.json
-    items = []
-    for meta in sorted((out / "qwen3-tts-voice-design").glob("*/audition.json")):
-        r = json.loads(meta.read_text())
-        if meta.with_suffix(".wav").is_file():
-            items.append(dict(title=r["name"], audio=rel(meta.with_suffix(".wav")), text=r["text"], instruction=r["instruct"], reference=None))
-    groups.append(dict(key="voice-design", title="Qwen3-TTS · 声音设计", note="不给参考录音，用文字描述造一个声音", samples=items))
-    return dict(groups=[g for g in groups if g["samples"]])
-
-
 def tts_eval():
     """TTS 横评：configs/tts/cases.yaml 的每条，各模型生成的语音、转回的文字、错误数、相似度、耗时"""
     conf = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
@@ -260,15 +209,9 @@ def tts_eval():
     return dict(models=models, groups=groups)
 
 
-def clean(text):
-    if not text:
-        return None
-    return text.replace("You are a helpful assistant.", "").replace("<|endofprompt|>", "").strip() or None
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts", tts), ("tts-eval", tts_eval)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:

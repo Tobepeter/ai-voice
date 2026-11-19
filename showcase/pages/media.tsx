@@ -16,7 +16,7 @@ type Video = {
   outputs: { key: string; name: string; text: string; seconds?: number }[]
 }
 
-// 视频转写：左边挑视频，右边看视频、期望和三个模型的全文
+// 视频转写：左边挑视频，右边看视频、期望和三个模型的全文；看重不漏、不编，同音错字可以接受
 export function MediaPage() {
   const { data, missing } = useShowcase<{ items: Video[] }>('media')
   const [currName, setCurrName] = useState<string>()
@@ -44,7 +44,6 @@ export function MediaPage() {
           <Card>
             <CardHeader>
               <CardTitle>期望</CardTitle>
-              <CardDescription>看重不漏内容、不编内容，同音错字可以接受</CardDescription>
             </CardHeader>
             <CardContent>{curr.expect}</CardContent>
           </Card>

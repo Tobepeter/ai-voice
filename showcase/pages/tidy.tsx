@@ -4,10 +4,8 @@ import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Run } from '@/data/stt'
 import { useShowcase } from '@/lib/data'
 
@@ -17,81 +15,74 @@ type LongCase = { id: string; topic: string; input: string; output: string; fail
 type RuleCase = { input: string; output: string; expect: string; ok: boolean; rules: string[]; words: string[]; note: string; runs: Run[] }
 type RuleGroup = { key: string; name: string; cases: RuleCase[] }
 
-// 口语整理：短句按类别看原话和整理后，长口述左右对照，规则层看每条改了哪里
-export function TidyPage() {
-  const { data, missing } = useShowcase<{ sets: TidySet[]; long: LongCase[]; rules?: RuleGroup[] }>('tidy')
-  if (!data) return <DataState missing={missing} />
+type TidyData = { sets: TidySet[]; long: LongCase[]; rules?: RuleGroup[] }
 
-  return (
-    <Tabs defaultValue='short'>
-      <TabsList>
-        <TabsTrigger value='short'>短句</TabsTrigger>
-        <TabsTrigger value='long'>长口述</TabsTrigger>
-        {data.rules ? <TabsTrigger value='rules'>规则层</TabsTrigger> : null}
-      </TabsList>
-      <TabsContent value='short'>
-        <Short sets={data.sets} />
-      </TabsContent>
-      <TabsContent value='long'>
-        <Long items={data.long} />
-      </TabsContent>
-      {data.rules ? (
-        <TabsContent value='rules'>
-          <Rules groups={data.rules} />
-        </TabsContent>
-      ) : null}
-    </Tabs>
-  )
+// 口语整理三个子页面共用一份导出：短句按类别看原话和整理后，长口述左右对照，规则层看每条改了哪里
+export function TidyShortPage() {
+  const { data, missing } = useShowcase<TidyData>('tidy')
+  if (!data) return <DataState missing={missing} />
+  return <Short sets={data.sets} />
+}
+
+export function TidyLongPage() {
+  const { data, missing } = useShowcase<TidyData>('tidy')
+  if (!data) return <DataState missing={missing} />
+  return <Long items={data.long} />
+}
+
+export function TidyRulesPage() {
+  const { data, missing } = useShowcase<TidyData>('tidy')
+  if (!data?.rules) return <DataState missing={missing || !!data} />
+  return <Rules groups={data.rules} />
 }
 
 function Short(props: { sets: TidySet[] }) {
-  const [key, setKey] = useState(props.sets[0].key)
-  const curr = props.sets.find(set => set.key === key) ?? props.sets[0]
-
   return (
-    <div className='grid gap-4'>
-      <ToggleGroup value={[curr.key]} onValueChange={value => value[0] && setKey(value[0])} variant='outline'>
+    <Tabs defaultValue={props.sets[0].key}>
+      <TabsList>
         {props.sets.map(set => (
-          <ToggleGroupItem key={set.key} value={set.key}>
+          <TabsTrigger key={set.key} value={set.key}>
             {set.title}
-          </ToggleGroupItem>
+          </TabsTrigger>
         ))}
-      </ToggleGroup>
-      <ScrollArea className='h-[calc(100vh-15rem)]'>
-        <div className='grid gap-4 pr-3 xl:grid-cols-2'>
-          {curr.categories.map(category => (
-            <Card key={category.key}>
-              <CardHeader>
-                <CardTitle>{category.name}</CardTitle>
-                <CardDescription>{category.rule}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>原话</TableHead>
-                      <TableHead>整理后</TableHead>
-                      <TableHead className='w-28'>结果</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {category.cases.map(item => (
-                      <TableRow key={item.id}>
-                        <TableCell className='whitespace-normal text-muted-foreground'>{item.input}</TableCell>
-                        <TableCell className='whitespace-pre-wrap'>{item.output}</TableCell>
-                        <TableCell className='whitespace-normal'>
-                          <Outcome fails={item.fails} fallback={item.fallback} />
-                        </TableCell>
+      </TabsList>
+      {props.sets.map(set => (
+        <TabsContent key={set.key} value={set.key}>
+          <div className='grid gap-4 xl:grid-cols-2'>
+            {set.categories.map(category => (
+              <Card key={category.key}>
+                <CardHeader>
+                  <CardTitle>{category.name}</CardTitle>
+                  <CardDescription>{category.rule}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>原话</TableHead>
+                        <TableHead>整理后</TableHead>
+                        <TableHead className='w-28'>结果</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </ScrollArea>
-    </div>
+                    </TableHeader>
+                    <TableBody>
+                      {category.cases.map(item => (
+                        <TableRow key={item.id}>
+                          <TableCell className='whitespace-normal text-muted-foreground'>{item.input}</TableCell>
+                          <TableCell className='whitespace-pre-wrap'>{item.output}</TableCell>
+                          <TableCell className='whitespace-normal'>
+                            <Outcome fails={item.fails} fallback={item.fallback} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+      ))}
+    </Tabs>
   )
 }
 
@@ -115,7 +106,6 @@ function Long(props: { items: LongCase[] }) {
         <Card>
           <CardHeader>
             <CardTitle>原话</CardTitle>
-            <CardDescription>模拟识别结果：有标点、没有分段</CardDescription>
           </CardHeader>
           <CardContent className='text-muted-foreground'>{curr.input}</CardContent>
         </Card>
@@ -133,55 +123,55 @@ function Long(props: { items: LongCase[] }) {
   )
 }
 
-// 规则层：不过模型，按 rules.yaml 一次套用全部规则；每组都有该改和不该改的用例
+// 规则层：不过模型，按 rules.yaml 一次套用全部规则；每组都有该改和不该改的用例，红色删掉、绿色新增
 function Rules(props: { groups: RuleGroup[] }) {
-  const [key, setKey] = useState(props.groups[0].key)
-  const curr = props.groups.find(group => group.key === key) ?? props.groups[0]
-
   return (
-    <div className='grid gap-4'>
-      <ToggleGroup value={[curr.key]} onValueChange={value => value[0] && setKey(value[0])} variant='outline' className='flex-wrap'>
+    <Tabs defaultValue={props.groups[0].key}>
+      <TabsList className='h-auto flex-wrap justify-start'>
         {props.groups.map(group => (
-          <ToggleGroupItem key={group.key} value={group.key}>
+          <TabsTrigger key={group.key} value={group.key} className='flex-none'>
             {group.name}
-          </ToggleGroupItem>
+          </TabsTrigger>
         ))}
-      </ToggleGroup>
-      <Card>
-        <CardHeader>
-          <CardTitle>{curr.name}</CardTitle>
-          <CardDescription>
-            {curr.cases.filter(item => item.ok).length} / {curr.cases.length} 条和期望一致；红色删掉、绿色新增
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>原文</TableHead>
-                <TableHead>规则处理后</TableHead>
-                <TableHead>说明</TableHead>
-                <TableHead className='w-24'>结果</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {curr.cases.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell className='whitespace-pre-wrap text-muted-foreground'>{item.input}</TableCell>
-                  <TableCell className='whitespace-pre-wrap'>
-                    <DiffText runs={item.runs} />
-                  </TableCell>
-                  <TableCell className='whitespace-normal text-muted-foreground'>
-                    {[item.words.length ? `词表：${item.words.join('、')}` : '', item.note, item.rules.length ? '' : '没有改动'].filter(Boolean).join(' · ')}
-                  </TableCell>
-                  <TableCell className='whitespace-normal'>{item.ok ? <Badge variant='secondary'>通过</Badge> : <Badge variant='destructive'>期望：{item.expect}</Badge>}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+      </TabsList>
+      {props.groups.map(group => (
+        <TabsContent key={group.key} value={group.key}>
+          <Card>
+            <CardHeader>
+              <CardDescription>
+                {group.cases.filter(item => item.ok).length} / {group.cases.length} 条通过
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>原文</TableHead>
+                    <TableHead>规则处理后</TableHead>
+                    <TableHead>说明</TableHead>
+                    <TableHead className='w-24'>结果</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {group.cases.map((item, index) => (
+                    <TableRow key={index}>
+                      <TableCell className='whitespace-pre-wrap text-muted-foreground'>{item.input}</TableCell>
+                      <TableCell className='whitespace-pre-wrap'>
+                        <DiffText runs={item.runs} />
+                      </TableCell>
+                      <TableCell className='whitespace-normal text-muted-foreground'>
+                        {[item.words.length ? `词表：${item.words.join('、')}` : '', item.note, item.rules.length ? '' : '没有改动'].filter(Boolean).join(' · ')}
+                      </TableCell>
+                      <TableCell className='whitespace-normal'>{item.ok ? <Badge variant='secondary'>通过</Badge> : <Badge variant='destructive'>期望：{item.expect}</Badge>}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      ))}
+    </Tabs>
   )
 }
 
