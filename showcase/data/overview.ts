@@ -23,8 +23,8 @@ export const tidyPicks: Pick[] = [
 ]
 
 export const ttsPicks: Pick[] = [
-  { role: '默认', name: 'Qwen3-TTS 1.7B', pros: '读得最准，长段落只错 2 个字', cons: '像参考声音 0.80，不是最像', speed: '比实时快 4 倍', memory: '10.9 GB', verdict: 'best' },
-  { role: '要更像', name: 'VoxCPM2', pros: '像参考声音 0.82，普通句子 0 错', cons: '重复词会多说少说', speed: '比实时快 1.4 倍', memory: '9.9 GB', verdict: 'good' },
+  { role: '默认', name: 'Qwen3-TTS 1.7B', pros: '读得最准，长段落只错 2 个字', cons: '不是最像（0.80），参考录音有底噪时掉到 0.72', speed: '比实时快 4 倍', memory: '10.9 GB', verdict: 'best' },
+  { role: '要更像', name: 'VoxCPM2', pros: '最像参考声音（0.82），参考录音有底噪也不掉', cons: '重复词会多说少说', speed: '比实时快 1.4 倍', memory: '9.9 GB', verdict: 'good' },
   { role: '内存紧', name: 'OmniVoice', pros: '普通句子 0 错，内存最小', cons: '长文本漏一大段', speed: '约等于实时', memory: '4.2 GB', verdict: 'ok' },
   { role: '暂不用', name: 'IndexTTS 2.5', pros: '出声时最像（0.84），能换情绪', cons: '长句常常生成几乎无声的音频', speed: '约等于实时', memory: '7.8 GB', verdict: 'weak' },
 ]
@@ -57,6 +57,7 @@ export const tidyPoints: Point[] = [
 
 export const ttsPoints: Point[] = [
   { lead: '日常克隆用 Qwen3-TTS 1.7B', text: '数字、多音字、中英夹杂、两百字长段落都读对，加载 3 秒' },
+  { lead: '参考录音不干净就用 VoxCPM2', text: '换成网上真实录音当参考（CV3-Eval），三家字都说对，Qwen3-TTS 相似度掉到 0.72，VoxCPM2 还有 0.80' },
   { lead: 'IndexTTS 2.5 现在不能用', text: '五六十字以上常常没声音，8bit 坏 8 条、fp16 坏 5 条，是这个 MLX 移植版的问题' },
   { lead: '还没人工听', text: '这里只有「说没说对」和「像不像」的机器分，自然度和情绪要到逐条听里听' },
 ]
@@ -101,7 +102,7 @@ export const ttsSkipped = [
   { name: 'CosyVoice3', why: '在 CPU 上跑过 57 条能力样例（指令、细粒度控制、多语种）；同样不能在 Mac 上加速，边生成边播放会断' },
   { name: 'Qwen3-TTS 0.6B', why: '早期在 CPU 上跑过；1.7B 在 MLX 上已经比实时快 4 倍，用不着换小的' },
   { name: 'IndexTTS 2.5 官方 PyTorch 版', why: 'Mac 上只能用 CPU，没试；要查清无声问题才需要它对照' },
-  { name: 'GPT-SoVITS', why: '要拿你的录音训练，只写了方案；零样本克隆不够像时再做' },
+  { name: 'GPT-SoVITS', why: '要拿一分钟以上带文字稿的录音训练；官方说 Mac 上只能用 CPU 训练，有人在 M4 Pro 上 37 分钟数据约 70 分钟训完。物料和做法已找好，零样本不够像时再做' },
   { name: 'OpenVoice', why: '早期列为下一轮的轻量对照，后来横评已有 4 个能在 Mac GPU 上跑的，没测' },
   { name: 'XTTS / Coqui', why: '许可证和维护状态不合适' },
   { name: 'Seed-VC、RVC', why: '是把已有音频换成另一个声音（变声），不是文字转语音' },

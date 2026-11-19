@@ -230,7 +230,7 @@ function Long(props: { items: LongCase[] }) {
 function Rules(props: { groups: RuleGroup[] }) {
   return (
     <Tabs defaultValue={props.groups[0].key}>
-      <TabsList variant='line' className='h-auto flex-wrap justify-start'>
+      <TabsList variant='line' className='flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
         {props.groups.map(group => (
           <TabsTrigger key={group.key} value={group.key} className='flex-none'>
             {group.name}

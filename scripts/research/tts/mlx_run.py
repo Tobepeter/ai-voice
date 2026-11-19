@@ -3,6 +3,8 @@
 MLX 环境运行（模型要先下到 HF 缓存，这里只离线读）：
   HF_HUB_OFFLINE=1 .temp/playground/mlx-stt/.venv/bin/python scripts/research/tts/mlx_run.py qwen3
 可选 qwen3、qwen3-design、omnivoice、voxcpm2；输出 data/outputs/tts-eval/<模型>/<组>/<id>.wav 和 runs.jsonl
+后面再写组名就只跑这几组，结果合并进已有的 runs.jsonl（其他组的记录保留），例如：
+  ... mlx_run.py qwen3 cv3-wild cv3-hard cv3-emotion cv3-cross-en
 """
 from __future__ import annotations
 
@@ -18,13 +20,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "data/outputs/tts-eval"
 CLONE = ["seed-normal", "seed-tongue", "seed-repeat", "daily", "long"]
+CV3 = ["cv3-wild", "cv3-hard", "cv3-emotion", "cv3-cross-en"]
 
 # 每个模型：权重、跑哪些组、怎么调用
 MODELS = {
-    "qwen3": dict(repo="mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit", revision="e7dd058565", groups=CLONE),
+    "qwen3": dict(repo="mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit", revision="e7dd058565", groups=CLONE + CV3),
     "qwen3-design": dict(repo="mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit", revision="f90d617701", groups=["design"]),
-    "omnivoice": dict(repo="mlx-community/OmniVoice-bf16", revision="8fb0b754ca", groups=CLONE + ["design"]),
-    "voxcpm2": dict(repo="mlx-community/VoxCPM2-8bit", revision="d52725898a", groups=CLONE + ["design"]),
+    "omnivoice": dict(repo="mlx-community/OmniVoice-bf16", revision="8fb0b754ca", groups=CLONE + CV3 + ["design"]),
+    "voxcpm2": dict(repo="mlx-community/VoxCPM2-8bit", revision="d52725898a", groups=CLONE + CV3 + ["design"]),
 }
 
 
@@ -67,7 +70,7 @@ def synthesize(name, model, group, case):
     raise ValueError(name)
 
 
-def main(name):
+def main(name, *only):
     from mlx_audio.audio_io import write
     from mlx_audio.tts.utils import load_model
 
@@ -77,9 +80,14 @@ def main(name):
     load_seconds = time.perf_counter() - started
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
-    log = (folder / "runs.jsonl").open("w")
+    groups = [group for group in spec["groups"] if not only or group in only]
+    path = folder / "runs.jsonl"
+    kept = [line for line in path.read_text().splitlines() if line.strip() and json.loads(line)["group"] not in groups] if only and path.is_file() else []
+    log = path.open("w")
+    for line in kept:
+        log.write(line + "\n")
     for group, case in cases():
-        if group not in spec["groups"]:
+        if group not in groups:
             continue
         target = folder / group / f"{case['id']}.wav"
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -103,4 +111,4 @@ def main(name):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])

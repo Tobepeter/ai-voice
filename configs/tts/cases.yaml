@@ -84,3 +84,57 @@ groups:
       - {id: sad, emotion: sad, text: 我等了他一整个下午，最后还是没能见上一面。}
       - {id: angry, emotion: angry, text: 我已经说了三遍了，为什么还是没有人按要求去做？}
       - {id: surprised, emotion: surprised, text: 什么？你一个人就把整个项目都做完了？}
+
+  # ---- 第二轮：CV3-Eval 抽样（scripts/research/tts/cv3_sample.py 生成，random.Random(20261119)）----
+  # CV3-Eval：CosyVoice3 团队发布的零样本合成评测集（https://github.com/FunAudioLLM/CV3-Eval），参考录音取自
+  #   Common Voice、FLEURS、EmoBox 和网上的真实录音，3–10 秒，不是录音棚的干净声音。parquet 下载自 HF
+  #   yuekai/CV3-Eval@6ea9d36 到 data/input/tts-eval/cv3-eval/data/，参考录音导出到同目录 wavs/（不进 Git）
+  #   难例去掉了粤语句子（普通话识别打分不公平），跨语种只取中文参考（去掉日文）
+
+  - key: cv3-wild
+    name: 真实环境参考
+    look: 参考录音是网上和众包的真实录音（有底噪、音质参差），看换了不干净的参考还说不说得对、像不像
+    cases:
+      - {id: zero_shot_uttid_407, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_407.wav, prompt_text: "希望大多数人都能意识到，从长远来看，与他人合作才是最佳选择。", text: "红外图像显示，昼夜温度的变化表示这些地方很可能是洞穴。"}  # 参考 8.3 秒
+      - {id: zero_shot_uttid_247, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_247.wav, prompt_text: "后进军投资行业。", text: "东风在中国透过香港上市公司东风汽车集团股份有限公司拥有多家合资或独资企业。"}  # 参考 4.0 秒
+      - {id: zero_shot_uttid_362, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_362.wav, prompt_text: "员工在做任何决定时都必须得到上级的批准，并需要无条件服从上级的指示。", text: "元素和化合物可以在发生化学变化的情况下改变物态。"}  # 参考 7.6 秒
+      - {id: zero_shot_uttid_265, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_265.wav, prompt_text: "圣伊波利特人口变化图示", text: "桑德尔城堡是位于英格兰西约克郡的一座中世纪城堡遗址。"}  # 参考 4.2 秒
+      - {id: zero_shot_uttid_366, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_366.wav, prompt_text: "与这个节日有关的许多传统也被基督教国家的非信徒和世界各地的非基督徒所接受。", text: "经济产业省回应称，苹果推迟发布报告“非常令人遗憾”。"}  # 参考 9.2 秒
+      - {id: zero_shot_uttid_395, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_395.wav, prompt_text: "然后，旋转的苦行僧出现在舞台上。", text: "某些此类应用程序甚至让用户把智能手机对着现实世界中的标志或其他物体，就能翻译上面的外语文字。"}  # 参考 6.8 秒
+      - {id: zero_shot_uttid_313, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_313.wav, prompt_text: "外国政府对这些文件的认可程度也千差万别。", text: "参与了几十年的人士帮助我们认识到自己的长处和热情所在，同时坦诚地评估困难，甚至是失败。"}  # 参考 4.9 秒
+      - {id: zero_shot_uttid_111, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_111.wav, prompt_text: "而是处于一个独立的状态。", text: "但拿破仑的迅速倒台阻止了附加法被完全应用。"}  # 参考 3.7 秒
+      - {id: zero_shot_uttid_500, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_500.wav, prompt_text: "一些跨境列车的查验在车上进行；登上跨境列车时，应该携带有效的身份证件。", text: "尽管石制金字塔的建造一直持续到古王国末期，但吉萨金字塔的宏大的规模和高超的建造技术从未被超越。"}  # 参考 7.4 秒
+      - {id: zero_shot_uttid_485, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-wild/zero_shot_uttid_485.wav, prompt_text: "世宗大王为朝鲜王朝的第四任君主，也是最受推崇的君主之一。", text: "翻译引擎有了显著的改进，现在经常提供或多或少正确的翻译（而更多情况是很少有胡言乱语），但需要注意的是，他们仍然可能会完全翻错。"}  # 参考 9.1 秒
+
+  - key: cv3-hard
+    name: 长难句
+    look: 绕口令、叠词、医学长句、一串语气词，不能吞字、串字
+    cases:
+      - {id: zero_shot_uttid_56, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-hard/zero_shot_uttid_56.wav, prompt_text: "随着镜头制造商在镜头生产方面达到更高的标准，这已经不算什么问题了。", text: "患者因长期慢性高血压导致左心室肥厚，并伴有冠状动脉粥样硬化，经心电图检查发现存在ST段抬高，符合急性心肌梗死的临床表现，建议尽早进行冠状动脉造影并考虑冠脉支架置入。"}  # 参考 7.7 秒
+      - {id: zero_shot_uttid_2, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-hard/zero_shot_uttid_2.wav, prompt_text: "终于见到你了", text: "粉红墙上画凤凰，凤凰画在粉红墙。 红凤凰、粉凤凰，红粉凤凰、花凤凰。 红凤凰，黄凤凰，红粉凤凰，粉红凤凰，花粉花凤凰。 金凤凰，银凤凰，粉红墙上画凤凰。"}  # 参考 3.8 秒
+      - {id: zero_shot_uttid_17, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-hard/zero_shot_uttid_17.wav, prompt_text: "他认为新约所记载的耶稣同时用史实与神话的方式被描述出来。", text: "我在超市里逛逛逛，看到好多好多好多的零食，结果挑挑挑挑了半天，最后还是拿了最最最最喜欢的那种。"}  # 参考 8.2 秒
+      - {id: zero_shot_uttid_37, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-hard/zero_shot_uttid_37.wav, prompt_text: "古墓里的巨额财富已不在墓中，而是转移到了开罗的埃及博物馆。", text: "那条江边的风景非常漂亮，他们决定在江上进行漂流。"}  # 参考 7.3 秒
+      - {id: zero_shot_uttid_45, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-hard/zero_shot_uttid_45.wav, prompt_text: "听证会也会根据嫌疑人的权利，定下快速审判的日期。", text: "哎呀，这是什么啊，真是太糟糕了！你看看这颜色，啧，完全不搭配嘛！唉，还有这质量，也太差劲了吧？哼，我真是不知道他们是怎么想的，居然觉得这样能行。哎，看着就让人心情不好，真是没眼看！"}  # 参考 7.5 秒
+
+  - key: cv3-emotion
+    name: 情绪参考
+    look: 参考录音本身带强烈情绪（开心、难过、生气各 2 条），听生成的语音有没有跟着带上这个情绪；字说对、音色像
+    cases:
+      - {id: emotion_zeroshot_happy_high_uttid_15, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_happy_high_uttid_15.wav, prompt_text: "莽莽你又长大了一岁,开心!", text: "天啊，我居然中了超级大奖！这么多年来第一次这么幸运，简直不敢相信！"}  # 参考 2.0 秒
+      - {id: emotion_zeroshot_happy_high_uttid_12, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_happy_high_uttid_12.wav, prompt_text: "今天好饱,也挺开心的,睡觉喽,乌拉拉乌拉拉,晚安。", text: "我一直期待的演唱会终于开始了，看着偶像在舞台上跳跃，我的心都要跳出来了！"}  # 参考 4.8 秒
+      - {id: emotion_zeroshot_sad_high_uttid_2, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_sad_high_uttid_2.wav, prompt_text: "人生就像剥洋葱,总有一片会让你流泪。", text: "主动久了,每个人都会累,不是不爱了,只是心累了。"}  # 参考 4.4 秒
+      - {id: emotion_zeroshot_sad_high_uttid_9, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_sad_high_uttid_9.wav, prompt_text: "哪样啊?是她自己神经不好?跟我抢球场,然后跟我拼篮球,", text: "我真的不知道该怎么面对这一切，感觉整个人都被掏空了。"}  # 参考 5.3 秒
+      - {id: emotion_zeroshot_angry_high_uttid_20, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_angry_high_uttid_20.wav, prompt_text: "看来我该去，拜访他们啦。", text: "你给我闭嘴！每次都是你把事情搞得一团糟，能不能安静一会儿！"}  # 参考 5.3 秒
+      - {id: emotion_zeroshot_angry_high_uttid_2, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-emotion/emotion_zeroshot_angry_high_uttid_2.wav, prompt_text: "受到处罚你可不能怨别人,知道吗,臭小子!", text: "老喜欢出阴招,使手段,太不厚道了!"}  # 参考 3.5 秒
+
+  - key: cv3-cross-en
+    name: 中文参考说英文
+    look: 用中文参考录音读英文句子：英文读对、还是参考那个人的声音、口音别太重
+    metric: en  # 英文目标，用 stt 算 WER
+    cases:
+      - {id: cross_lingual_zeroshot_uttid_174, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_174.wav, prompt_text: "根据这块化石，这意味着分裂较分子证据所预计的要早得多。", text: "The crooked maze failed to fool the mouse."}  # 参考 8.9 秒
+      - {id: cross_lingual_zeroshot_uttid_171, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_171.wav, prompt_text: "眼睛的构造有许多种，其复杂程度取决于生物体的需要。", text: "It also received \"a standing ovation\" from Kirkus Reviews."}  # 参考 8.6 秒
+      - {id: cross_lingual_zeroshot_uttid_47, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_47.wav, prompt_text: "雅富顿下属的一座城市。", text: "It was designed to counter the stigmas attached to widows."}  # 参考 4.0 秒
+      - {id: cross_lingual_zeroshot_uttid_186, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_186.wav, prompt_text: "香港岛大部分的城市发展都集中在北岸的填海土地上。", text: "Deliberate slowly, execute promptly."}  # 参考 7.0 秒
+      - {id: cross_lingual_zeroshot_uttid_73, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_73.wav, prompt_text: "巴德维尔敦根是德国黑森州的一个市镇。", text: "Well, you shouldn't have any trouble then."}  # 参考 5.5 秒
+      - {id: cross_lingual_zeroshot_uttid_8, prompt: data/input/tts-eval/cv3-eval/wavs/cv3-cross-en/cross_lingual_zeroshot_uttid_8.wav, prompt_text: "斯里兰卡的总统是国家元首。", text: "The family's country home was Luton Hoo."}  # 参考 4.1 秒

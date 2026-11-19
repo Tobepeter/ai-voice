@@ -31,7 +31,24 @@ export function TtsSummary() {
   const { data, missing } = useShowcase<EvalData>('tts-eval')
   if (!data) return <DataState missing={missing} />
   if (!data.models.length) return <DataState missing />
-  return <Summary models={data.models} groups={data.groups} />
+  // 第二轮 CV3-Eval 的组单独一张表，不然一张表十几列
+  const first = data.groups.filter(group => !group.key.startsWith('cv3-'))
+  const second = data.groups.filter(group => group.key.startsWith('cv3-'))
+  const has = (groups: EvalGroup[]) => (model: EvalModel) => groups.some(group => group.cases.some(item => item.results[model.key]))
+
+  return (
+    <>
+      <Summary title='有比较意义的：第一轮，录音棚参考和自制用例' description='Seed-TTS-Eval 中文抽样（参考录音干净）加你的录音当参考的日常写法、长段落' models={data.models} groups={first} />
+      {second.length ? (
+        <Summary
+          title='有比较意义的：第二轮，真实环境参考'
+          description='CV3-Eval 抽样：参考录音来自网上和众包的真实录音，3–10 秒，有底噪；中文参考说英文按英文单词算错误率'
+          models={data.models.filter(has(second))}
+          groups={second}
+        />
+      ) : null}
+    </>
+  )
 }
 
 // 逐条听：按组切 Tab，每条几个模型并排；转回的文字只在有错时显示
@@ -42,9 +59,9 @@ export function TtsCases() {
 
   return (
     <Tabs defaultValue={data.groups[0].key}>
-      <TabsList variant='line'>
+      <TabsList variant='line' className='flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
         {data.groups.map(group => (
-          <TabsTrigger key={group.key} value={group.key}>
+          <TabsTrigger key={group.key} value={group.key} className='flex-none'>
             {group.name}
           </TabsTrigger>
         ))}
@@ -99,12 +116,12 @@ export function TtsCases() {
 }
 
 // 每个模型每组：错误率（转回文字和原文比）、相似度（和参考录音）、RTF（生成耗时 / 音频时长，小于 1 比实时快）
-function Summary(props: { models: EvalModel[]; groups: EvalGroup[] }) {
+function Summary(props: { title: string; description: string; models: EvalModel[]; groups: EvalGroup[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>有比较意义的：同一批用例的本机横评</CardTitle>
-        <CardDescription>格子里是错误率（相似度）：错误率是转回文字和原文比，越低越好；相似度和参考录音比，0.8 以上算像；「—」是不支持；RTF 小于 1 比实时快</CardDescription>
+        <CardTitle>{props.title}</CardTitle>
+        <CardDescription>{props.description}。格子里是错误率（相似度）：错误率是转回文字和原文比，越低越好；相似度和参考录音比，0.8 以上算像；「—」是不支持；RTF 小于 1 比实时快</CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea>

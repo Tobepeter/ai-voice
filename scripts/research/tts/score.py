@@ -26,7 +26,7 @@ from fair_stt_report import edit_distance, tokens
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "data/outputs/tts-eval"
 CAMPP = Path.home() / ".cache/modelscope/hub/models/iic/speech_campplus_sv_zh-cn_16k-common"
-# 中英夹杂、英文用 stt；其余用 Paraformer
+# 中英夹杂、英文用 stt；其余用 Paraformer。组或用例里写了 metric 的按它来（跨语种组是 en）
 METRIC = {"mixed": "mixed", "en": "en"}
 
 
@@ -39,12 +39,13 @@ def conf():
             prompt = case.get("prompt") or group.get("prompt")
             if prompt:
                 prompt = root / prompt if prompt.startswith("prompt-wavs/") else ROOT / prompt
-            index[(group["key"], case["id"])] = dict(text=case["text"], prompt=prompt)
+            index[(group["key"], case["id"])] = dict(text=case["text"], prompt=prompt, metric=case.get("metric") or group.get("metric"))
     return index
 
 
-def to16k(path, folder):
-    target = Path(folder) / (Path(path).stem + ".16k.wav")
+def to16k(path, folder, tag):
+    """生成的和参考录音可能同名（CV3-Eval 两边都用 id），临时文件按 tag 分开，不然会互相覆盖"""
+    target = Path(folder) / f"{tag}-{Path(path).stem}.16k.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-ar", "16000", "-ac", "1", str(target)], check=True)
     return target
 
@@ -84,14 +85,14 @@ def main(names):
                     scored.append(row)
                     continue
                 case = index[(row["group"], row["id"])]
-                wav = to16k(ROOT / row["audio"], folder)
-                metric = METRIC.get(row["id"], "zh")
+                wav = to16k(ROOT / row["audio"], folder, f"gen-{row['group']}")
+                metric = case["metric"] or METRIC.get(row["id"], "zh")
                 heard = stt(wav) if metric != "zh" else hear(paraformer, wav)
                 reference = tokens(case["text"], metric)
                 errors = edit_distance(reference, tokens(heard, metric))
                 similarity = None
                 if case["prompt"]:
-                    prompt = to16k(case["prompt"], folder)
+                    prompt = to16k(case["prompt"], folder, "ref")
                     similarity = float(torch.nn.functional.cosine_similarity(embed(wav), embed(prompt))[0])
                 scored.append(dict(row, heard=heard, metric=metric, errors=errors, total=len(reference),
                                    similarity=None if similarity is None else round(similarity, 3)))
