@@ -2,10 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
+import { ttsLab } from './showcase/server/tts-lab.ts'
 
 // 看板：开发服务直接从工程根目录提供 data/ 和 .temp/ 下的结果、录音和视频，不复制物料
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // ttsLab：语音合成页「现场试」的接口，第一次生成时拉起常驻的 Python 进程
+  plugins: [react(), tailwindcss(), ttsLab()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './showcase') },
   },
