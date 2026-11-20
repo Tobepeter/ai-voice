@@ -1,7 +1,7 @@
 // 「现场试」的预设：参考录音、要读的句子、模型。页面和 Vite 插件（showcase/server/tts-lab.ts）共用
 
-// line：配音场景的声音（configs/tts/scene.yaml，scripts/research/tts/scene_voices.py 生成）配一句自己场景的台词，选中时自动填进「要读的话」
-export type RefPreset = { key: string; name: string; note: string; path: string; text: string; line?: string }
+// group / line：配音场景的声音按来源分组（播报、角色、情绪、影视）（configs/tts/scene.yaml，scripts/research/tts/scene_voices.py 生成）配一句自己场景的台词，选中时自动填进「要读的话」
+export type RefPreset = { key: string; name: string; note: string; path: string; text: string; group?: string; line?: string }
 export type TextPreset = { key: string; name: string; text: string }
 export type LabModel = { key: string; name: string; note: string }
 
@@ -38,6 +38,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'news',
     name: '新闻主播',
+    group: '播报',
     note: 'MSceneSpeech 新闻稿四·出雲',
     path: 'data/input/tts-eval/scene/refs/news.wav',
     text: '遗留下的老厂房注入文化产业的新鲜血液，二十九处工业遗产变身工业展览馆、文化创业产业园等，',
@@ -46,6 +47,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'narrator',
     name: '有声书旁白',
+    group: '播报',
     note: 'MSceneSpeech 故事讲述文本四·旁白',
     path: 'data/input/tts-eval/scene/refs/narrator.wav',
     text: '老师问。知道农科所的老黄吗？学生们说知道，知道，有名的玉米育种专家。',
@@ -54,6 +56,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'storyteller',
     name: '讲故事大叔',
+    group: '播报',
     note: 'MSceneSpeech 故事讲述文本二·拨云观星',
     path: 'data/input/tts-eval/scene/refs/storyteller.wav',
     text: '日本三越百货商店开张时，生怕不能引起人们的注意，于是他们特意雇了二十名美女，让她们穿艳光四射的古代和服，',
@@ -62,6 +65,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'host',
     name: '直播带货',
+    group: '播报',
     note: 'MSceneSpeech 聊天对话二·运动男孩',
     path: 'data/input/tts-eval/scene/refs/host.wav',
     text: '恩。如果我们没收到货，那么点击申诉，当天钱就可以返回我们的账户里，',
@@ -70,6 +74,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'service',
     name: '客服',
+    group: '播报',
     note: 'MSceneSpeech 客服问答三·温婉',
     path: 'data/input/tts-eval/scene/refs/service.wav',
     text: '如我想找个保洁的，不知道在哪找，或者想把自己的二手东西去置换，因为我看我们这边分类信息的网站做的也不行，',
@@ -78,6 +83,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'manga',
     name: '漫画解说',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/manga.wav',
     text: '大家好，今天给大家解说一部超燃的国漫。故事的主角，是一个被所有人看不起的少年。',
@@ -86,6 +92,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'trailer',
     name: '预告片',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/trailer.wav',
     text: '在这个世界上，有些故事注定要被铭记，有些人注定要成为传奇。',
@@ -94,6 +101,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'girl',
     name: '元气少女',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/girl.wav',
     text: '早上好呀！今天天气超级好，我们一起去公园玩吧，我还带了好多好吃的哦！',
@@ -102,6 +110,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'boy',
     name: '热血少年',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/boy.wav',
     text: '我一定会变得更强的！总有一天，我要让所有人都知道我的名字！',
@@ -110,6 +119,7 @@ export const refPresets: RefPreset[] = [
   {
     key: 'villain',
     name: '反派大叔',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/villain.wav',
     text: '年轻人，你很有勇气。可惜啊，勇气这种东西，在我面前一文不值。',
@@ -118,10 +128,110 @@ export const refPresets: RefPreset[] = [
   {
     key: 'grandma',
     name: '慈祥奶奶',
+    group: '角色',
     note: 'Qwen3-TTS 声音设计',
     path: 'data/input/tts-eval/scene/refs/grandma.wav',
     text: '乖孙子，快过来坐，奶奶给你煮了你最爱吃的饺子，趁热吃啊。',
     line: '孩子啊，做事情不要急，一步一步来，慢慢就都好了。',
+  },
+  {
+    key: 'angry',
+    name: '愤怒对峙',
+    group: '情绪',
+    note: 'CSEMOTIONS male005 · angry',
+    path: 'data/input/tts-eval/scene/refs/angry.wav',
+    text: '每当面对无理的行为，我的怒火便如同烈焰般席卷而来，誓言要捍卫自己的尊严！',
+    line: '你给我站住！今天不把话说清楚，谁也别想离开这里！',
+  },
+  {
+    key: 'sad',
+    name: '悲伤告别',
+    group: '情绪',
+    note: 'CSEMOTIONS female001 · sad',
+    path: 'data/input/tts-eval/scene/refs/sad.wav',
+    text: '在每个思念的瞬间，我都感受到无形的痛楚，它如同利刃割割我的心。',
+    line: '对不起，我答应过要陪你看完这场雪的，可是我好像，等不到那一天了。',
+  },
+  {
+    key: 'fearful',
+    name: '恐怖故事',
+    group: '情绪',
+    note: 'CSEMOTIONS female001 · fearful',
+    path: 'data/input/tts-eval/scene/refs/fearful.wav',
+    text: '每当看到那些不明的影子，我的心中便会涌起一阵恐惧，仿佛它们随时会扑过来。',
+    line: '门外的脚步声越来越近，可这栋楼里，明明只住着我一个人。',
+  },
+  {
+    key: 'playful',
+    name: '俏皮撒娇',
+    group: '情绪',
+    note: 'CSEMOTIONS female002 · playfulness',
+    path: 'data/input/tts-eval/scene/refs/playful.wav',
+    text: '您点的外卖备注“微辣”，结果辣到灵魂出窍，怀疑老板是四川阎王。',
+    line: '嘿嘿，你猜我在你书包里藏了什么？不告诉你，自己找吧！',
+  },
+  {
+    key: 'surprise',
+    name: '震惊反转',
+    group: '情绪',
+    note: 'CSEMOTIONS male005 · surprise',
+    path: 'data/input/tts-eval/scene/refs/surprise.wav',
+    text: '你居然能忘记自己设置的密码？这记性堪比金鱼，还是老年金鱼。',
+    line: '什么？你说他就是当年救了我的那个人？这怎么可能！',
+  },
+  {
+    key: 'girl-kid',
+    name: '小女孩',
+    group: '影视',
+    note: 'InstructTTSEval zh_35',
+    path: 'data/input/tts-eval/scene/refs/girl-kid.wav',
+    text: '我有个大哥叫小王，能吃饭也能喝汤。别看他手里没武器呀，说话赛过歪把子机关枪。',
+    line: '妈妈妈妈，你快来看呀，小猫咪把我的毛线球全都弄乱啦！',
+  },
+  {
+    key: 'boy-kid',
+    name: '小男孩',
+    group: '影视',
+    note: 'InstructTTSEval zh_39',
+    path: 'data/input/tts-eval/scene/refs/boy-kid.wav',
+    text: '好吃的冰糖葫芦，数第一。我要成了角儿，天天得拿冰糖葫芦当饭吃。',
+    line: '等我长大了，我要开一家全世界最大的糖果店，天天请大家吃糖！',
+  },
+  {
+    key: 'elder',
+    name: '威严长者',
+    group: '影视',
+    note: 'InstructTTSEval zh_46',
+    path: 'data/input/tts-eval/scene/refs/elder.wav',
+    text: '这个好交代。抗战时期啊，他爷爷是民兵队长，救过我的命。我跟他爸爸是一天当着八路。',
+    line: '当年我们在这片土地上流过血、拼过命，今天的好日子来之不易啊。',
+  },
+  {
+    key: 'documentary',
+    name: '纪录片旁白',
+    group: '影视',
+    note: 'InstructTTSEval zh_461',
+    path: 'data/input/tts-eval/scene/refs/documentary.wav',
+    text: '贺龙部队离开湖北之后，在九江庐山脚下驻防。',
+    line: '一九三五年的冬天，红军穿过茫茫雪山，在这片荒原上留下了一串深深的足迹。',
+  },
+  {
+    key: 'anchor',
+    name: '节目播音',
+    group: '影视',
+    note: 'InstructTTSEval zh_117',
+    path: 'data/input/tts-eval/scene/refs/anchor.wav',
+    text: '《远方的家》百集系列特别节目《边疆行》第六十五集，《塔河边的传奇》正在播出。',
+    line: '欢迎收看本期《美食之旅》，今天我们将走进川西，探访一道百年老店的招牌菜。',
+  },
+  {
+    key: 'host-female',
+    name: '旅行主持',
+    group: '影视',
+    note: 'InstructTTSEval zh_349',
+    path: 'data/input/tts-eval/scene/refs/host-female.wav',
+    text: '就让我们伴着清晨的阳光，从这片美丽的大草原上开始我们的巴里坤之旅。',
+    line: '大家好，现在我们来到了海拔三千米的雪山脚下，一起去看看这里的日出吧！',
   },
 ]
 

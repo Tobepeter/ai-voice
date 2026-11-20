@@ -70,3 +70,69 @@ groups:
     prompt: data/input/tts-eval/scene/refs/grandma.wav
     prompt_text: 乖孙子，快过来坐，奶奶给你煮了你最爱吃的饺子，趁热吃啊。
     text: 孩子啊，做事情不要急，一步一步来，慢慢就都好了。
+  - id: angry
+    name: 愤怒对峙
+    source: CSEMOTIONS male005 · angry
+    prompt: data/input/tts-eval/scene/refs/angry.wav
+    prompt_text: 每当面对无理的行为，我的怒火便如同烈焰般席卷而来，誓言要捍卫自己的尊严！
+    text: 你给我站住！今天不把话说清楚，谁也别想离开这里！
+  - id: sad
+    name: 悲伤告别
+    source: CSEMOTIONS female001 · sad
+    prompt: data/input/tts-eval/scene/refs/sad.wav
+    prompt_text: 在每个思念的瞬间，我都感受到无形的痛楚，它如同利刃割割我的心。
+    text: 对不起，我答应过要陪你看完这场雪的，可是我好像，等不到那一天了。
+  - id: fearful
+    name: 恐怖故事
+    source: CSEMOTIONS female001 · fearful
+    prompt: data/input/tts-eval/scene/refs/fearful.wav
+    prompt_text: 每当看到那些不明的影子，我的心中便会涌起一阵恐惧，仿佛它们随时会扑过来。
+    text: 门外的脚步声越来越近，可这栋楼里，明明只住着我一个人。
+  - id: playful
+    name: 俏皮撒娇
+    source: CSEMOTIONS female002 · playfulness
+    prompt: data/input/tts-eval/scene/refs/playful.wav
+    prompt_text: 您点的外卖备注“微辣”，结果辣到灵魂出窍，怀疑老板是四川阎王。
+    text: 嘿嘿，你猜我在你书包里藏了什么？不告诉你，自己找吧！
+  - id: surprise
+    name: 震惊反转
+    source: CSEMOTIONS male005 · surprise
+    prompt: data/input/tts-eval/scene/refs/surprise.wav
+    prompt_text: 你居然能忘记自己设置的密码？这记性堪比金鱼，还是老年金鱼。
+    text: 什么？你说他就是当年救了我的那个人？这怎么可能！
+  - id: girl-kid
+    name: 小女孩
+    source: InstructTTSEval zh_35：声音应展现出小女孩的清亮童声高音,语调活泼生动,能带动听者的情绪,音量保持清晰响亮,突出她外向积极的个性。
+    prompt: data/input/tts-eval/scene/refs/girl-kid.wav
+    prompt_text: 我有个大哥叫小王，能吃饭也能喝汤。别看他手里没武器呀，说话赛过歪把子机关枪。
+    text: 妈妈妈妈，你快来看呀，小猫咪把我的毛线球全都弄乱啦！
+  - id: boy-kid
+    name: 小男孩
+    source: InstructTTSEval zh_39：语音呈现出男童音调的尖亮上扬,语调变化夸张,富于想象力和幻想气质。说话时普通话中带有明显的京腔儿化音,声音充满了对未来的向往与兴奋。
+    prompt: data/input/tts-eval/scene/refs/boy-kid.wav
+    prompt_text: 好吃的冰糖葫芦，数第一。我要成了角儿，天天得拿冰糖葫芦当饭吃。
+    text: 等我长大了，我要开一家全世界最大的糖果店，天天请大家吃糖！
+  - id: elder
+    name: 威严长者
+    source: InstructTTSEval zh_46：音色应彰显中老年男性的稳重威严,结合略显沧桑的浑厚音质,语气要显得沉稳自信,语速稍快,北方口音的标准普通话发音。
+    prompt: data/input/tts-eval/scene/refs/elder.wav
+    prompt_text: 这个好交代。抗战时期啊，他爷爷是民兵队长，救过我的命。我跟他爸爸是一天当着八路。
+    text: 当年我们在这片土地上流过血、拼过命，今天的好日子来之不易啊。
+  - id: documentary
+    name: 纪录片旁白
+    source: InstructTTSEval zh_461：声音要展现出中年男性到老年男性的特点,音色浑厚饱满,以洪亮、低沉的方式传达信息,给人以沉稳和权威感,语速徐缓而庄重,吐字要求精准、清晰,以纪录片旁白的陈述播报式语调为主。
+    prompt: data/input/tts-eval/scene/refs/documentary.wav
+    prompt_text: 贺龙部队离开湖北之后，在九江庐山脚下驻防。
+    text: 一九三五年的冬天，红军穿过茫茫雪山，在这片荒原上留下了一串深深的足迹。
+  - id: anchor
+    name: 节目播音
+    source: InstructTTSEval zh_117：声音展现男性特征,保持稳定清晰的语速,语调需如节目播音员般专业,音量要充满张力但不过度强调,准确清晰的发音确保了标准普通话的呈现。
+    prompt: data/input/tts-eval/scene/refs/anchor.wav
+    prompt_text: 《远方的家》百集系列特别节目《边疆行》第六十五集，《塔河边的传奇》正在播出。
+    text: 欢迎收看本期《美食之旅》，今天我们将走进川西，探访一道百年老店的招牌菜。
+  - id: host-female
+    name: 旅行主持
+    source: InstructTTSEval zh_349：展现出年轻女性主持人的音色特质,音量洪亮,发音清晰,语调活泼上扬,富有感染力,语言流畅一气呵成。
+    prompt: data/input/tts-eval/scene/refs/host-female.wav
+    prompt_text: 就让我们伴着清晨的阳光，从这片美丽的大草原上开始我们的巴里坤之旅。
+    text: 大家好，现在我们来到了海拔三千米的雪山脚下，一起去看看这里的日出吧！

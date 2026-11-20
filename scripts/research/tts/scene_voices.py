@@ -1,13 +1,19 @@
 """配音场景的基础人声：不用自己的声音，给解说、播报、有声书、角色台词这类场景准备一套现成的参考声音
 
-两种来源，都存成约 10 秒的参考录音 + 文字，之后统一走克隆（同一个声音读什么都稳定）：
+几种来源，都存成约 10 秒的参考录音 + 文字，之后统一走克隆（同一个声音读什么都稳定）：
+- 情绪：CSEMOTIONS（阿里 Marco-Voice，10 位专业配音演员 × 7 种情绪，Apache 2.0，HF ATH-MaaS/CSEMOTIONS），
+  克隆会把参考里的情绪一起带过去，愤怒、悲伤、害怕这类台词就拿同情绪的参考；只下了第 0、7 两片（female001/002、male004/005）
+- 影视：InstructTTSEval 中文集（1000 段影视剧、节目片段，每段配角色描述，HF CaasiHUANG/InstructTTSEval 的 zh.parquet），
+  补童声、长者、播音这些前面没有的；片段原声带背景，参考没那么干净
 - 真人：MSceneSpeech（专业配音演员按聊天、新闻、客服、讲故事四种场景录的普通话，https://speechai-demo.github.io/MSceneSpeech/，
   HF 镜像 malaysia-ai/MsceneSpeech 的 MsceneSpeech_audio.zip + data/train-*.parquet），每人挑一句约 10 秒的
 - 设计：Qwen3-TTS VoiceDesign 按文字描述造角色声。设计模型每次生成音色都不一样，社区通行做法是先设计一段存下来，
   再拿它当参考录音给 Base 模型克隆（QwenLM/Qwen3-TTS 讨论 #279、HaujetZhao/Qwen3-TTS-GGUF 的 42-Inference-Design.py）
 
-先把数据集解压到 .temp/data/msscene/（audio/MsceneSpeech_audio/*.mp3 和 train.parquet），再在 MLX 环境运行：
-  HF_HUB_OFFLINE=1 .temp/playground/mlx-stt/.venv/bin/python scripts/research/tts/scene_voices.py
+数据集放在 .temp/data/ 下：msscene/（解压的 mp3 和 train.parquet）、csemotions/train-0.parquet 和 train-7.parquet、instructtts/zh.parquet。
+声音设计要 MLX 环境，其余要 pyarrow（主环境）：
+  HF_HUB_OFFLINE=1 .temp/playground/mlx-stt/.venv/bin/python scripts/research/tts/scene_voices.py design
+  .venv/bin/python scripts/research/tts/scene_voices.py real emotion drama config
 输出 data/input/tts-eval/scene/refs/（不进 Git）和 configs/tts/scene.yaml（格式同 cases.yaml，每个声音读一句自己场景的台词）
 之后：TTS_CASES=configs/tts/scene.yaml TTS_OUT=data/outputs/tts-scene 跑 mlx_run.py 和 score.py
 """
@@ -66,6 +72,59 @@ DESIGN = [
 ]
 
 
+# 情绪：说话人、情绪、要读的台词；参考取这个人这种情绪里最接近 10 秒的一句
+EMOTION = [
+    dict(key="angry", name="愤怒对峙", speaker="male005", emotion="angry", text="你给我站住！今天不把话说清楚，谁也别想离开这里！"),
+    dict(key="sad", name="悲伤告别", speaker="female001", emotion="sad", text="对不起，我答应过要陪你看完这场雪的，可是我好像，等不到那一天了。"),
+    dict(key="fearful", name="恐怖故事", speaker="female001", emotion="fearful", text="门外的脚步声越来越近，可这栋楼里，明明只住着我一个人。"),
+    dict(key="playful", name="俏皮撒娇", speaker="female002", emotion="playfulness", text="嘿嘿，你猜我在你书包里藏了什么？不告诉你，自己找吧！"),
+    dict(key="surprise", name="震惊反转", speaker="male005", emotion="surprise", text="什么？你说他就是当年救了我的那个人？这怎么可能！"),
+]
+
+# 影视：InstructTTSEval 的片段编号、要读的台词；数据集原文有错字（「歪把子」写成「歪白的」、「边疆行」写成「滨江行」），
+# 参考文字改用本机 stt（Qwen3-ASR）转写
+DRAMA = [
+    dict(key="girl-kid", name="小女孩", id="zh_35", text="妈妈妈妈，你快来看呀，小猫咪把我的毛线球全都弄乱啦！"),
+    dict(key="boy-kid", name="小男孩", id="zh_39", text="等我长大了，我要开一家全世界最大的糖果店，天天请大家吃糖！"),
+    dict(key="elder", name="威严长者", id="zh_46", text="当年我们在这片土地上流过血、拼过命，今天的好日子来之不易啊。"),
+    dict(key="documentary", name="纪录片旁白", id="zh_461", text="一九三五年的冬天，红军穿过茫茫雪山，在这片荒原上留下了一串深深的足迹。"),
+    dict(key="anchor", name="节目播音", id="zh_117", text="欢迎收看本期《美食之旅》，今天我们将走进川西，探访一道百年老店的招牌菜。"),
+    dict(key="host-female", name="旅行主持", id="zh_349", text="大家好，现在我们来到了海拔三千米的雪山脚下，一起去看看这里的日出吧！"),
+]
+
+
+def convert(data: bytes, target: Path):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", "24000", str(target)], input=data, check=True)
+
+
+def emotion():
+    import io
+
+    import pyarrow.parquet as pq
+    import soundfile as sf
+
+    rows = [row for name in ["train-0", "train-7"] for row in pq.read_table(ROOT / f".temp/data/csemotions/{name}.parquet").to_pylist()]
+    for voice in EMOTION:
+        pool = [row for row in rows if row["speaker"] == voice["speaker"] and row["emotion"] == voice["emotion"]]
+        best = min(pool, key=lambda row: abs(sf.info(io.BytesIO(row["audio"]["bytes"])).duration - 10))
+        convert(best["audio"]["bytes"], OUT / f"{voice['key']}.wav")
+        voice.update(prompt_text=best["text"], source=f"CSEMOTIONS {voice['speaker']} · {voice['emotion']}")
+
+
+def drama():
+    import pyarrow.parquet as pq
+
+    table = {row["id"]: row for row in pq.read_table(ROOT / ".temp/data/instructtts/zh.parquet", columns=["id", "text", "DSD", "reference_audio"]).to_pylist()}
+    for voice in DRAMA:
+        import json
+
+        row = table[voice["id"]]
+        target = OUT / f"{voice['key']}.wav"
+        convert(row["reference_audio"]["bytes"], target)
+        heard = json.loads(subprocess.run(["stt", "transcribe", "--json", str(target)], capture_output=True, text=True, check=True).stdout)["text"]
+        voice.update(prompt_text=heard.replace("\n", ""), source=f"InstructTTSEval {voice['id']}：{row['DSD']}")
+
+
 def real():
     for voice in REAL:
         target = OUT / f"{voice['key']}.wav"
@@ -87,8 +146,9 @@ def design():
 
 
 def config():
+    # 情绪和影视的参考文字来自数据集，要先跑过 emotion、drama 这两步（同一次运行里）
     cases = []
-    for voice in REAL + DESIGN:
+    for voice in REAL + DESIGN + EMOTION + DRAMA:
         source = voice.get("source") or f"Qwen3-TTS 声音设计：{voice['instruct']}"
         cases.append(dict(id=voice["key"], name=voice["name"], source=source, prompt=str((OUT / f"{voice['key']}.wav").relative_to(ROOT)),
                           prompt_text=voice["prompt_text"], text=voice["text"]))
@@ -99,6 +159,6 @@ def config():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    steps = sys.argv[1:] or ["real", "design", "config"]
+    steps = sys.argv[1:] or ["real", "emotion", "drama", "config"]
     for step in steps:
         globals()[step]()

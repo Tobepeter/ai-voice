@@ -256,6 +256,9 @@ def tts_gsv():
     return dict(rows=rows)
 
 
+KIND = {"MSceneSpeech": "播报", "Qwen3-TTS": "角色", "CSEMOTIONS": "情绪", "InstructTTSEval": "影视"}  # 配音声音按来源分组
+
+
 def tts_scene():
     """配音场景：configs/tts/scene.yaml 每个现成声音的参考录音、台词，和两家克隆出来的语音、错字数、相似度"""
     conf = yaml.safe_load((ROOT / "configs/tts/scene.yaml").read_text())
@@ -269,7 +272,7 @@ def tts_scene():
     for case in conf["groups"][0]["cases"]:
         outputs = [dict(model=key, name=names[key], audio=rows[case["id"]]["audio"], errors=rows[case["id"]]["errors"],
                         similarity=rows[case["id"]]["similarity"]) for key, rows in scored.items() if case["id"] in rows]
-        voices.append(dict(id=case["id"], name=case["name"], source=case["source"], real=case["source"].startswith("MSceneSpeech"),
+        voices.append(dict(id=case["id"], name=case["name"], source=case["source"], kind=next(v for k, v in KIND.items() if case["source"].startswith(k)),
                            ref=case["prompt"], ref_text=case["prompt_text"], text=case["text"], outputs=outputs))
     return dict(voices=voices)
 

@@ -9,15 +9,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { labModels, refPresets, textPresets } from '@/data/tts-lab'
-import { cn } from '@/lib/utils'
+import { cn, groupBy } from '@/lib/utils'
 
 type Mine = { path: string; seconds: number; text: string }
 type Result = { id: number; model: string; ref: string; text: string; audio?: string; error?: string; seconds?: number }
 
 const MINE = 'mine'
 const LINE = 'line'
-const common = refPresets.filter(item => !item.line)
-const dubbing = refPresets.filter(item => item.line)
+// 预设分行：常用一行，配音声音按来源每组一行
+const rows = groupBy(refPresets, item => item.group ?? '')
 
 // 现场试：选模型、参考声音（自己录放最前面，或用预设）、要读的话，点生成就听；结果按时间倒序留着方便对比
 // 演示页只放要操作的东西，耗时细节、内存这些在接口返回里有，不往页面上堆
@@ -86,14 +86,17 @@ export function TtsLab() {
                 或用现成的声音
                 {preset ? <PlayButton key={preset.path} file={preset.path} /> : null}
               </div>
-              {[common, dubbing].map((list, index) => (
-                <ToggleGroup key={index} value={[ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
-                  {list.map(item => (
-                    <ToggleGroupItem key={item.key} value={item.key}>
-                      {item.name}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+              {rows.map(([group, list]) => (
+                <div key={group} className='flex items-start gap-2'>
+                  {group ? <span className='w-8 shrink-0 pt-1.5 text-muted-foreground'>{group}</span> : null}
+                  <ToggleGroup value={[ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
+                    {list.map(item => (
+                      <ToggleGroupItem key={item.key} value={item.key}>
+                        {item.name}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
               ))}
             </div>
             {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱，重录短一点</p> : null}
