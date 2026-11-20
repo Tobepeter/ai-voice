@@ -230,3 +230,61 @@ groups:
     prompt: data/input/tts-eval/scene/refs/dy-sichuan.wav
     prompt_text: 哎呀，你们晓得不嘛，今天我遇到了一个好耍的事情。我在楼下买菜，那个老板硬是要多送我一把葱，说我长得乖。
     text: 巴适得板！这碗担担面，麻辣鲜香，吃了一碗还想再来一碗！
+- key: meme
+  name: 搞笑角色
+  look: 每个声音读一句自己场景的台词：字说对、像参考声音、听着符合场景
+  cases:
+  - id: meme-monkey
+    name: 猴王
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位年轻男性，声音尖亮高亢、带点沙哑，语速很快，语气调皮又狂傲，像神话动画里的猴王
+    prompt: data/input/tts-eval/scene/refs/meme-monkey.wav
+    prompt_text: 哈哈哈，俺老孙来也！什么妖魔鬼怪，统统吃俺一棒！你们这些小妖，还不快快现出原形！
+    text: 呔！你这泼猴，又在偷看俺的手机！看俺七十二变，变成一条狗，把你的作业全吃了！
+  - id: meme-cartoon
+    name: 卡通傻乐
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位卡通角色，声音又尖又高、鼻音很重，语气傻乐亢奋，说话时常带笑声，像美国动画片里乐天的卡通主角
+    prompt: data/input/tts-eval/scene/refs/meme-cartoon.wav
+    prompt_text: 我准备好了！我准备好了！今天又是美好的一天，我要去上班啦，哈哈哈哈！
+    text: 早上好呀！我准备好了！今天的我，一定是全世界最棒的打工人！哈哈哈哈！
+  - id: meme-bear
+    name: 憨憨熊
+    source: Qwen3-TTS 声音设计（搞笑角色）：一个憨厚的卡通大熊，声音低沉粗厚、慢吞吞的，带浓重的东北口音，语气憨憨傻傻，像国产动画里的熊
+    prompt: data/input/tts-eval/scene/refs/meme-bear.wav
+    prompt_text: 俺可不想离开这片森林，这里有蜂蜜，还有俺的好朋友，俺哪儿也不去。
+    text: 俺就吃一口，就一口！哎呀妈呀，这蜂蜜也太好吃了，俺又吃了一罐。
+  - id: meme-emperor
+    name: 威严皇帝
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位五十多岁的男性，声音浑厚威严，语速缓慢，拖着长音，像古装剧里的皇帝
+    prompt: data/input/tts-eval/scene/refs/meme-emperor.wav
+    prompt_text: 朕今日心情甚好，众爱卿平身吧。有事启奏，无事退朝。
+    text: 朕批准了，今天谁也不许加班。谁要是敢在群里发工作消息，拖出去，罚他请全组喝奶茶。
+  - id: meme-buddha
+    name: 佛祖慢腔
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位老年男性，声音深沉空灵、带回响感，语速非常缓慢，语气平和慈悲，像神话剧里的佛祖
+    prompt: data/input/tts-eval/scene/refs/meme-buddha.wav
+    prompt_text: 阿弥陀佛，凡事皆有因果，施主不必执着，放下便是。
+    text: 施主，你已经连续熬夜七天了。放下手机吧，回头是床。
+  - id: meme-princess
+    name: 格格撒娇
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位十几岁的少女，声音娇嗲清脆，语气撒娇又任性，像古装剧里娇蛮的小格格
+    prompt: data/input/tts-eval/scene/refs/meme-princess.wav
+    prompt_text: 皇阿玛，人家不嘛，人家就要出宫去玩，你就答应我嘛！
+    text: 哼，你今天要是不给我买那杯奶茶，我就不理你了，一整天都不理你！
+  - id: meme-auntie
+    name: 东北大姐
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位五十岁左右的东北女性，嗓门很大、声音洪亮爽朗，带浓重的东北口音，语气直爽豪横，像短视频里说话很冲的东北大姐
+    prompt: data/input/tts-eval/scene/refs/meme-auntie.wav
+    prompt_text: 哎呀妈呀，你这孩子咋回事儿呢！跟你说了多少遍了，天冷多穿点儿，你就是不听！
+    text: 咋的，你瞅啥？瞅你咋的！这菜都凉了还不赶紧吃，一会儿我给你热第三遍啊！
+  - id: meme-crosstalk
+    name: 相声捧哏
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位四十多岁的男性，声音圆润、带天津口音，语速轻快、抑扬顿挫，语气幽默调侃，像相声演员在说单口
+    prompt: data/input/tts-eval/scene/refs/meme-crosstalk.wav
+    prompt_text: 各位观众，今儿个咱不说别的，就说说这年轻人上班这点事儿，那可太有意思了。
+    text: 您说这年轻人，上班第一件事干嘛？打卡！第二件事呢？摸鱼！第三件事呢？等下班！
+  - id: meme-henan
+    name: 河南话
+    source: Qwen3-TTS 声音设计（搞笑角色）：一位三十多岁的河南男性，说话带浓重的河南口音，语气憨厚实在、带点幽默，像短视频里讲河南话的博主
+    prompt: data/input/tts-eval/scene/refs/meme-henan.wav
+    prompt_text: 俺跟恁说，这胡辣汤啊，得配上油馍头，一口下去，得劲得很！
+    text: 中不中？中！今儿个晌午咱去喝胡辣汤，喝完再整俩水煎包，美得很！

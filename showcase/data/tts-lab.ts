@@ -1,6 +1,6 @@
 // 「现场试」的预设：参考录音、要读的句子、模型。页面和 Vite 插件（showcase/server/tts-lab.ts）共用
 
-// group / line：配音场景的声音按来源分组（短视频、播报、角色、情绪、影视）（configs/tts/scene.yaml，scripts/research/tts/scene_voices.py 生成）配一句自己场景的台词，选中时自动填进「要读的话」
+// group / line：配音场景的声音按来源分组（短视频、搞笑、播报、角色、情绪、影视）（configs/tts/scene.yaml，scripts/research/tts/scene_voices.py 生成）配一句自己场景的台词，选中时自动填进「要读的话」
 export type RefPreset = { key: string; name: string; note: string; path: string; text: string; group?: string; line?: string }
 export type TextPreset = { key: string; name: string; text: string }
 export type LabModel = { key: string; name: string; note: string }
@@ -169,6 +169,87 @@ export const refPresets: RefPreset[] = [
     path: 'data/input/tts-eval/scene/refs/dy-sichuan.wav',
     text: '哎呀，你们晓得不嘛，今天我遇到了一个好耍的事情。我在楼下买菜，那个老板硬是要多送我一把葱，说我长得乖。',
     line: '巴适得板！这碗担担面，麻辣鲜香，吃了一碗还想再来一碗！',
+  },
+  {
+    key: 'meme-monkey',
+    name: '猴王',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-monkey.wav',
+    text: '哈哈哈，俺老孙来也！什么妖魔鬼怪，统统吃俺一棒！你们这些小妖，还不快快现出原形！',
+    line: '呔！你这泼猴，又在偷看俺的手机！看俺七十二变，变成一条狗，把你的作业全吃了！',
+  },
+  {
+    key: 'meme-cartoon',
+    name: '卡通傻乐',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-cartoon.wav',
+    text: '我准备好了！我准备好了！今天又是美好的一天，我要去上班啦，哈哈哈哈！',
+    line: '早上好呀！我准备好了！今天的我，一定是全世界最棒的打工人！哈哈哈哈！',
+  },
+  {
+    key: 'meme-bear',
+    name: '憨憨熊',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-bear.wav',
+    text: '俺可不想离开这片森林，这里有蜂蜜，还有俺的好朋友，俺哪儿也不去。',
+    line: '俺就吃一口，就一口！哎呀妈呀，这蜂蜜也太好吃了，俺又吃了一罐。',
+  },
+  {
+    key: 'meme-emperor',
+    name: '威严皇帝',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-emperor.wav',
+    text: '朕今日心情甚好，众爱卿平身吧。有事启奏，无事退朝。',
+    line: '朕批准了，今天谁也不许加班。谁要是敢在群里发工作消息，拖出去，罚他请全组喝奶茶。',
+  },
+  {
+    key: 'meme-buddha',
+    name: '佛祖慢腔',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-buddha.wav',
+    text: '阿弥陀佛，凡事皆有因果，施主不必执着，放下便是。',
+    line: '施主，你已经连续熬夜七天了。放下手机吧，回头是床。',
+  },
+  {
+    key: 'meme-princess',
+    name: '格格撒娇',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-princess.wav',
+    text: '皇阿玛，人家不嘛，人家就要出宫去玩，你就答应我嘛！',
+    line: '哼，你今天要是不给我买那杯奶茶，我就不理你了，一整天都不理你！',
+  },
+  {
+    key: 'meme-auntie',
+    name: '东北大姐',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-auntie.wav',
+    text: '哎呀妈呀，你这孩子咋回事儿呢！跟你说了多少遍了，天冷多穿点儿，你就是不听！',
+    line: '咋的，你瞅啥？瞅你咋的！这菜都凉了还不赶紧吃，一会儿我给你热第三遍啊！',
+  },
+  {
+    key: 'meme-crosstalk',
+    name: '相声捧哏',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-crosstalk.wav',
+    text: '各位观众，今儿个咱不说别的，就说说这年轻人上班这点事儿，那可太有意思了。',
+    line: '您说这年轻人，上班第一件事干嘛？打卡！第二件事呢？摸鱼！第三件事呢？等下班！',
+  },
+  {
+    key: 'meme-henan',
+    name: '河南话',
+    group: '搞笑',
+    note: 'Qwen3-TTS 声音设计（搞笑角色）',
+    path: 'data/input/tts-eval/scene/refs/meme-henan.wav',
+    text: '俺跟恁说，这胡辣汤啊，得配上油馍头，一口下去，得劲得很！',
+    line: '中不中？中！今儿个晌午咱去喝胡辣汤，喝完再整俩水煎包，美得很！',
   },
   {
     key: 'news',

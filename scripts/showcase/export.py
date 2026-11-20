@@ -257,7 +257,7 @@ def tts_gsv():
 
 
 # 配音声音按来源分组，也是看板上的顺序（短视频的来源也以 Qwen3-TTS 开头，要排在「角色」前面先匹配）
-KIND = {"Qwen3-TTS 声音设计（短视频）": "短视频", "MSceneSpeech": "播报", "Qwen3-TTS": "角色", "CSEMOTIONS": "情绪", "InstructTTSEval": "影视"}
+KIND = {"Qwen3-TTS 声音设计（短视频）": "短视频", "Qwen3-TTS 声音设计（搞笑角色）": "搞笑", "MSceneSpeech": "播报", "Qwen3-TTS": "角色", "CSEMOTIONS": "情绪", "InstructTTSEval": "影视"}
 
 
 def tts_scene():

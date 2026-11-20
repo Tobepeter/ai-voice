@@ -7,6 +7,8 @@
   补童声、长者、播音这些前面没有的；片段原声带背景，参考没那么干净
 - 短视频：抖音、剪映上常见的配音风格（解说、情感、活力、特色、方言几类，分类和每类的用途照剪映 AI 配音教程整理，
   如 flowpixai.com 的《抖音AI配音名字大全》）。剪映的音色是它家产品不直接用，按风格描述用 Qwen3-TTS 声音设计造同类声音，台词照抖音常见文案写
+- 搞笑角色：短视频里最常用的「梗声」（猴哥、海绵宝宝、熊二、皇阿玛、如来佛祖、那英这类）都是剪映找版权方授权的角色或名人音，
+  猴哥 2026-09 还下架过；不克隆具体真人和具体角色的配音演员，只按这些梗声的特点写描述，设计同类型的声音
 - 真人：MSceneSpeech（专业配音演员按聊天、新闻、客服、讲故事四种场景录的普通话，https://speechai-demo.github.io/MSceneSpeech/，
   HF 镜像 malaysia-ai/MsceneSpeech 的 MsceneSpeech_audio.zip + data/train-*.parquet），每人挑一句约 10 秒的
 - 设计：Qwen3-TTS VoiceDesign 按文字描述造角色声。设计模型每次生成音色都不一样，社区通行做法是先设计一段存下来，
@@ -145,6 +147,38 @@ SHORT = [
 ]
 
 
+# 搞笑角色：同「短视频」，描述只写声音特点，不写具体人名、角色名
+MEME = [
+    dict(key="meme-monkey", name="猴王", instruct="一位年轻男性，声音尖亮高亢、带点沙哑，语速很快，语气调皮又狂傲，像神话动画里的猴王",
+         prompt_text="哈哈哈，俺老孙来也！什么妖魔鬼怪，统统吃俺一棒！你们这些小妖，还不快快现出原形！",
+         text="呔！你这泼猴，又在偷看俺的手机！看俺七十二变，变成一条狗，把你的作业全吃了！"),
+    dict(key="meme-cartoon", name="卡通傻乐", instruct="一位卡通角色，声音又尖又高、鼻音很重，语气傻乐亢奋，说话时常带笑声，像美国动画片里乐天的卡通主角",
+         prompt_text="我准备好了！我准备好了！今天又是美好的一天，我要去上班啦，哈哈哈哈！",
+         text="早上好呀！我准备好了！今天的我，一定是全世界最棒的打工人！哈哈哈哈！"),
+    dict(key="meme-bear", name="憨憨熊", instruct="一个憨厚的卡通大熊，声音低沉粗厚、慢吞吞的，带浓重的东北口音，语气憨憨傻傻，像国产动画里的熊",
+         prompt_text="俺可不想离开这片森林，这里有蜂蜜，还有俺的好朋友，俺哪儿也不去。",
+         text="俺就吃一口，就一口！哎呀妈呀，这蜂蜜也太好吃了，俺又吃了一罐。"),
+    dict(key="meme-emperor", name="威严皇帝", instruct="一位五十多岁的男性，声音浑厚威严，语速缓慢，拖着长音，像古装剧里的皇帝",
+         prompt_text="朕今日心情甚好，众爱卿平身吧。有事启奏，无事退朝。",
+         text="朕批准了，今天谁也不许加班。谁要是敢在群里发工作消息，拖出去，罚他请全组喝奶茶。"),
+    dict(key="meme-buddha", name="佛祖慢腔", instruct="一位老年男性，声音深沉空灵、带回响感，语速非常缓慢，语气平和慈悲，像神话剧里的佛祖",
+         prompt_text="阿弥陀佛，凡事皆有因果，施主不必执着，放下便是。",
+         text="施主，你已经连续熬夜七天了。放下手机吧，回头是床。"),
+    dict(key="meme-princess", name="格格撒娇", instruct="一位十几岁的少女，声音娇嗲清脆，语气撒娇又任性，像古装剧里娇蛮的小格格",
+         prompt_text="皇阿玛，人家不嘛，人家就要出宫去玩，你就答应我嘛！",
+         text="哼，你今天要是不给我买那杯奶茶，我就不理你了，一整天都不理你！"),
+    dict(key="meme-auntie", name="东北大姐", instruct="一位五十岁左右的东北女性，嗓门很大、声音洪亮爽朗，带浓重的东北口音，语气直爽豪横，像短视频里说话很冲的东北大姐",
+         prompt_text="哎呀妈呀，你这孩子咋回事儿呢！跟你说了多少遍了，天冷多穿点儿，你就是不听！",
+         text="咋的，你瞅啥？瞅你咋的！这菜都凉了还不赶紧吃，一会儿我给你热第三遍啊！"),
+    dict(key="meme-crosstalk", name="相声捧哏", instruct="一位四十多岁的男性，声音圆润、带天津口音，语速轻快、抑扬顿挫，语气幽默调侃，像相声演员在说单口",
+         prompt_text="各位观众，今儿个咱不说别的，就说说这年轻人上班这点事儿，那可太有意思了。",
+         text="您说这年轻人，上班第一件事干嘛？打卡！第二件事呢？摸鱼！第三件事呢？等下班！"),
+    dict(key="meme-henan", name="河南话", instruct="一位三十多岁的河南男性，说话带浓重的河南口音，语气憨厚实在、带点幽默，像短视频里讲河南话的博主",
+         prompt_text="俺跟恁说，这胡辣汤啊，得配上油馍头，一口下去，得劲得很！",
+         text="中不中？中！今儿个晌午咱去喝胡辣汤，喝完再整俩水煎包，美得很！"),
+]
+
+
 def convert(data: bytes, target: Path):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", "24000", str(target)], input=data, check=True)
 
@@ -192,7 +226,7 @@ def design():
     spec = MODELS["qwen3-design"]
     model = load_model(snapshot(spec["repo"], spec["revision"]))
     # 已经有的参考不重做：设计每次音色都不一样，重做了前面的结果就对不上了
-    for voice in [voice for voice in DESIGN + SHORT if not (OUT / f"{voice['key']}.wav").exists()]:
+    for voice in [voice for voice in DESIGN + SHORT + MEME if not (OUT / f"{voice['key']}.wav").exists()]:
         pieces = [np.array(result.audio) for result in model.generate_voice_design(text=voice["prompt_text"], instruct=voice["instruct"], language="Chinese")]
         write(str(OUT / f"{voice['key']}.wav"), np.concatenate(pieces), model.sample_rate)
         print("design", voice["key"], flush=True)
@@ -206,7 +240,8 @@ def config():
 
     look = "每个声音读一句自己场景的台词：字说对、像参考声音、听着符合场景"
     conf = dict(groups=[dict(key="scene", name="配音场景", look=look, cases=cases(REAL + DESIGN + EMOTION + DRAMA)),
-                        dict(key="short", name="短视频", look=look, cases=cases(SHORT, "Qwen3-TTS 声音设计（短视频）"))])
+                        dict(key="short", name="短视频", look=look, cases=cases(SHORT, "Qwen3-TTS 声音设计（短视频）")),
+                        dict(key="meme", name="搞笑角色", look=look, cases=cases(MEME, "Qwen3-TTS 声音设计（搞笑角色）"))])
     header = "# 配音场景：现成的基础人声（真人配音演员 + 声音设计）各读一句场景台词，由 scripts/research/tts/scene_voices.py 生成，别手改\n"
     (ROOT / "configs/tts/scene.yaml").write_text(header + yaml.safe_dump(conf, allow_unicode=True, sort_keys=False, width=1000))
 
