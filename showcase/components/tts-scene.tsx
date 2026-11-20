@@ -2,8 +2,8 @@ import { CircleHelp } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { PlayButton } from '@/components/play-button'
 import { useShowcase } from '@/lib/data'
-import { fileUrl } from '@/lib/file'
 
 type Output = { model: string; name: string; audio: string; errors: number; similarity: number }
 type Voice = { id: string; name: string; source: string; real: boolean; ref: string; ref_text: string; text: string; outputs: Output[] }
@@ -34,25 +34,18 @@ export function TtsScene() {
           </CardHeader>
           <CardContent className='grid gap-3'>
             <p>{voice.text}</p>
-            <Track label='参考' src={voice.ref} />
-            {voice.outputs.map(output => (
-              <Track key={output.model} label={output.name} src={output.audio} note={output.similarity.toFixed(2)} />
-            ))}
+            <div className='flex flex-wrap gap-2'>
+              <PlayButton file={voice.ref}>参考</PlayButton>
+              {voice.outputs.map(output => (
+                <PlayButton key={output.model} file={output.audio}>
+                  {output.name.replace(' 1.7B', '')}
+                  <span className='opacity-60'>{output.similarity.toFixed(2)}</span>
+                </PlayButton>
+              ))}
+            </div>
           </CardContent>
         </Card>
       ))}
-    </div>
-  )
-}
-
-function Track(props: { label: string; src: string; note?: string }) {
-  return (
-    <div className='grid gap-1'>
-      <div className='flex items-center justify-between text-muted-foreground'>
-        <span>{props.label}</span>
-        {props.note ? <span className='tabular-nums'>{props.note}</span> : null}
-      </div>
-      <audio controls preload='none' src={fileUrl(props.src)} className='h-8 w-full' />
     </div>
   )
 }

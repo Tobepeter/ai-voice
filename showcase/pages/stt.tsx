@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { AsideCard, PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
+import { PlayButton } from '@/components/play-button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -13,7 +14,6 @@ import { groups, type Group, type SttCase, type SttModel } from '@/data/stt'
 import { sttFamilies, sttSkipped, type SttRow } from '@/data/stt-all'
 import { sttPoints } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
-import { fileUrl } from '@/lib/file'
 import { cn } from '@/lib/utils'
 
 // 语音识别：结论（固定集错误率、速度、内存、要点）在前，逐条听在后
@@ -155,7 +155,7 @@ function Cases(props: { models: SttModel[]; cases: SttCase[] }) {
                 <CardTitle>{item.reference || '（纯静音）'}</CardTitle>
                 <CardDescription>{item.seconds.toFixed(1)} 秒</CardDescription>
                 <CardAction>
-                  <audio controls preload='none' src={fileUrl(item.audio)} className='h-8 w-56' />
+                  <PlayButton file={item.audio} />
                 </CardAction>
               </CardHeader>
               <CardContent>

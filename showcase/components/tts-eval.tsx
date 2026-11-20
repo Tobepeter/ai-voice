@@ -1,4 +1,5 @@
 import { DataState } from '@/components/data-state'
+import { PlayButton } from '@/components/play-button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -7,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { VerdictIcon } from '@/components/verdict-icon'
 import type { Verdict } from '@/data/verdict'
 import { useShowcase } from '@/lib/data'
-import { fileUrl } from '@/lib/file'
 
 type Result = { audio?: string; heard?: string; errors?: number; total?: number; similarity?: number; seconds?: number; audio_seconds?: number; rtf?: number; error?: string }
 type EvalCase = { id: string; text: string; expect?: string; instruct?: string; prompt?: string; results: Record<string, Result> }
@@ -76,8 +76,7 @@ export function TtsCases() {
                 {item.instruct || item.expect ? <CardDescription>{item.instruct ?? item.expect}</CardDescription> : null}
                 {item.prompt ? (
                   <CardAction className='flex items-center gap-2'>
-                    <Badge variant='outline'>参考</Badge>
-                    <audio controls preload='none' src={fileUrl(item.prompt)} className='h-8 w-56' />
+                    <PlayButton file={item.prompt}>参考</PlayButton>
                   </CardAction>
                 ) : null}
               </CardHeader>
@@ -91,7 +90,7 @@ export function TtsCases() {
                         return (
                           <TableRow key={model.key}>
                             <TableCell className='w-44 font-medium'>{model.name}</TableCell>
-                            <TableCell className='w-64'>{result.audio ? <audio controls preload='none' src={fileUrl(result.audio)} className='h-8 w-60' /> : null}</TableCell>
+                            <TableCell className='w-10'>{result.audio ? <PlayButton file={result.audio} /> : null}</TableCell>
                             <TableCell className='w-16'>
                               {result.error ? (
                                 <Badge variant='destructive'>失败</Badge>

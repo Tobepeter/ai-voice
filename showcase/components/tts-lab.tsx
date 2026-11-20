@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { CircleHelp, LoaderCircle, Mic, RotateCcw, Square, Upload } from 'lucide-react'
+import { PlayButton } from '@/components/play-button'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,7 +9,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { labModels, refPresets, textPresets } from '@/data/tts-lab'
-import { fileUrl } from '@/lib/file'
 import { cn } from '@/lib/utils'
 
 type Mine = { path: string; seconds: number; text: string }
@@ -82,7 +82,10 @@ export function TtsLab() {
           <Field label='参考声音' tip={['想克隆谁的声音，就给一段谁的录音', '10 秒左右、安静环境、正常语速就够']}>
             <MyVoice mine={mine} selected={ref === MINE} onDone={pickMine} onSelect={() => mine && pickMine(mine)} />
             <div className='grid gap-2'>
-              <span className='text-muted-foreground'>或用现成的声音</span>
+              <div className='flex items-center gap-2 text-muted-foreground'>
+                或用现成的声音
+                {preset ? <PlayButton key={preset.path} file={preset.path} /> : null}
+              </div>
               {[common, dubbing].map((list, index) => (
                 <ToggleGroup key={index} value={[ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
                   {list.map(item => (
@@ -92,7 +95,6 @@ export function TtsLab() {
                   ))}
                 </ToggleGroup>
               ))}
-              {preset ? <audio key={preset.path} controls preload='none' src={fileUrl(preset.path)} className='h-8 w-full' /> : null}
             </div>
             {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱，重录短一点</p> : null}
           </Field>
@@ -148,14 +150,15 @@ export function TtsLab() {
         </CardHeader>
         <CardContent className='grid gap-3'>
           {results.map((item, index) => (
-            <div key={item.id} className='grid gap-2 rounded-lg border p-3'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <Badge>{labModels.find(model => model.key === item.model)?.name}</Badge>
-                <Badge variant='outline'>{item.ref}</Badge>
-                {item.error ? <Badge variant='destructive'>失败</Badge> : <span className='text-muted-foreground tabular-nums'>{item.seconds} 秒</span>}
+            <div key={item.id} className='flex items-center gap-3 rounded-lg border p-2'>
+              {item.error ? <Badge variant='destructive'>失败</Badge> : <PlayButton file={item.audio!} autoPlay={index === 0} />}
+              <div className='grid min-w-0 gap-1'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Badge>{labModels.find(model => model.key === item.model)?.name}</Badge>
+                  <Badge variant='outline'>{item.ref}</Badge>
+                </div>
+                <p className={cn('line-clamp-1', item.error ? 'text-destructive' : 'text-muted-foreground')}>{item.error ?? item.text}</p>
               </div>
-              <p className='line-clamp-1 text-muted-foreground'>{item.text}</p>
-              {item.error ? <p className='text-destructive'>{item.error}</p> : <audio controls autoPlay={index === 0} src={fileUrl(item.audio)} className='h-8 w-full' />}
             </div>
           ))}
         </CardContent>
@@ -278,6 +281,7 @@ function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) 
       ) : props.mine ? (
         <>
           <div className='flex flex-wrap items-center gap-2'>
+            <PlayButton file={props.mine.path} />
             <Badge variant={props.selected ? 'default' : 'outline'}>自己的声音 · {props.mine.seconds.toFixed(1)} 秒</Badge>
             <div className='ml-auto flex gap-2'>
               <Button variant='outline' size='sm' onClick={start}>
@@ -291,7 +295,6 @@ function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) 
               <input ref={file} type='file' accept='audio/*' className='hidden' onChange={event => event.target.files?.[0] && send(event.target.files[0])} />
             </div>
           </div>
-          <audio key={props.mine.path} controls src={fileUrl(props.mine.path)} className='h-8 w-full' onClick={event => event.stopPropagation()} />
         </>
       ) : (
         <div className='flex flex-wrap items-center gap-3'>
