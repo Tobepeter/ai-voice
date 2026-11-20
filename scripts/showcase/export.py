@@ -256,9 +256,27 @@ def tts_gsv():
     return dict(rows=rows)
 
 
+def tts_scene():
+    """配音场景：configs/tts/scene.yaml 每个现成声音的参考录音、台词，和两家克隆出来的语音、错字数、相似度"""
+    conf = yaml.safe_load((ROOT / "configs/tts/scene.yaml").read_text())
+    names = {"qwen3": "Qwen3-TTS 1.7B", "voxcpm2": "VoxCPM2"}
+    scored = {}
+    for key in names:
+        path = ROOT / "data/outputs/tts-scene" / key / "scores.jsonl"
+        if path.is_file():
+            scored[key] = {r["id"]: r for r in map(json.loads, path.read_text().splitlines()) if "error" not in r}
+    voices = []
+    for case in conf["groups"][0]["cases"]:
+        outputs = [dict(model=key, name=names[key], audio=rows[case["id"]]["audio"], errors=rows[case["id"]]["errors"],
+                        similarity=rows[case["id"]]["similarity"]) for key, rows in scored.items() if case["id"] in rows]
+        voices.append(dict(id=case["id"], name=case["name"], source=case["source"], real=case["source"].startswith("MSceneSpeech"),
+                           ref=case["prompt"], ref_text=case["prompt_text"], text=case["text"], outputs=outputs))
+    return dict(voices=voices)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:

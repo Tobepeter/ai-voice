@@ -15,6 +15,9 @@ type Mine = { path: string; seconds: number; text: string }
 type Result = { id: number; model: string; ref: string; text: string; audio?: string; error?: string; seconds?: number }
 
 const MINE = 'mine'
+const LINE = 'line'
+const common = refPresets.filter(item => !item.line)
+const dubbing = refPresets.filter(item => item.line)
 
 // 现场试：选模型、参考声音（自己录放最前面，或用预设）、要读的话，点生成就听；结果按时间倒序留着方便对比
 // 演示页只放要操作的东西，耗时细节、内存这些在接口返回里有，不往页面上堆
@@ -28,19 +31,27 @@ export function TtsLab() {
   const [text, setText] = useState(textPresets[0].text)
   const [busy, setBusy] = useState(false)
   const [results, setResults] = useState<Result[]>([])
+  const preset = refPresets.find(item => item.key === ref)
 
+  // 配音场景的声音带一句自己的台词，选中就换成它；换回别的声音时台词也退回普通句子
   const pickPreset = (key: string) => {
+    const next = refPresets.find(item => item.key === key)
     setRef(key)
-    setRefText(refPresets.find(item => item.key === key)?.text ?? '')
+    setRefText(next?.text ?? '')
+    if (next?.line) {
+      setTextKey(LINE)
+      setText(next.line)
+    } else if (textKey === LINE) pickText(textPresets[0].key)
   }
   const pickMine = (recorded: Mine) => {
     setMine(recorded)
     setRef(MINE)
     setRefText(recorded.text)
+    if (textKey === LINE) pickText(textPresets[0].key)
   }
   const pickText = (key: string) => {
     setTextKey(key)
-    setText(textPresets.find(item => item.key === key)?.text ?? '')
+    setText(key === LINE ? (preset?.line ?? '') : (textPresets.find(item => item.key === key)?.text ?? ''))
   }
 
   const generate = async () => {
@@ -62,7 +73,6 @@ export function TtsLab() {
     }
   }
 
-  const preset = refPresets.find(item => item.key === ref)
   const tooLong = ref === MINE && model === 'omnivoice' && (mine?.seconds ?? 0) > 20
 
   return (
@@ -73,13 +83,15 @@ export function TtsLab() {
             <MyVoice mine={mine} selected={ref === MINE} onDone={pickMine} onSelect={() => mine && pickMine(mine)} />
             <div className='grid gap-2'>
               <span className='text-muted-foreground'>或用现成的声音</span>
-              <ToggleGroup value={ref === MINE ? [] : [ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
-                {refPresets.map(item => (
-                  <ToggleGroupItem key={item.key} value={item.key}>
-                    {item.name}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              {[common, dubbing].map((list, index) => (
+                <ToggleGroup key={index} value={[ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
+                  {list.map(item => (
+                    <ToggleGroupItem key={item.key} value={item.key}>
+                      {item.name}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              ))}
               {preset ? <audio key={preset.path} controls preload='none' src={fileUrl(preset.path)} className='h-8 w-full' /> : null}
             </div>
             {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱，重录短一点</p> : null}
@@ -96,6 +108,7 @@ export function TtsLab() {
 
           <Field label='要读的话'>
             <ToggleGroup value={[textKey]} onValueChange={value => value[0] && pickText(value[0])} variant='outline' className='flex-wrap'>
+              {preset?.line ? <ToggleGroupItem value={LINE}>配套台词</ToggleGroupItem> : null}
               {textPresets.map(item => (
                 <ToggleGroupItem key={item.key} value={item.key}>
                   {item.name}
