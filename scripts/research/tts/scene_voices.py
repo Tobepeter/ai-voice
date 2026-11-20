@@ -5,6 +5,8 @@
   克隆会把参考里的情绪一起带过去，愤怒、悲伤、害怕这类台词就拿同情绪的参考；只下了第 0、7 两片（female001/002、male004/005）
 - 影视：InstructTTSEval 中文集（1000 段影视剧、节目片段，每段配角色描述，HF CaasiHUANG/InstructTTSEval 的 zh.parquet），
   补童声、长者、播音这些前面没有的；片段原声带背景，参考没那么干净
+- 短视频：抖音、剪映上常见的配音风格（解说、情感、活力、特色、方言几类，分类和每类的用途照剪映 AI 配音教程整理，
+  如 flowpixai.com 的《抖音AI配音名字大全》）。剪映的音色是它家产品不直接用，按风格描述用 Qwen3-TTS 声音设计造同类声音，台词照抖音常见文案写
 - 真人：MSceneSpeech（专业配音演员按聊天、新闻、客服、讲故事四种场景录的普通话，https://speechai-demo.github.io/MSceneSpeech/，
   HF 镜像 malaysia-ai/MsceneSpeech 的 MsceneSpeech_audio.zip + data/train-*.parquet），每人挑一句约 10 秒的
 - 设计：Qwen3-TTS VoiceDesign 按文字描述造角色声。设计模型每次生成音色都不一样，社区通行做法是先设计一段存下来，
@@ -93,6 +95,56 @@ DRAMA = [
 ]
 
 
+# 短视频：同「设计」，描述照剪映各类音色的说明写，台词照抖音常见文案的开头写
+SHORT = [
+    dict(key="dy-movie", name="影视解说", instruct="一位二十多岁的男性解说员，声音低沉平稳、有磁性，语速适中偏快，咬字清晰，带一点讲故事的氛围感，像短视频里的电影解说",
+         prompt_text="今天给大家讲一部冷门高分电影，看完之后我整整三天没缓过来。故事要从一个普通的雨夜说起，主角在回家的路上，捡到了一部不属于自己的手机。",
+         text="注意看，这个男人叫小帅。他刚下班回到家，就发现自己的床上，躺着一个和他长得一模一样的人。"),
+    dict(key="dy-science", name="知识科普", instruct="一位三十岁左右的男性，声音明亮清晰，语气自信有条理，语速偏快，像短视频里的知识科普博主",
+         prompt_text="很多人都不知道，我们每天喝的白开水，其实也有讲究。喝得太快、太烫或者一次喝太多，都会给身体带来负担。今天就用一分钟给你讲明白。",
+         text="如果你每天坚持走一万步，持续三十天，你的身体会发生什么变化？答案可能和你想的不一样。"),
+    dict(key="dy-tutorial", name="知性教程", instruct="一位二十多岁的女性，声音清晰明亮，咬字非常清楚，语气耐心亲切，像短视频里讲教程的知性女声",
+         prompt_text="今天教大家一个超实用的小技巧，学会了能省下不少时间。全程只需要一部手机，不用下载任何软件，跟着我一步一步来就可以了。",
+         text="手机内存总是不够用？三步教你清出二十个G。第一步，打开设置，找到存储空间。"),
+    dict(key="dy-gossip", name="娱乐八卦", instruct="一位二十多岁的女性，声音甜亮，语气夸张八卦，语速快，像短视频里聊娱乐圈的博主",
+         prompt_text="姐妹们，今天这个瓜真的太大了，我吃了一晚上都没吃完。事情是这样的，某位顶流昨晚突然发了一条微博，评论区直接炸了。",
+         text="这可能是娱乐圈连科学都无法解释的五大不倒人设，第三个真的让人意想不到。"),
+    dict(key="dy-radio", name="情感电台", instruct="一位二十多岁的女性，声音温柔舒缓，带一点气声，语速缓慢，像深夜情感电台的女主播",
+         prompt_text="晚上好，又到了一天中最安静的时候，今天想和你聊聊关于放下。",
+         text="后来我才明白，有些人只能陪你走一段路。不是不爱了，只是刚好走到了路口。"),
+    dict(key="dy-bedtime", name="睡前故事", instruct="一位年轻女性，声音轻柔甜美，语速很慢，语气温暖，像给小朋友讲睡前故事的妈妈",
+         prompt_text="宝贝，闭上眼睛，妈妈给你讲一个小兔子的故事好不好？小兔子有一对长长的耳朵，它最喜欢在月亮底下，数天上的星星。",
+         text="从前，在一片大森林里，住着一只爱做梦的小熊。每天晚上，它都会抱着月亮睡觉。"),
+    dict(key="dy-healing", name="治愈男声", instruct="一位二十多岁的男性，声音温暖柔和，语速偏慢，语气真诚，像情感电台里的治愈系男主播",
+         prompt_text="累了的话，就停下来歇一歇吧，没有人规定你必须一直往前跑。今晚就好好睡一觉，明天醒来，又是全新的一天。",
+         text="你不用活成别人期待的样子。慢慢来，你想要的，岁月都会给你。"),
+    dict(key="dy-game", name="游戏解说", instruct="一位二十岁左右的男性，声音阳光有朝气，语速很快，情绪激动亢奋，像短视频里的游戏解说",
+         prompt_text="兄弟们，今天这把真的太刺激了，我差点就把手机给扔了。开局就被对面三个人围着打，我残血跑了半张地图，最后居然翻盘了！",
+         text="兄弟们注意看，残血反杀！一打三！这波操作我能吹一年！"),
+    dict(key="dy-funny", name="搞笑吐槽", instruct="一位二十多岁的男性，声音有喜剧感，语调起伏很大，语气夸张又带点无奈，像短视频里的搞笑吐槽博主",
+         prompt_text="家人们谁懂啊，我今天又被我妈给整无语了。我就在沙发上躺了五分钟，她非说我从早上躺到了现在，还说我是家里最懒的人。",
+         text="我妈说我再玩手机就把手机没收。我说行，然后她拿着我的手机刷了一晚上短视频。"),
+    dict(key="dy-suspense", name="悬疑故事", instruct="一位中年男性，压低嗓音，声音低沉神秘，语速缓慢，带着紧张感，像短视频里讲悬疑恐怖故事的主播",
+         prompt_text="接下来这个故事，建议你不要在晚上一个人听。这是一位网友的亲身经历，直到今天，他都不敢一个人走那条小路。",
+         text="凌晨三点，他听到有人在敲门。可是他住在二十八楼，而敲门声，是从窗户外面传来的。"),
+    dict(key="dy-finance", name="财经大叔", instruct="一位四十多岁的男性，声音成熟稳重、有磁性，语速适中，语气笃定，像短视频里讲财经商业的博主",
+         prompt_text="今天我们来聊一个很多人关心的问题，普通人到底该怎么理财。先说结论，别急着追热点，先把应急的钱留够，再谈投资。",
+         text="一家年入百亿的公司，为什么突然就倒下了？背后的原因，值得每个创业者警惕。"),
+    dict(key="dy-food", name="美食探店", instruct="一位二十岁出头的女性，声音甜美活泼，语气兴奋夸张，语速偏快，像短视频里的美食探店博主",
+         prompt_text="哇，今天发现了一家宝藏小店，排队排了一个小时！老板是一对老夫妻，每天只卖两百份，卖完就关门，真的太好吃了！",
+         text="这家藏在巷子里的面馆，开了整整三十年。一口下去，汤底鲜到眉毛都要掉了！"),
+    dict(key="dy-pet", name="萌宠内心戏", instruct="一个小孩子的声音，奶声奶气，语气傲娇又可爱，像短视频里给小猫配的内心独白",
+         prompt_text="哼，本喵才不想理你呢，除非你给我开一个罐头。两个也行，三个更好，开完罐头记得给本喵挠挠下巴哦。",
+         text="铲屎的又在看别的猫的视频了，本喵生气了，今晚就把他的拖鞋藏起来！"),
+    dict(key="dy-dongbei", name="东北老铁", instruct="一位三十多岁的东北男性，说话带浓重的东北口音，语气豪爽幽默，像短视频里的东北段子手",
+         prompt_text="哎呀妈呀，老铁们，今天这事儿整得我都不会了。我那老舅上我家串门，非得让我陪他喝两盅，这一喝就整到半夜了。",
+         text="老铁们，今儿个咱整点硬菜，锅包肉！这玩意儿外酥里嫩，贼拉香！"),
+    dict(key="dy-sichuan", name="四川话", instruct="一位三十岁左右的四川女性，说话带浓重的四川口音，语气泼辣幽默，像短视频里讲四川话的博主",
+         prompt_text="哎呀，你们晓得不嘛，今天我遇到了一个好耍的事情。我在楼下买菜，那个老板硬是要多送我一把葱，说我长得乖。",
+         text="巴适得板！这碗担担面，麻辣鲜香，吃了一碗还想再来一碗！"),
+]
+
+
 def convert(data: bytes, target: Path):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", "24000", str(target)], input=data, check=True)
 
@@ -139,7 +191,8 @@ def design():
 
     spec = MODELS["qwen3-design"]
     model = load_model(snapshot(spec["repo"], spec["revision"]))
-    for voice in DESIGN:
+    # 已经有的参考不重做：设计每次音色都不一样，重做了前面的结果就对不上了
+    for voice in [voice for voice in DESIGN + SHORT if not (OUT / f"{voice['key']}.wav").exists()]:
         pieces = [np.array(result.audio) for result in model.generate_voice_design(text=voice["prompt_text"], instruct=voice["instruct"], language="Chinese")]
         write(str(OUT / f"{voice['key']}.wav"), np.concatenate(pieces), model.sample_rate)
         print("design", voice["key"], flush=True)
@@ -147,12 +200,13 @@ def design():
 
 def config():
     # 情绪和影视的参考文字来自数据集，要先跑过 emotion、drama 这两步（同一次运行里）
-    cases = []
-    for voice in REAL + DESIGN + EMOTION + DRAMA:
-        source = voice.get("source") or f"Qwen3-TTS 声音设计：{voice['instruct']}"
-        cases.append(dict(id=voice["key"], name=voice["name"], source=source, prompt=str((OUT / f"{voice['key']}.wav").relative_to(ROOT)),
-                          prompt_text=voice["prompt_text"], text=voice["text"]))
-    conf = dict(groups=[dict(key="scene", name="配音场景", look="每个声音读一句自己场景的台词：字说对、像参考声音、听着符合场景", cases=cases)])
+    def cases(voices, tag="Qwen3-TTS 声音设计"):
+        return [dict(id=voice["key"], name=voice["name"], source=voice.get("source") or f"{tag}：{voice['instruct']}",
+                     prompt=str((OUT / f"{voice['key']}.wav").relative_to(ROOT)), prompt_text=voice["prompt_text"], text=voice["text"]) for voice in voices]
+
+    look = "每个声音读一句自己场景的台词：字说对、像参考声音、听着符合场景"
+    conf = dict(groups=[dict(key="scene", name="配音场景", look=look, cases=cases(REAL + DESIGN + EMOTION + DRAMA)),
+                        dict(key="short", name="短视频", look=look, cases=cases(SHORT, "Qwen3-TTS 声音设计（短视频）"))])
     header = "# 配音场景：现成的基础人声（真人配音演员 + 声音设计）各读一句场景台词，由 scripts/research/tts/scene_voices.py 生成，别手改\n"
     (ROOT / "configs/tts/scene.yaml").write_text(header + yaml.safe_dump(conf, allow_unicode=True, sort_keys=False, width=1000))
 

@@ -88,7 +88,7 @@ export function TtsLab() {
               </div>
               {rows.map(([group, list]) => (
                 <div key={group} className='flex items-start gap-2'>
-                  {group ? <span className='w-8 shrink-0 pt-1.5 text-muted-foreground'>{group}</span> : null}
+                  {group ? <span className='w-12 shrink-0 pt-1.5 text-muted-foreground'>{group}</span> : null}
                   <ToggleGroup value={[ref]} onValueChange={value => value[0] && pickPreset(value[0])} variant='outline' className='flex-wrap'>
                     {list.map(item => (
                       <ToggleGroupItem key={item.key} value={item.key}>

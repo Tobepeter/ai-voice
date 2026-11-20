@@ -256,7 +256,8 @@ def tts_gsv():
     return dict(rows=rows)
 
 
-KIND = {"MSceneSpeech": "播报", "Qwen3-TTS": "角色", "CSEMOTIONS": "情绪", "InstructTTSEval": "影视"}  # 配音声音按来源分组
+# 配音声音按来源分组，也是看板上的顺序（短视频的来源也以 Qwen3-TTS 开头，要排在「角色」前面先匹配）
+KIND = {"Qwen3-TTS 声音设计（短视频）": "短视频", "MSceneSpeech": "播报", "Qwen3-TTS": "角色", "CSEMOTIONS": "情绪", "InstructTTSEval": "影视"}
 
 
 def tts_scene():
@@ -269,12 +270,13 @@ def tts_scene():
         if path.is_file():
             scored[key] = {r["id"]: r for r in map(json.loads, path.read_text().splitlines()) if "error" not in r}
     voices = []
-    for case in conf["groups"][0]["cases"]:
+    for case in [case for group in conf["groups"] for case in group["cases"]]:
         outputs = [dict(model=key, name=names[key], audio=rows[case["id"]]["audio"], errors=rows[case["id"]]["errors"],
                         similarity=rows[case["id"]]["similarity"]) for key, rows in scored.items() if case["id"] in rows]
         voices.append(dict(id=case["id"], name=case["name"], source=case["source"], kind=next(v for k, v in KIND.items() if case["source"].startswith(k)),
                            ref=case["prompt"], ref_text=case["prompt_text"], text=case["text"], outputs=outputs))
-    return dict(voices=voices)
+    order = list(KIND.values())
+    return dict(voices=sorted(voices, key=lambda voice: order.index(voice["kind"])))
 
 
 def main():

@@ -19,7 +19,7 @@ import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-# 换一套物料：TTS_CASES 指配置、TTS_OUT 指输出目录（参考录音录多长那组实验用），这时跑配置里的全部组
+# 换一套物料：TTS_CASES 指配置、TTS_OUT 指输出目录（参考录音录多长那组实验用），这时默认跑配置里的全部组，写了组名就只跑这几组
 CASES = ROOT / os.environ.get("TTS_CASES", "configs/tts/cases.yaml")
 OUT = ROOT / os.environ.get("TTS_OUT", "data/outputs/tts-eval")
 CLONE = ["seed-normal", "seed-tongue", "seed-repeat", "daily", "long"]
@@ -84,7 +84,7 @@ def main(name, *only):
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
     if "TTS_CASES" in os.environ:
-        groups = [group["key"] for group in yaml.safe_load(CASES.read_text())["groups"]]
+        groups = [group["key"] for group in yaml.safe_load(CASES.read_text())["groups"] if not only or group["key"] in only]
     else:
         groups = [group for group in spec["groups"] if not only or group in only]
     path = folder / "runs.jsonl"
