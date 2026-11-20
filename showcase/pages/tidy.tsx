@@ -5,7 +5,7 @@ import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
+import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
@@ -200,7 +200,6 @@ function Long(props: { items: LongCase[] }) {
           <Item key={item.id} variant={item.id === curr.id ? 'muted' : 'outline'} size='sm' render={<button type='button' onClick={() => setId(item.id)} />}>
             <ItemContent>
               <ItemTitle>{item.topic}</ItemTitle>
-              <ItemDescription>{item.input.length} 字</ItemDescription>
             </ItemContent>
           </Item>
         ))}

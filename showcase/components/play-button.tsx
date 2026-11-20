@@ -25,10 +25,36 @@ if (player) {
 function toggle(src: string) {
   if (!player) return
   if (snapshot.src === src && snapshot.state !== 'idle') return player.pause()
+  start(src)
+}
+
+function start(src: string, at?: number) {
+  if (!player) return
   document.querySelectorAll('audio, video').forEach(media => (media as HTMLMediaElement).pause())
-  player.src = src
+  if (player.getAttribute('src') !== src) player.src = src
+  if (at != null) player.currentTime = at
+  if (!player.paused) return
   emit('loading')
   player.play().catch(() => emit('idle'))
+}
+
+// 从某一秒开始放（长音频时间轴点一段用）
+export function playAt(file: string, at: number) {
+  start(fileUrl(file), at)
+}
+
+// 播放位置单独订阅，只有要画进度的地方用，不让每个按钮跟着刷新
+const timeListeners = new Set<() => void>()
+player?.addEventListener('timeupdate', () => timeListeners.forEach(listener => listener()))
+export function usePlayTime(file: string) {
+  const src = fileUrl(file)
+  return useSyncExternalStore(
+    listener => {
+      timeListeners.add(listener)
+      return () => timeListeners.delete(listener)
+    },
+    () => (player && player.getAttribute('src') === src ? player.currentTime : 0)
+  )
 }
 
 const subscribe = (listener: () => void) => {

@@ -153,7 +153,6 @@ function Cases(props: { models: SttModel[]; cases: SttCase[] }) {
             <Card key={item.id} size='sm'>
               <CardHeader>
                 <CardTitle>{item.reference || '（纯静音）'}</CardTitle>
-                <CardDescription>{item.seconds.toFixed(1)} 秒</CardDescription>
                 <CardAction>
                   <PlayButton file={item.audio} />
                 </CardAction>

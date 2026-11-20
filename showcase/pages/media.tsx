@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { AsideCard, PickCard, PointsCard } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { mediaPicks, mediaPoints, mediaSkipped } from '@/data/overview'
@@ -52,30 +52,21 @@ function Videos() {
           <Item key={item.name} variant={item.name === curr.name ? 'muted' : 'outline'} size='sm' render={<button type='button' onClick={() => setCurrName(item.name)} />}>
             <ItemContent>
               <ItemTitle>{item.kind}</ItemTitle>
-              <ItemDescription>
-                {item.name} · {Math.round(item.seconds)} 秒
-              </ItemDescription>
             </ItemContent>
           </Item>
         ))}
       </ItemGroup>
 
       <div className='grid content-start gap-4'>
-        <div className='grid gap-4 xl:grid-cols-[minmax(0,24rem)_1fr]'>
+        <div className='grid gap-2'>
           <video key={curr.video} controls preload='metadata' src={fileUrl(curr.video)} className='max-h-[24rem] w-full rounded-xl bg-muted' />
-          <Card>
-            <CardHeader>
-              <CardTitle>期望</CardTitle>
-            </CardHeader>
-            <CardContent>{curr.expect}</CardContent>
-          </Card>
+          <p className='text-muted-foreground'>期望：{curr.expect}</p>
         </div>
         <div className='grid gap-4 xl:grid-cols-3'>
           {curr.outputs.map(output => (
             <Card key={output.key}>
               <CardHeader>
                 <CardTitle>{output.name}</CardTitle>
-                {output.seconds != null ? <CardDescription>{output.seconds.toFixed(1)} 秒</CardDescription> : null}
                 <CardAction>{output.key === 'qwen' ? <Badge>本机</Badge> : <Badge variant='outline'>Groq 托管</Badge>}</CardAction>
               </CardHeader>
               <CardContent>

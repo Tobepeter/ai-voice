@@ -1,35 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
 import { DataState } from '@/components/data-state'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { PlayButton, playAt, usePlayTime } from '@/components/play-button'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { useShowcase } from '@/lib/data'
-import { fileUrl } from '@/lib/file'
 
 type Span = [start: number, end: number]
 type VadData = { audio: string; seconds: number; old: Span[]; vad: Span[]; stt: { start: number; end: number; text: string }[] }
 
-// 长音频切段：三条时间轴对比怎么切，点一段就从那里播放；下面是现在 stt 每段的文字
+// 长音频切段：三条时间轴对比怎么切，点一段就从那里播放（用全页共用的播放器，时间轴上的竖线就是进度）；下面是现在 stt 每段的文字
 export function VadPage() {
   const { data, missing } = useShowcase<VadData>('vad')
-  const audio = useRef<HTMLAudioElement>(null)
-  const [time, setTime] = useState(0)
-
-  useEffect(() => {
-    const element = audio.current
-    if (!element) return
-    const onTime = () => setTime(element.currentTime)
-    element.addEventListener('timeupdate', onTime)
-    return () => element.removeEventListener('timeupdate', onTime)
-  }, [data])
+  const time = usePlayTime(data?.audio ?? '')
 
   if (!data) return <DataState missing={missing} />
-  const seek = (start: number) => {
-    if (!audio.current) return
-    audio.current.currentTime = start
-    audio.current.play()
-  }
+  const seek = (start: number) => playAt(data.audio, start)
   const rows = [
     { label: '原来：PyTorch 版 VAD', note: '越往后越碎', spans: data.old },
     { label: '现在：onnx 版 VAD', note: '按 1.5 秒停顿切', spans: data.vad },
@@ -42,9 +28,11 @@ export function VadPage() {
         <CardHeader>
           <CardTitle>7 分钟拼接音频怎么切</CardTitle>
           <CardDescription>橙色是短于 2 秒的碎段，点一段从那里播放</CardDescription>
+          <CardAction>
+            <PlayButton file={data.audio} />
+          </CardAction>
         </CardHeader>
         <CardContent className='grid gap-4'>
-          <audio ref={audio} controls preload='metadata' src={fileUrl(data.audio)} className='w-full' />
           <Table>
             <TableHeader>
               <TableRow>
