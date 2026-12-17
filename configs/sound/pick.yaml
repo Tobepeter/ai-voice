@@ -1,0 +1,18 @@
+# AI 替 tobe 挑素材：低模城游戏要的动物叫声，seek-asset 板 1m8svq（Freesound 找的 26 条）
+# 由 scripts/research/sound/pick_eval.py 跑：每种动物把板里的候选和 earshot make 做的一条一起给 earshot 挑
+# 标准答案没有，tobe 在看板听完说哪条最好（picked 里记编号），对照 earshot 挑的
+# 游戏里要的：一声干净的叫声、没有底噪和人声、不太长，能直接挂在动物身上循环触发
+board: 1m8svq
+audio_dir: .temp/data/animal-board
+animals:
+  duck: {name: 鸭子, say: a single clear duck quack, codes: [A1, A2, A3], make: a duck quacking}
+  pigeon: {name: 鸽子, say: a pigeon cooing, codes: [A4, A5], make: a pigeon cooing}
+  rooster: {name: 公鸡, say: a rooster crowing, codes: [A6, A7, A8], make: a rooster crowing}
+  hen: {name: 母鸡, say: a hen clucking, codes: [A9, A10, A11], make: a hen clucking}
+  cow: {name: 牛, say: a single cow moo, codes: [A12, A13, A14], make: a cow mooing}
+  sheep: {name: 羊, say: a sheep bleating, codes: [A15, A16, A17], make: a sheep bleating}
+  dog: {name: 狗, say: a dog barking, codes: [A18, A19, A20], make: a dog barking}
+  cat: {name: 猫, say: a cat meowing, codes: [A21, A22, A23], make: a cat meowing}
+  frog: {name: 青蛙, say: a frog croaking, codes: [A24, A25, A26], make: a frog croaking}
+# tobe 听完填：动物 → 最好的编号（earshot 做的那条记 made）
+picked: {}

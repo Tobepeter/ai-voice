@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AudioLines, AudioWaveform, Clapperboard, LayoutDashboard, Lightbulb, MessageSquareText, Scissors, Speech } from 'lucide-react'
+import { AudioLines, AudioWaveform, Clapperboard, Ear, LayoutDashboard, Lightbulb, MessageSquareText, Scissors, Speech } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/sidebar'
 import { MediaPage } from '@/pages/media'
 import { OverviewPage } from '@/pages/overview'
+import { SoundPage } from '@/pages/sound'
 import { SttPage } from '@/pages/stt'
 import { TidyPage } from '@/pages/tidy'
 import { TtsPage } from '@/pages/tts'
@@ -33,6 +34,7 @@ const pages = [
   { id: 'vad', label: '长音频切段', icon: Scissors, claim: '换 onnx 版 VAD，7 分钟音频从 71 段降到 22 段，不再越说越碎', page: VadPage },
   { id: 'tidy', label: '口语整理', icon: MessageSquareText, claim: '4B + LoRA 收拾改口、列举、口头禅，不改意思；固定格式交给规则层', page: TidyPage },
   { id: 'tts', label: '语音合成', icon: Speech, claim: '日常用 Qwen3-TTS 1.7B：读得最准、比实时快 4 倍；参考录音有底噪时 VoxCPM2 更像；IndexTTS 2.5 长句常没声音；都还没人工听', page: TtsPage },
+  { id: 'sound', label: '音效', icon: Ear, claim: 'earshot：英文描述做音效大多对题、只要零点几秒；听得出是什么，但分不清易混的、也不管一声还是几声；中文和库里没有的不会说不行', page: SoundPage },
 ]
 
 // 视觉看板：shadcn 默认 Sidebar，右侧一页一个结论

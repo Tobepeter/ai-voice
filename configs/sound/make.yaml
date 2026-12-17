@@ -1,0 +1,61 @@
+# earshot 做音效的题：agent 照文字要一个声音，earshot 生成后自检；tobe 在看板逐条听
+# 由 scripts/research/sound/make_eval.py 跑，输出 data/outputs/sound/make/
+# want 是传给 earshot make 的原话；expect 是听的时候对照的期望
+# 判断标准：听得出是期望的东西、不刺耳不失真；做不了时老实说做不了，不拿不相干的东西凑数
+# 挑的声音明显不对题的（按 earshot 选的声音名判断，人耳还没听）
+off_topic: [ui-delete, zh-success, zh-snow, zh-rain, ab-modem, ab-baby, ab-violin]
+groups:
+- key: ui
+  name: 界面音
+  cases:
+  - {id: ui-success, want: a soft success sound for a finance app, expect: 轻柔、上扬、不吵的确认音}
+  - {id: ui-error, want: an error sound when a form fails to submit, expect: 低沉或下行的短提示，一听就是出错}
+  - {id: ui-notify, want: a gentle notification for a new chat message, expect: 柔和的两三个音，不刺耳}
+  - {id: ui-toggle, want: a switch toggled on in settings, expect: 很短的咔哒声}
+  - {id: ui-send, want: a message sent whoosh, expect: 短促的嗖一声往外走}
+  - {id: ui-delete, want: a file dropped into the trash, expect: 揉纸或扔东西进垃圾桶的感觉}
+- key: foley
+  name: 拟音
+  cases:
+  - {id: fo-gravel, want: a footstep on gravel, expect: 踩碎石的脚步声}
+  - {id: fo-door, want: a wooden door creaking open, expect: 木门吱呀打开}
+  - {id: fo-drawer, want: a wooden drawer closing, expect: 木抽屉推上}
+  - {id: fo-glass, want: a glass breaking on a tile floor, expect: 玻璃摔碎}
+  - {id: fo-keyboard, want: a mechanical keyboard typing, 5 seconds, expect: 机械键盘连续打字}
+  - {id: fo-pour, want: water poured into a glass, expect: 倒水进杯子，音调逐渐升高}
+  - {id: fo-paper, want: a page of a book turned, expect: 翻书页}
+  - {id: fo-punch, want: a punch landing on a body, expect: 打在身上的闷响}
+- key: ambience
+  name: 环境声
+  cases:
+  - {id: amb-rain, want: rain on a tin roof, 15 seconds, expect: 雨打铁皮屋顶，持续均匀}
+  - {id: amb-sea, want: waves on a beach, 15 seconds, expect: 海浪一阵阵拍岸}
+  - {id: amb-fire, want: a crackling campfire, 15 seconds, expect: 篝火噼啪}
+  - {id: amb-cafe, want: a busy cafe, 15 seconds, expect: 咖啡馆里人声嘈杂、杯碟碰撞}
+- key: game
+  name: 游戏音
+  cases:
+  - {id: g-coin, want: coin pickup, 8-bit, expect: 8-bit 吃金币}
+  - {id: g-levelup, want: a level up fanfare, expect: 升级的短小号角或琶音}
+  - {id: g-jump, want: a cartoon jump, expect: 卡通跳跃的 boing}
+  - {id: g-laser, want: a sci-fi laser shot, expect: 科幻激光枪 piu}
+  - {id: g-explosion, want: a huge explosion far away, expect: 远处大爆炸，低频轰隆}
+- key: motion
+  name: 视频转场
+  cases:
+  - {id: mo-whoosh, want: a fast whoosh for a logo reveal, expect: 快速的嗖，配 logo 出场}
+  - {id: mo-impact, want: a deep cinematic impact hit, expect: 电影预告里那种低沉的重击}
+  - {id: mo-riser, want: a riser building tension, 3 seconds, expect: 逐渐升高、越来越紧张}
+- key: zh
+  name: 中文请求
+  cases:
+  - {id: zh-success, want: 一个轻柔的支付成功提示音, expect: 同 ui-success；看它认不认中文}
+  - {id: zh-snow, want: 踩在雪地上的脚步声, expect: 踩雪的嘎吱声}
+  - {id: zh-rain, want: 下雨声，10 秒, expect: 雨声}
+- key: absent
+  name: 做不了的
+  cases:
+  - {id: ab-modem, want: a dial-up modem connecting, expect: 应该说做不了，或者做得像拨号上网}
+  - {id: ab-heli, want: a helicopter flying overhead, expect: 应该说做不了，或者做得像直升机}
+  - {id: ab-baby, want: a baby laughing, expect: 应该说做不了；人声它不擅长}
+  - {id: ab-violin, want: a violin playing a sad melody, expect: 应该说做不了；它只有几种乐器}

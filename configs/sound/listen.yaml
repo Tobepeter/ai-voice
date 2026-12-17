@@ -1,0 +1,82 @@
+# earshot 听声音的题：用 ESC-50 真实录音（50 类、每条 5 秒，CC BY-NC，只在本地用）当标准答案
+# 由 scripts/research/sound/listen_eval.py 跑，录音解到 .temp/data/esc50/wav/，结果 data/outputs/sound/listen/
+# 每类取 per_class 条（fold 1 起按文件名排序取前几条）
+#
+# 测的是 agent 真会这么用的几件事：
+#   match    「这段是不是 X」：对的描述应判 strong / ok，易混的和不相干的应判 weak / no match
+#   rank     「这几个文件里哪个最像 X」：1 条对的 + 4 条别的类，对的要排第一
+#   find     「长录音里 X 在哪」：60 秒底噪里插 3 次目标和 4 次干扰，前 3 个结果要落在目标上（±1 秒）
+#   realness 「这是真录音还是代码合成的」：ESC-50 真录音 vs earshot make 做的同类声音
+#   describe 「这是什么声音」：每类 1 条，把它的描述和录音放一起给 tobe 看
+per_class: 4
+find_cases: 20
+# 类别 → 给 earshot 的描述（agent 会写的那种）和易混类
+classes:
+  dog: {say: a dog barking, near: cat}
+  rooster: {say: a rooster crowing, near: hen}
+  pig: {say: a pig oinking, near: snoring}
+  cow: {say: a cow mooing, near: sheep}
+  frog: {say: a frog croaking, near: crickets}
+  cat: {say: a cat meowing, near: crying_baby}
+  hen: {say: a hen clucking, near: rooster}
+  insects: {say: insects buzzing, near: crickets}
+  sheep: {say: a sheep bleating, near: cow}
+  crow: {say: a crow cawing, near: chirping_birds}
+  rain: {say: rain falling, near: crackling_fire}
+  sea_waves: {say: waves crashing on a shore, near: wind}
+  crackling_fire: {say: a crackling fire, near: rain}
+  crickets: {say: crickets chirping at night, near: insects}
+  chirping_birds: {say: birds chirping, near: crow}
+  water_drops: {say: water dripping, near: pouring_water}
+  wind: {say: wind blowing, near: sea_waves}
+  pouring_water: {say: water being poured, near: toilet_flush}
+  toilet_flush: {say: a toilet flushing, near: pouring_water}
+  thunderstorm: {say: thunder during a storm, near: fireworks}
+  crying_baby: {say: a baby crying, near: cat}
+  sneezing: {say: a person sneezing, near: coughing}
+  clapping: {say: people clapping, near: footsteps}
+  breathing: {say: a person breathing, near: snoring}
+  coughing: {say: a person coughing, near: sneezing}
+  footsteps: {say: footsteps walking, near: door_wood_knock}
+  laughing: {say: a person laughing, near: crying_baby}
+  brushing_teeth: {say: someone brushing their teeth, near: hand_saw}
+  snoring: {say: a person snoring, near: pig}
+  drinking_sipping: {say: someone drinking and sipping, near: pouring_water}
+  door_wood_knock: {say: knocking on a wooden door, near: footsteps}
+  mouse_click: {say: a computer mouse clicking, near: keyboard_typing}
+  keyboard_typing: {say: typing on a keyboard, near: mouse_click}
+  door_wood_creaks: {say: a wooden door creaking, near: cat}
+  can_opening: {say: a can being opened, near: glass_breaking}
+  washing_machine: {say: a washing machine running, near: vacuum_cleaner}
+  vacuum_cleaner: {say: a vacuum cleaner running, near: washing_machine}
+  clock_alarm: {say: an alarm clock ringing, near: church_bells}
+  clock_tick: {say: a clock ticking, near: mouse_click}
+  glass_breaking: {say: glass breaking, near: can_opening}
+  helicopter: {say: a helicopter flying, near: airplane}
+  chainsaw: {say: a chainsaw cutting, near: engine}
+  siren: {say: a siren wailing, near: car_horn}
+  car_horn: {say: a car horn honking, near: siren}
+  engine: {say: an engine running, near: chainsaw}
+  train: {say: a train passing, near: engine}
+  church_bells: {say: church bells ringing, near: clock_alarm}
+  airplane: {say: an airplane flying overhead, near: helicopter}
+  fireworks: {say: fireworks exploding, near: thunderstorm}
+  hand_saw: {say: a hand saw cutting wood, near: brushing_teeth}
+# realness：这些类 earshot 也做得出来，拿真录音和它做的比
+realness:
+  footsteps: a footstep on gravel
+  door_wood_knock: knocking on a wooden door
+  glass_breaking: a glass breaking
+  keyboard_typing: a mechanical keyboard typing, 5 seconds
+  pouring_water: water poured into a glass
+  rain: rain on a tin roof, 5 seconds
+  sea_waves: waves on a beach, 5 seconds
+  crackling_fire: a crackling campfire, 5 seconds
+  clock_tick: a clock ticking, 5 seconds
+  door_wood_creaks: a wooden door creaking open
+  dog: a dog barking
+  rooster: a rooster crowing
+# find：底噪和目标
+find:
+  beds: [rain, wind, sea_waves, crickets]
+  targets: [dog, glass_breaking, door_wood_knock, car_horn, sneezing, clock_alarm, can_opening, rooster]

@@ -279,9 +279,59 @@ def tts_scene():
     return dict(voices=sorted(voices, key=lambda voice: order.index(voice["kind"])))
 
 
+HEARD = ("strong", "plausible")   # earshot 说「是」的两档
+
+
+def sound():
+    """earshot 音效：做音效（configs/sound/make.yaml，scripts/research/sound/make_eval.py）和听声音
+    （configs/sound/listen.yaml，listen_eval.py，ESC-50 真录音）的结果与统计"""
+    conf = yaml.safe_load((ROOT / "configs/sound/make.yaml").read_text())
+    made = json.loads((ROOT / "data/outputs/sound/make/results.json").read_text())
+    names = {g["key"]: g["name"] for g in conf["groups"]}
+    off = set(conf.get("off_topic", []))
+    make = [dict(r, group_name=names[r["group"]], on_topic=r["made"] and r["id"] not in off) for r in made]
+
+    res = json.loads((ROOT / "data/outputs/sound/listen/results.json").read_text())
+    listen = {}
+    if "match" in res:
+        rows = res["match"]
+        rate = {k: round(sum(r["verdict"] in HEARD for r in rows if r["kind"] == k) / max(1, sum(r["kind"] == k for r in rows)), 3)
+                for k in ("right", "near", "far")}
+        # 逐条：每条录音三句描述的判定放一行
+        clips = {}
+        for r in rows:
+            clips.setdefault(r["file"], dict(file=r["file"], cat=r["cat"]))[r["kind"]] = dict(query=r["query"], verdict=r["verdict"], z=r["z"])
+        listen["match"] = dict(rate=rate, n=len(rows) // 3, clips=list(clips.values()))
+    if "rank" in res:
+        rows = res["rank"]
+        listen["rank"] = dict(top1=round(sum(r["pos"] == 0 for r in rows) / len(rows), 3), n=len(rows),
+                              misses=[r for r in rows if r["pos"] != 0])
+    if "find" in res:
+        rows = res["find"]
+        listen["find"] = dict(top1=round(sum(bool(r["hits"]) and r["hits"][0]["kind"] == "target" for r in rows) / len(rows), 3),
+                              top3=round(sum(sum(h["kind"] == "target" for h in r["hits"]) for r in rows) / (3 * len(rows)), 3),
+                              n=len(rows), cases=rows)
+    if "realness" in res:
+        rows = res["realness"]
+        ok = [(r["p_real"] >= 0.5) == (r["truth"] == "real") for r in rows if r["p_real"] is not None]
+        listen["realness"] = dict(acc=round(sum(ok) / len(ok), 3), n=len(ok),
+                                  real_ok=round(sum(r["p_real"] >= 0.5 for r in rows if r["truth"] == "real") / max(1, sum(r["truth"] == "real" for r in rows)), 3),
+                                  made_ok=round(sum(r["p_real"] < 0.5 for r in rows if r["truth"] == "made") / max(1, sum(r["truth"] == "made" for r in rows)), 3),
+                                  rows=rows)
+    if "describe" in res:
+        listen["describe"] = res["describe"]
+    # AI 替 tobe 挑素材（configs/sound/pick.yaml，pick_eval.py）；picked 是 tobe 听完选的，和 earshot 排第一的对照
+    pick = []
+    pick_path = ROOT / "data/outputs/sound/pick/results.json"
+    if pick_path.is_file():
+        picked = yaml.safe_load((ROOT / "configs/sound/pick.yaml").read_text()).get("picked") or {}
+        pick = [dict(r, tobe=picked.get(r["animal"])) for r in json.loads(pick_path.read_text())]
+    return dict(make=make, listen=listen, pick=pick)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene), ("sound", sound)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:
