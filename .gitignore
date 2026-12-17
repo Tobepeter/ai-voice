@@ -44,3 +44,6 @@ node_modules/
 # 本地任务材料与命令构建；不依赖个人全局忽略规则
 /.temp/
 /dist/
+
+# snd 的 Python 环境
+/snd/.venv/

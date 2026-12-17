@@ -31,6 +31,7 @@ stt transcribe ./audio.wav --tidy --rules   # 可选：识别后用本地 4B 整
 - [CLI 使用](docs/stt-cli.md) / [UI 与脚本](scripts/README.md)：含语音对比页面和后处理调试台
 - [热词、提示词与屏幕文字](docs/stt-hotwords.md)：传多少、怎么分、自动学习放哪里，给调用 stt 的应用看
 - [转写后处理研究](docs/postprocess-research.md)：改口、列表、口头禅整理的测试物料、期望与当前结论
+- [snd 音效命令](snd/README.md)：earshot 的常驻包装，做音效、听声音，给 agent 用（`snd skill show`）
 - [报告索引](data/reports/README.md)
 - [faster-whisper 观察汇总](data/reports/faster-whisper-observation.md)
 - [faster-whisper 模型比较](data/reports/faster-whisper-model-comparison.md)
