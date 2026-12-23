@@ -2,7 +2,7 @@
 
 `external/` 的实际 checkout、环境、权重和生成文件不由外层 Git 管理；不要把它们直接 `git add` 成未配置的嵌套仓库。此文件记录已有来源，未改成 Git submodule，也不移动现有内容
 
-2026-12-23 起，CosyVoice2 / 3、Qwen3-TTS 原版、IndexTTS 2.5（含 w2v-bert-2.0）、GPT-SoVITS 的权重已从全局缓存删除，源码和环境还在，指向权重的软链接已失效；要重跑得按下面记的版本重新下载
+2026-12-23 起，CosyVoice2 / 3、Qwen3-TTS 原版、IndexTTS 2.5（含 w2v-bert-2.0）、GPT-SoVITS 的权重已从全局缓存删除，本目录下的源码和环境也全部删除，只留这份说明；下面是当时的版本和安装步骤，要重跑 `scripts/` 里对应的脚本，得先按它重建并重新下载权重
 
 ## CosyVoice
 
