@@ -8,7 +8,9 @@
 - 场合放后面，用 when 引出：`a soft low thump when the card settles`；产品名、地点不起作用
 - `on` / `in` 后面是表面或地点：`rain on wood`
 - 一下还是一串：`a single knock` 是一下，`three knocks` 是一串；`--events N` 可以强制
-- 想换感觉就换形容词重做（softer、darker、bigger、longer），别去翻目录
+- 想换感觉就换形容词重做（softer、darker、bigger、longer），不用先翻目录
+- 环境声只写声音本身，别带地点、季节、远近：`distant birds chirping outside a window` 被做成了窗外风声
+- 选错了就用 `snd sounds --search bird` 查库，再用 `--sound forest/morning` 指定
 - 游戏里反复出现的声音要几个版本：`--n 8`
 
 ## 读回答
@@ -35,5 +37,5 @@
 ## 库里没有
 
 1. `snd sounds --search 词` 查库里有没有相近的
-2. `snd build "描述" --part "部件1" --part "部件2" -o x.wav`，用录音部件拼，读回答里的 `fit:` 和 `still off:`
-3. 还不行就告诉用户库里没有，去找现成素材（seek-asset）
+2. `snd build "描述" --part "部件1" --part "部件2" -o x.wav`，用录音部件拼，读回答里的 `fit:` 和 `still off:`；再用 match 听一遍，判 strong 也可能是错的，怎么看见 `listen`
+3. 拼一次不像就别再试，按 `source` 主题找录音，并告诉用户库里没有
