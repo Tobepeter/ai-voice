@@ -1,6 +1,6 @@
 # 选来源、找录音
 
-先定用合成、snd 还是现成录音，去哪找录音，几种来源混用时注意什么
+先定用合成、snd 还是现成录音，几种来源混用时注意什么
 
 ## 先选来源
 
@@ -17,18 +17,7 @@
 
 ## 找录音
 
-用 `seek-asset`（先看 `seek-asset skill show freesound`），搜和收都是现成命令，来源、作者、授权自动记下：
-
-`seek-asset search freesound "duck quack" --tag duck --duration 0.3-3`
-
-| 来源 | 适合 | 怎么拿、授权 |
-|---|---|---|
-| Freesound | 首选，具体的真实声音最全 | seek-asset 直接搜和收；每条授权不同，有的要署名，有的限非商用 |
-| Kenney（kenney.nl 的 Audio 分类） | 成套的界面、撞击、游戏音，短而抽象 | 网页下载；CC0 |
-| Sonniss GDC 音效包 | 专业录音 | 网页下载；可商用、免署名；一年一包，好几 GB，下载前先问用户 |
-| Pixabay、Mixkit | 补漏 | 网页下载；可用在游戏里，不能把素材单独再分发 |
-
-授权 2026-12 核实过，真要发布前再看一眼原页面。拿到候选后按 `pick` 主题筛
+找现成录音用另一个工具 `seek-asset`（Freesound、Kenney 等），怎么搜、有哪些来源和授权看它自己的技能。拿到候选后按 `pick` 主题筛
 
 ## 混用时
 

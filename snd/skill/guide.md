@@ -13,7 +13,7 @@
 
 | 要做 | 命令 | 细节 |
 |---|---|---|
-| 定用哪种来源、去哪找录音 | — | `source` |
+| 定用哪种来源 | — | `source` |
 | 做一个音效 | `snd make "..." -o x.wav` | `make` |
 | 做一组（界面、游戏、动效） | `snd make --set ui -o 目录` 或 `--spec 清单.json` | `make` |
 | 库里没有的 | `snd build "..." --part "..." -o x.wav` | `make` |
