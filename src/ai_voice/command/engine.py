@@ -12,7 +12,7 @@ import urllib.request
 import wave
 from pathlib import Path
 
-from .runtime import Failure, MAX_MESSAGE, encode, ffmpeg, launcher, paths, require_model
+from .runtime import Failure, MAX_MESSAGE, encode, ffmpeg, launcher, paths, require_model, targets
 from .prompts import compose_prompt, usage, validate_context, validate_system_prompt
 
 MAX_DOWNLOAD = 200 * 1024 * 1024
@@ -45,6 +45,11 @@ def finish_rules(result, payload):
     result.setdefault("text_asr" if payload["action"] == "transcribe" else "text_input", before)
 
 
+def check_model(model):
+    if model not in ("qwen", "nano", "sherpa"):
+        raise Failure("未知模型", 2)
+
+
 class Engines:
     def __init__(self):
         self.workers = {}
@@ -56,10 +61,19 @@ class Engines:
         return sorted(name for name, process in list(self.workers.items())
                       if name in self.ready and process.poll() is None)
 
+    def detach(self, groups):
+        """把这几组的模型进程摘下来交给 reap 结束；摘的时候要占着 busy，结束可以放到外面，不挡新请求"""
+        names = [name for name in self.workers if ("tidy" if name == "tidy" else "asr") in groups]
+        self.ready.difference_update(names)
+        return {name: self.workers.pop(name) for name in names}
+
     def discard(self, name):
-        if name not in self.workers:
-            return
-        process = self.workers.pop(name)
+        if name in self.workers:
+            self.ready.discard(name)
+            self.reap(self.workers.pop(name))
+
+    @staticmethod
+    def reap(process):
         process.kill()
         process.wait(timeout=5)
         for pipe in (process.stdin, process.stdout):
@@ -67,7 +81,6 @@ class Engines:
                 pipe.close()
             except OSError:
                 pass
-        self.ready.discard(name)
 
     def close(self):
         for name in list(self.workers):
@@ -81,6 +94,9 @@ class Engines:
             command = launcher(name)
             env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
             env.pop("PYTHONPATH", None)
+            if name == "tidy" and env.get("STT_TIDY_WIRED") != "0":
+                # GPU 闲 2 秒左右，macOS 就会放掉锁住的内存，要 MLX 定时续锁，见 postprocess.py 的 hold
+                env["MLX_METAL_RESIDENCY_REFRESH_INTERVAL_MS"] = "1000"
             # Worker stderr follows the daemon log, never the CLI text output.
             self.workers[name] = subprocess.Popen(
                 [*command, "_worker", name],
@@ -138,8 +154,41 @@ class Engines:
             result["screen_fix"] = fixed
         return result
 
+    def warmup(self, payload, variant, deadline):
+        """预热选中的模型；tidy 是 auto 时，没装整理模型就跳过并说明原因，点名要时照常报错"""
+        started = time.perf_counter()
+        groups = targets(payload)
+        result = {}
+        if "asr" in groups:
+            model = payload.get("model")
+            check_model(model)
+            require_model(model)
+            with tempfile.TemporaryDirectory(prefix="job-", dir=paths()[1]) as folder:
+                wav = Path(folder) / "audio.wav"
+                wav.write_bytes(importlib.resources.files("ai_voice.command").joinpath("warmup.wav").read_bytes())
+                with wave.open(str(wav)) as audio:
+                    frames = audio.getnframes()
+                # 切段在模型自己的进程里做，预热时一起加载
+                self.progress("vad")
+                prepared = self.call(model, dict(action="prepare", audio=str(wav)), deadline)
+                self.progress("model_warmup")
+                result = self.call(model, dict(action="warmup", audio=str(wav), frames=frames), deadline)
+            result.update(model=model, preparation=prepared)
+        if "tidy" in groups:
+            from .postprocess import tidy_problem
+            reason = tidy_problem(variant) if payload.get("tidy") == "auto" else None
+            if reason:
+                result["tidy"] = dict(skipped=True, reason=reason)
+            else:
+                self.progress("tidy_warmup")
+                result["tidy"] = self.call("tidy", dict(action="warmup", variant=variant), deadline)
+        result["server_seconds"] = time.perf_counter() - started
+        return result
+
     def execute(self, payload, deadline):
         variant = payload.get("tidy_model", "lora")
+        if payload.get("action") == "warmup":
+            return self.warmup(payload, variant, deadline)
         if payload.get("action") == "tidy":
             started = time.perf_counter()
             context = validate_context(payload["context"])[0] if payload.get("context") is not None else None
@@ -149,8 +198,7 @@ class Engines:
             result["server_seconds"] = time.perf_counter() - started
             return result
         model = payload.get("model")
-        if model not in ("qwen", "nano", "sherpa"):
-            raise Failure("未知模型", 2)
+        check_model(model)
         from ai_voice.web.bias import LIMIT
         if len(payload.get("hotwords", [])) > LIMIT:
             raise Failure(f"热词最多 {LIMIT} 个，现在 {len(payload['hotwords'])} 个", 2)
@@ -171,76 +219,61 @@ class Engines:
         # Private scratch is separate from the application-managed temp directory.
         with tempfile.TemporaryDirectory(prefix="job-", dir=paths()[1]) as folder:
             wav = Path(folder) / "audio.wav"
-            if payload["action"] == "warmup":
-                wav.write_bytes(importlib.resources.files("ai_voice.command").joinpath("warmup.wav").read_bytes())
-                with wave.open(str(wav)) as audio:
-                    frames = audio.getnframes()
-                # 切段在模型自己的进程里做，预热时一起加载
-                self.progress("vad")
-                prepared = self.call(model, dict(action="prepare", audio=str(wav)), deadline)
-                self.progress("model_warmup")
-                result = self.call(model, dict(action="warmup", audio=str(wav), frames=frames), deadline)
+            if payload["audio"].startswith(("http://", "https://")):
+                self.progress("downloading")
+                source = Path(folder) / "source"
+                fetch(payload["audio"], source, deadline)
             else:
-                if payload["audio"].startswith(("http://", "https://")):
-                    self.progress("downloading")
-                    source = Path(folder) / "source"
-                    fetch(payload["audio"], source, deadline)
-                else:
-                    source = Path(payload["audio"])
-                    if not source.is_absolute() or not source.is_file():
-                        raise Failure(f"音频文件不存在或不是绝对路径：{source}", 2)
-                self.progress("decoding")
-                stream = payload.get("stream")
-                # 边录边写的 WAV 文件头里还没回填长度，按文件实际大小读
-                header = ["-f", "wav", "-ignore_length", "1"] if stream else []
-                if payload.get("http"):
-                    header = ["-format_whitelist", AUDIO_FORMATS, *header]
-                try:
-                    subprocess.run(
-                        [ffmpeg(), "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
-                         "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
-                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                        timeout=max(0.01, min(120, deadline - time.monotonic())),
-                    )
-                except subprocess.CalledProcessError as error:
-                    raise Failure(f"音频解码失败：{error.stderr.decode(errors='replace')[-1000:]}", 2 if payload.get("http") else 1) from None
-                except subprocess.TimeoutExpired:
-                    raise Failure("音频解码超时", 4) from None
-                decode_seconds = time.perf_counter() - started
-                if stream:
-                    with wave.open(str(wav)) as audio:
-                        length = audio.getnframes() / audio.getframerate()
-                    if stream["start"] > length:
-                        raise Failure(f"from {stream['start']} 超出音频长度 {length:.2f} 秒", 2)
-                self.progress("vad")
-                prepared = self.call(model, dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
-                # 带整理的任务耗时主要看 4B 模型，按音频长度估不准，就不报了
-                if "duration" in prepared and not payload.get("tidy"):
-                    self.measure(prepared["duration"] - (stream["start"] if stream else 0))
-                self.progress("model_inference")
-                result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
-                    hotwords=payload.get("hotwords", []), raw=payload.get("raw", False), system_prompt=prompt), deadline)
-                consumed = result.pop('prompt_used', False)
-                if payload.get('context_requested'):
-                    result['context'] = usage(bool(context), consumed, reason)
-                if system_prompt is not None:
-                    result['system_prompt'] = usage(bool(system_prompt.strip()), consumed,
-                                                   'empty' if not system_prompt.strip() else None)
-                result["decode_seconds"] = decode_seconds
-                if stream:
-                    result.update(done_until=prepared["done_until"], duration=prepared["duration"], final=stream["final"])
+                source = Path(payload["audio"])
+                if not source.is_absolute() or not source.is_file():
+                    raise Failure(f"音频文件不存在或不是绝对路径：{source}", 2)
+            self.progress("decoding")
+            stream = payload.get("stream")
+            # 边录边写的 WAV 文件头里还没回填长度，按文件实际大小读
+            header = ["-f", "wav", "-ignore_length", "1"] if stream else []
+            if payload.get("http"):
+                header = ["-format_whitelist", AUDIO_FORMATS, *header]
+            try:
+                subprocess.run(
+                    [ffmpeg(), "-v", "error", "-nostdin", "-y", *header, "-i", str(source),
+                     "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
+                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    timeout=max(0.01, min(120, deadline - time.monotonic())),
+                )
+            except subprocess.CalledProcessError as error:
+                raise Failure(f"音频解码失败：{error.stderr.decode(errors='replace')[-1000:]}", 2 if payload.get("http") else 1) from None
+            except subprocess.TimeoutExpired:
+                raise Failure("音频解码超时", 4) from None
+            decode_seconds = time.perf_counter() - started
+            if stream:
+                with wave.open(str(wav)) as audio:
+                    length = audio.getnframes() / audio.getframerate()
+                if stream["start"] > length:
+                    raise Failure(f"from {stream['start']} 超出音频长度 {length:.2f} 秒", 2)
+            self.progress("vad")
+            prepared = self.call(model, dict(action="prepare", audio=str(wav), **(stream or {})), deadline)
+            # 带整理的任务耗时主要看 4B 模型，按音频长度估不准，就不报了
+            if "duration" in prepared and not payload.get("tidy"):
+                self.measure(prepared["duration"] - (stream["start"] if stream else 0))
+            self.progress("model_inference")
+            result = self.call(model, dict(action="recognize", audio=str(wav), bounds=prepared["bounds"],
+                hotwords=payload.get("hotwords", []), raw=payload.get("raw", False), system_prompt=prompt), deadline)
+            consumed = result.pop('prompt_used', False)
+            if payload.get('context_requested'):
+                result['context'] = usage(bool(context), consumed, reason)
+            if system_prompt is not None:
+                result['system_prompt'] = usage(bool(system_prompt.strip()), consumed,
+                                               'empty' if not system_prompt.strip() else None)
+            result["decode_seconds"] = decode_seconds
+            if stream:
+                result.update(done_until=prepared["done_until"], duration=prepared["duration"], final=stream["final"])
             if payload.get("tidy"):
-                if payload["action"] == "warmup":
-                    self.progress("tidy_warmup")
-                    result["tidy"] = self.call("tidy", dict(action="warmup", variant=variant), deadline)
-                else:
-                    tidied = self.tidy(result["text"], variant, deadline, context)
-                    result["text_asr"] = result["text"]
-                    result["text"] = tidied.pop("text")
-                    if "screen_fix" in tidied:
-                        result["screen_fix"] = tidied.pop("screen_fix")
-                    result["tidy"] = tidied
-            if payload["action"] != "warmup":
-                finish_rules(result, payload)
+                tidied = self.tidy(result["text"], variant, deadline, context)
+                result["text_asr"] = result["text"]
+                result["text"] = tidied.pop("text")
+                if "screen_fix" in tidied:
+                    result["screen_fix"] = tidied.pop("screen_fix")
+                result["tidy"] = tidied
+            finish_rules(result, payload)
             result.update(model=model, preparation=prepared, server_seconds=time.perf_counter() - started)
             return result

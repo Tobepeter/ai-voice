@@ -48,6 +48,7 @@ def tidy_loop():
         except Exception as error:
             response = dict(ok=False, error=f"{type(error).__name__}: {error}")
         print(json.dumps(response, ensure_ascii=False), flush=True)
+        tidy.settle()
 
 
 def main(name):

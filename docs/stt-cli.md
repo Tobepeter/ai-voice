@@ -56,9 +56,11 @@ stt transcribe ./audio.wav --json
 stt transcribe ./audio.wav > result.txt
 
 stt warmup
-stt warmup --idle-timeout 1800  # 空闲保留 30 分钟
-stt warmup --idle-timeout -1    # 不自动释放，使用 stop 退出
-stt warmup --model nano --json
+stt warmup --idle-timeout 1800  # 两个都闲 30 分钟后释放
+stt warmup --idle-timeout -1    # 不自动释放，用 release 或 stop 释放
+stt warmup --only tidy --idle-timeout 14400  # 只预热整理，闲 4 小时释放
+stt release --only tidy         # 只释放整理，后台和识别不受影响
+stt warmup --model nano --json  # 点名识别模型时只预热它
 stt check                      # 默认 JSON，检查全部三个模型
 stt check --model qwen          # 只检查 Qwen 所需条件
 stt status                     # 始终输出 JSON，不自动启动
@@ -183,12 +185,13 @@ stt tidy --rules < draft.txt
 stt rules "我用 H T M L 写啊。"        # 只套用规则，不启动后台
 stt rules --only format "我到了。"
 stt rules --list                      # 列出规则组和组里的规则
-stt warmup --tidy                     # 预热时把整理模型也加载好
+stt warmup                            # 默认识别和整理一起预热
 ```
 
 - 顺序固定：识别 → 屏幕纠错（有屏幕文字时）→ 整理 → 规则。`--hotword` 既帮识别，也并进规则层的英文词表，统一成你写的大小写
 - `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则组；做了屏幕纠错时多一个 `screen_fix`：`used`、`reason`（MLX 环境缺 pypinyin 时为 `unavailable`，跳过纠错、照常整理）、`changes`（改了哪些词，`from` / `to`）、`rejected`（读音对不上被退回的处数）、`seconds`，不含屏幕原文
-- 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，跟着空闲超时一起释放；`stt status` 的 `models` 里能看到 `tidy`
+- 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，单独计时、单独释放；`stt status` 的 `models` 里能看到 `tidy`
+- 整理模型加载着就一直锁在内存里（约 3 GB），免得闲久了被系统换出去、下次第一句要等 10 秒左右；释放后马上归还。怀疑它有问题时，用环境变量 `STT_TIDY_WIRED=0` 启动后台可以关掉
 - 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
 - 构建时会把整理流程的代码、提示词、规则配置和 LoRA 快照到 `dist/stt-postprocess/`，4B 模型只记路径；研究代码之后再改，不影响已构建的 `stt`，要更新就重新构建。缺少 4B 模型、LoRA 或 MLX 环境里的 mlx-lm 时构建照常完成，只是 `--tidy` 会报错；规则层不依赖它们。屏幕纠错的读音校验要用 MLX 环境里的 pypinyin，缺了构建时会提示，之后只跳过屏幕纠错。`stt info` 的 `capabilities.screen_fix.available` 说明这个构建能不能做屏幕纠错
 
@@ -212,7 +215,8 @@ stt serve --idle-timeout 900   # 新启动后台的空闲保留秒数，默认 -
 | `GET /v1/status` | 同 `stt status`，多 `service: "stt"`、`http` |
 | `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名） |
 | `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model` |
-| `POST /v1/warmup` | `model`、`tidy`、`tidy_model`、`idle_timeout_seconds` |
+| `POST /v1/warmup` | `only`、`model`、`tidy`、`tidy_model`、`idle_timeout_seconds` |
+| `POST /v1/release` | `only` |
 
 ```bash
 curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
@@ -300,22 +304,35 @@ CLI 连上后台前按 `stt status` 里的 `install`（启动后台的那份 stt
 
 首次 transcribe/warmup 自动启动独立后台，用 Unix Socket 通信。终端命令退出后后台持有模型，默认空闲 15 分钟退出；status 不延长空闲时间。没有开机自启、崩溃守护或外部保活工具，退出后下一次调用重新启动
 
-`warmup --idle-timeout SECONDS` 接受正整数秒数或 `-1`。预热成功后更新整个后台的保留时间，并从此次任务完成重新计时；即使模型已经就绪也会更新设置、重置计时，不重复加载模型。省略参数保留当前设置，新后台默认 900 秒。后续转写完成也会按当前设置重新计时
+### 预热和释放哪些模型
 
-`-1` 禁用空闲退出，直到显式 stop、进程退出或系统结束；可再调用 `warmup --idle-timeout 900` 恢复默认时长。设置仅存在本次后台进程中，重启恢复 900 秒，不写配置文件。不是每模型独立计时，也不改变单次任务超时；失败的预热或繁忙拒绝不应用新设置，失败任务结束仍按原设置重新计时。0、小数及其他负数报错
+模型分两组：`asr` 识别、`tidy` 整理，各自计时、各自释放。CLI 和 HTTP 规则一样
 
-warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段表示当前设置，`idle_remaining_seconds` 是剩余秒数，执行任务或禁用自动退出时为 null
+| 写法 | 预热哪些 |
+|---|---|
+| 什么都不指定 | 两个一起；没装整理模型就跳过，结果的 `tidy` 里是 `skipped`、`reason` |
+| `--only asr` / `--only tidy`（HTTP `only`） | 只预热这一个 |
+| `--tidy`（HTTP `tidy: true`） | 两个一起；没装整理模型时报错 |
+| 只写 `--model`，或 HTTP `tidy: false` | 只预热识别，不会释放已加载的整理 |
 
-主动 warmup 会预热共享 VAD 与选定模型；重复 warmup 复用模型。直接 transcribe 也可以自动加载，第一次真实推理承担预热。Qwen 默认按需加载；Nano 进程可仅持有共享 VAD，只有选择 Nano 时才加载 Nano 识别权重。显式用过的模型在后台内保留，stop/闲置退出统一释放
+- `--idle-timeout SECONDS`（HTTP `idle_timeout_seconds`）是闲多久自动释放，正整数或 `-1`（不自动释放），0、小数及其他负数报错。带 `only` 时只设那一组；不带时两组一起设，之前单独设的作废。省略就沿用当前设置，新后台默认 900 秒
+- 预热成功后设置才生效，并重新计时；模型已就绪也会更新，不重复加载。转写只给识别续时，带整理时两组都续；`stt tidy` 只给整理续时。失败或繁忙拒绝的预热不改设置
+- `stt release`（HTTP `/v1/release`）立刻释放，不指定就两组都释放，后台不退出，下次用到时再加载。正在忙时返回 `deferred: true`，当前任务结束后释放；释放前又预热了同一组就取消
+- 一组到时只释放它自己；两组都到时后台才退出，任何一组是 `-1` 就不退出。没加载的那组也按它的设置算，所以 `release` 之后后台仍按原来的时间退出
+- 设置只在本次后台进程里有效，重启恢复 900 秒，不写配置文件，也不改变单次任务超时
+
+warmup 的 JSON 返回这次设置对应的 `idle_timeout_seconds`。status 顶层的同名字段是两组共用的设置，`idle_remaining_seconds` 是后台还有多久退出，执行任务或任何一组不自动释放时为 null；每组自己的 `loaded`、`idle_timeout_seconds`、`idle_remaining_seconds`、`release_pending` 在 `groups.asr`、`groups.tidy` 里
+
+主动 warmup 会预热共享 VAD 与选定模型；重复 warmup 复用模型。直接 transcribe 也可以自动加载，第一次真实推理承担预热。Qwen 默认按需加载；Nano 进程可仅持有共享 VAD，只有选择 Nano 时才加载 Nano 识别权重。用过的模型在后台内保留，到时间、`release` 或 `stop` 才释放
 
 启动竞争最多等 3 秒；启动就绪最多等 8 秒。后台一次只执行一个预热/转写；同模型重复预热合并为控制请求，其他并发推理返回繁忙，不排队。stop 忙时登记当前任务结束后退出，空闲时立即开始退出。每任务 600 秒上限，转码阶段另有 120 秒上限。模型请求写入和响应读取共用任务 deadline；发送使用非阻塞完整写入，请求不得超过 8 MiB。模型超时会终止并回收对应 worker；若有待停止标记则退出，否则恢复接单
 
 ### 可撤销的延迟停止
 
 - 正在预热/转写时调用 stop：立即接受并返回，不打断模型；设置 `stop_after_task=true`，任务成功、失败或超时结束后都退出。多次 stop 都表示要停止，不反转标记
-- 正在预热时，再次 warmup 同一个模型：撤销待停止标记，不另起任务或重载模型。若带 idle-timeout，更新待生效时长，最后一个显式值优先；省略参数保留待生效值。预热成功后统一生效并从完成时重新计时
+- 正在预热时，再次 warmup，要的模型都在正在预热的范围里：撤销待停止标记，不另起任务或重载模型。若带 idle-timeout，更新待生效时长，最后一个显式值优先；省略参数保留待生效值。预热成功后统一生效并从完成时重新计时
 - 合并的 warmup 退出 0 只代表控制请求已接受，JSON 为 `accepted=true, ready=false, state="warming"`，沿用正在执行的 `task_id`。第一次等待预热的调用仍会等待实际完成；完成时若将退出，返回 `ready=false, state="stopping"`，不会显示“已就绪”
-- 切换模型的 warmup、转写期间的 warmup，以及并发 transcribe 仍返回繁忙，不撤销停止标记。进入 stopping 后无法撤销，须等后台退出再启动
+- 要多加载别的模型的 warmup（比如正在只预热识别时又要整理）、转写期间的 warmup，以及并发 transcribe 仍返回繁忙，不撤销停止标记。进入 stopping 后无法撤销，须等后台退出再启动
 - stop --json 返回 `accepted`、`stopped`、`deferred`、`state`、`message`，忙时还有 `task_id` 与 `stop_after_task=true`。`stopped=false` 表示接受请求但进程尚未退出；空闲停止最多等 3 秒，只在 Socket 消失后报告已停止
 
 设置变更与任务完成在同一状态锁下处理，以后台实际接受顺序为准。不是取消推理，也不增加后台守护或额外任务队列。预热最终失败时不会应用待生效时长；撤销过的停止意图仍保持撤销
@@ -347,7 +364,7 @@ warmup 的 JSON 返回 `idle_timeout_seconds`；运行中 status 的同名字段
 
 `stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。日志文本混有第三方库输出和本程序 JSON 事件，不能把每行都当 JSON 解析
 
-后台增加 daemon_started、daemon_stopped、stop_requested、warmup_updated、task_started、task_stage、task_succeeded、task_failed 事件，带 UTC 时间和适用的 task_id。正常转写文本和热词不写入事件日志，错误信息可能含本地路径。日志仍是每次后台启动覆盖，不是永久任务历史；读取有大小上限不代表文件有自动轮转
+后台增加 daemon_started、daemon_stopped、stop_requested、models_released（`reason` 是 `request` 或 `idle`）、warmup_updated、task_started、task_stage、task_succeeded、task_failed 事件，带 UTC 时间和适用的 task_id。正常转写文本和热词不写入事件日志，错误信息可能含本地路径。日志仍是每次后台启动覆盖，不是永久任务历史；读取有大小上限不代表文件有自动轮转
 
 ## 托管目录
 

@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import Failure, PORT, bundled, config, file_lock, initialize, launcher, paths, probe, request, shared, stream_options
+from .runtime import Failure, PORT, bundled, config, file_lock, initialize, launcher, paths, probe, request, shared, stream_options, warmup_choice, GROUPS
 
 
 def ensure_server(port=None, idle_timeout=None):
@@ -89,7 +89,7 @@ def parser():
     cli = argparse.ArgumentParser(prog="stt", description="本机语音转文字，默认 Qwen；依赖和模型需自行准备")
     cli.add_argument("--version", action="version", version=f"stt {version()}")
     commands = cli.add_subparsers(dest="command")
-    for name, help_text in [("transcribe", "转写音频文件"), ("warmup", "加载模型并预热")]:
+    for name, help_text in [("transcribe", "转写音频文件"), ("warmup", "加载模型并预热；默认识别和整理一起")]:
         sub = commands.add_parser(name, help=help_text, description=help_text)
         if name == "transcribe":
             sub.add_argument("audio", type=Path, help="WAV / MP3 等 FFmpeg 支持的音频")
@@ -107,10 +107,12 @@ def parser():
             add_rules(sub)
         else:
             sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
-                             help="空闲保留秒数：正整数或 -1（不自动退出）；省略沿用当前设置，新后台默认 900")
-            sub.add_argument("--tidy", action="store_true", help="同时加载整理模型")
+                             help="闲多少秒自动释放：正整数或 -1（不自动释放）；带 --only 时只设那一个，否则两个一起设；省略沿用当前设置，新后台默认 900")
+            sub.add_argument("--only", choices=GROUPS, help="只预热一个：asr 识别，tidy 整理")
+            sub.add_argument("--tidy", action="store_true", default=None, help="点名要整理模型：识别和整理一起预热，没装整理模型时报错而不是跳过")
         sub.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认，4B 加 LoRA）或 base（不带 LoRA）")
-        sub.add_argument("--model", choices=["qwen", "nano", "sherpa"], default="qwen")
+        sub.add_argument("--model", choices=["qwen", "nano", "sherpa"], default="qwen" if name == "transcribe" else None,
+                         help="识别模型，默认 qwen" + ("" if name == "transcribe" else "；写了它又没写 --tidy 时，只预热识别"))
         sub.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
     serve = commands.add_parser("serve", help="启动后台并开放本机 HTTP，不预热；默认后台运行，已在运行就直接返回", description="启动后台并开放本机 HTTP，不预热")
     serve.add_argument("--foreground", action="store_true", help="留在前台，给 launchd、Docker、调试用；后台已在运行时报错")
@@ -131,6 +133,10 @@ def parser():
     rule.add_argument("--hotword", action="append", default=[], help="英文词表，按它统一写法，可重复指定")
     rule.add_argument("--list", action="store_true", help="列出规则组和组里的规则")
     rule.add_argument("--json", action="store_true", help="输出 JSON")
+    release = commands.add_parser("release", help="释放模型、归还内存，后台不退出；忙时当前任务结束后释放",
+                                  description="释放模型、归还内存，后台不退出；默认识别和整理都释放，下次用到时再加载")
+    release.add_argument("--only", choices=GROUPS, help="只释放一个：asr 识别，tidy 整理")
+    release.add_argument("--json", action="store_true", help="输出 JSON")
     for name, help_text in [("status", "查看后台状态，不自动启动"), ("stop", "停止后台；忙时当前任务结束后退出"),
                             ("temp-dir", "返回固定托管目录"), ("clean", "清空托管目录，不判断文件是否在用")]:
         sub = commands.add_parser(name, help=help_text)
@@ -145,7 +151,7 @@ def parser():
     logs.add_argument("--path", action="store_true", help="只输出日志路径")
     commands.add_parser("info", help="输出版本、构建和路径信息 JSON，不启动后台")
     helper = commands.add_parser("help", help="查看帮助，也支持 --help")
-    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "serve", "tidy", "rules", "status", "stop", "temp-dir",
+    helper.add_argument("topic", nargs="?", choices=["transcribe", "warmup", "serve", "tidy", "rules", "release", "status", "stop", "temp-dir",
                                                      "clean", "check", "info", "logs"])
     return cli
 
@@ -245,6 +251,13 @@ def main():
                                   message="后台已停止" if stopped else "已请求停止，后台正在退出")
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["message"])
             return
+        if args.command == "release":
+            if probe():
+                result = request(dict(action="release", **({"only": args.only} if args.only else {})), timeout=10)
+            else:
+                result = dict(accepted=True, deferred=False, released=[], models=[], message="后台未运行")
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["message"])
+            return
         if args.command == "tidy":
             if args.context_stdin and args.text is None:
                 raise Failure("--context-stdin 占用了 stdin，要整理的文字请写在参数里", 2)
@@ -258,8 +271,10 @@ def main():
             result["total_seconds"] = time.perf_counter() - started
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result["text"])
             return
-        payload = dict(action=args.command, model=args.model)
-        if args.tidy:
+        payload = dict(action=args.command, model=args.model or "qwen")
+        if args.command == "warmup":
+            payload.update(warmup_choice(args.only, args.tidy, args.model), tidy_model=args.tidy_model)
+        elif args.tidy:
             payload.update(tidy=True, tidy_model=args.tidy_model)
         if args.command == "warmup" and args.idle_timeout is not None:
             if args.idle_timeout != -1 and args.idle_timeout <= 0:
@@ -300,7 +315,9 @@ def main():
         elif result.get("state") == "stopping":
             print("预热完成；已按停止请求退出保留状态，后台正在释放")
         else:
-            print(f"{args.model}{' 和整理模型' if args.tidy else ''} 已就绪 · 本次 {result['total_seconds']:.2f} 秒")
+            skipped = result.get("tidy", {}).get("skipped")
+            ready = [payload["model"]] * (args.only != "tidy") + ["整理模型"] * ("tidy" in result and not skipped)
+            print(f"{' 和'.join(ready)} 已就绪 · 本次 {result['total_seconds']:.2f} 秒" + (f"；整理模型跳过：{result['tidy']['reason']}" if skipped else ""))
     except (Failure, OSError, ValueError) as error:
         wait = getattr(error, "details", {}).get("retry_after_seconds")
         print(f"stt: {error}" + (f"，预计约 {wait} 秒后空闲" if wait else ""), file=sys.stderr)

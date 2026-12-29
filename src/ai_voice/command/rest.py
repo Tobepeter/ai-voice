@@ -7,7 +7,7 @@ import math
 import socketserver
 import threading
 
-from .runtime import Failure, MAX_MESSAGE, PROTOCOL, stream_options
+from .runtime import Failure, MAX_MESSAGE, PROTOCOL, check_group, stream_options, warmup_choice
 
 STATUS = {2: 400, 3: 503, 4: 504}
 
@@ -28,7 +28,8 @@ FIELDS = {
     "/v1/transcribe": dict(audio=str, **{"from": number}, final=bool, hotwords=words, system_prompt=str, context=dict,
                            raw=bool, model=str, tidy=bool, tidy_model=str, rules=rules),
     "/v1/tidy": dict(text=str, context=dict, hotwords=words, rules=rules, tidy_model=str),
-    "/v1/warmup": dict(model=str, tidy=bool, tidy_model=str, idle_timeout_seconds=int),
+    "/v1/warmup": dict(only=str, model=str, tidy=bool, tidy_model=str, idle_timeout_seconds=int),
+    "/v1/release": dict(only=str),
 }
 
 
@@ -56,11 +57,13 @@ def build(path, body):
     payload = dict(action=path.rsplit("/", 1)[1], protocol=PROTOCOL)
     variant = {"tidy_model": body["tidy_model"]} if "tidy_model" in body else {}
     if path == "/v1/warmup":
-        payload.update(model=body.get("model", "qwen"), **variant)
-        if body.get("tidy"):
-            payload["tidy"] = True
+        payload.update(model=body.get("model", "qwen"), **variant, **warmup_choice(body.get("only"), body.get("tidy"), body.get("model")))
         if "idle_timeout_seconds" in body:
             payload["idle_timeout_seconds"] = body["idle_timeout_seconds"]
+        return payload
+    if path == "/v1/release":
+        if "only" in body:
+            payload["only"] = check_group(body["only"])
         return payload
     hotwords = list(dict.fromkeys(w.strip() for w in body.get("hotwords", []) if w.strip()))
     if path == "/v1/tidy":

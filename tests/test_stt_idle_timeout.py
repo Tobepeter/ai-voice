@@ -17,6 +17,7 @@ class IdleTimeoutTest(unittest.TestCase):
         self.addCleanup(self.daemon.server_close)
         self.daemon.engines.execute = Mock(side_effect=lambda *args: {'already_ready': True})
         self.daemon.event = Mock()
+        self.daemon.used = dict(asr=0, tidy=0)
         self.config = patch.object(server, 'config', return_value={'build': 'test'})
         self.config.start()
         self.addCleanup(self.config.stop)
@@ -25,12 +26,12 @@ class IdleTimeoutTest(unittest.TestCase):
         return self.daemon.dispatch(dict(action='warmup', model='qwen', protocol=1, **extra))
 
     def test_default_timeout_and_status_does_not_extend_it(self):
-        self.daemon.last_used = 100
+        self.daemon.used = dict(asr=100, tidy=100)
         with patch.object(server.time, 'monotonic', return_value=150):
             value = self.daemon.dispatch(dict(action='status', protocol=1))
         self.assertEqual(value['idle_timeout_seconds'], 900)
         self.assertEqual(value['idle_remaining_seconds'], 850)
-        self.assertEqual(self.daemon.last_used, 100)
+        self.assertEqual(self.daemon.used, dict(asr=100, tidy=100))
 
     def test_repeated_warmup_updates_and_resets_from_completion(self):
         with patch.object(server.time, 'monotonic', return_value=100):
@@ -59,7 +60,7 @@ class IdleTimeoutTest(unittest.TestCase):
     def test_infinite_timeout_can_be_restored_and_stop_still_works(self):
         self.warmup(idle_timeout_seconds=-1)
         self.assertEqual(self.warmup()['idle_timeout_seconds'], -1)
-        self.daemon.last_used = 0
+        self.daemon.used = dict(asr=0, tidy=0)
         with patch.object(server.time, 'monotonic', return_value=10**8):
             self.daemon.expire_if_idle()
             self.assertFalse(self.daemon.stopping.is_set())
@@ -71,7 +72,7 @@ class IdleTimeoutTest(unittest.TestCase):
         self.assertTrue(self.daemon.stopping.is_set())
 
     def test_busy_request_does_not_change_policy_and_cannot_expire(self):
-        self.daemon.last_used = 0
+        self.daemon.used = dict(asr=0, tidy=0)
         with self.daemon.busy:
             with self.assertRaises(Failure) as error:
                 self.warmup(idle_timeout_seconds=-1)
@@ -80,7 +81,7 @@ class IdleTimeoutTest(unittest.TestCase):
                 self.daemon.expire_if_idle()
             self.assertFalse(self.daemon.stopping.is_set())
         self.assertEqual(self.daemon.idle_timeout, 900)
-        self.assertEqual(self.daemon.last_used, 0)
+        self.assertEqual(self.daemon.used, dict(asr=0, tidy=0))
 
     def test_failed_warmup_keeps_previous_policy(self):
         self.warmup(idle_timeout_seconds=60)
@@ -90,7 +91,7 @@ class IdleTimeoutTest(unittest.TestCase):
         self.assertEqual(self.daemon.idle_timeout, 60)
 
     def test_invalid_socket_values_do_not_mutate_state(self):
-        previous = self.daemon.last_used
+        previous = dict(self.daemon.used)
         for value in [0, -2, True, 1.5, '60', None]:
             with self.subTest(value=value), self.assertRaises(Failure) as error:
                 self.warmup(idle_timeout_seconds=value)
@@ -98,7 +99,7 @@ class IdleTimeoutTest(unittest.TestCase):
         with self.assertRaises(Failure):
             self.daemon.dispatch(dict(action='transcribe', protocol=1, idle_timeout_seconds=60))
         self.daemon.engines.execute.assert_not_called()
-        self.assertEqual(self.daemon.last_used, previous)
+        self.assertEqual(self.daemon.used, previous)
         self.assertEqual(self.daemon.idle_timeout, 900)
 
     def test_cli_passes_timeout_and_rejects_invalid_before_startup(self):

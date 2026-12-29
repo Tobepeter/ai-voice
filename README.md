@@ -12,7 +12,7 @@ stt --help
 stt transcribe ./audio.wav
 # Qwen 可选：--system-prompt "当前讨论主题"；屏幕上下文使用 --context-stdin
 stt warmup
-# 可选：stt warmup --idle-timeout 1800；-1 表示不自动释放
+# 可选：stt warmup --idle-timeout 1800；-1 表示不自动释放。只要识别用 --only asr，释放用 stt release
 stt transcribe ./audio.wav --tidy --rules   # 可选：识别后用本地 4B 整理，再套用规则
 ```
 

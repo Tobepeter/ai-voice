@@ -23,6 +23,31 @@ def settings():
     return {key: bundle_path(item) for key, item in value.items()}
 
 
+def tidy_problem(variant="lora"):
+    """整理模型现在能不能用；能用返回 None，不能用返回原因"""
+    if not config().get("postprocess"):
+        return "这个构建不含后处理，请重新构建"
+    value = settings()
+    if not value.get("model"):
+        return "构建时没找到 4B 整理模型，--tidy 不可用；准备好模型后重新构建"
+    if variant == "lora" and not value.get("adapter"):
+        return "构建时没找到 LoRA，可以改用 --tidy-model base，或准备好 LoRA 后重新构建"
+    if not Path(value["model"]).is_dir():
+        return f"整理模型不在本机：{value['model']}"
+    return None
+
+
+def hold():
+    """模型留在进程里时一直锁在内存。mlx-lm 只在生成时锁，生成完就松开，闲久了会被系统换出去，下次要读回来十来秒；
+    还要配合 engine.py 里设的定时续锁，否则 GPU 闲 2 秒左右又松开。STT_TIDY_WIRED=0 关掉"""
+    if os.environ.get("STT_TIDY_WIRED") == "0":
+        return
+    import mlx.core as mx
+    limit = mx.device_info().get("max_recommended_working_set_size")
+    if limit:
+        mx.set_wired_limit(limit)
+
+
 def use_code():
     """让快照里的整理代码可以导入，并指向快照里的配置"""
     value = settings()
@@ -70,13 +95,13 @@ class Tidy:
         if variant not in VARIANTS:
             raise Failure(f"未知整理模型：{variant}")
         if variant not in self.cleaners:
+            problem = tidy_problem(variant)
+            if problem:
+                raise Failure(problem)
             value = settings()
-            if not value.get("model"):
-                raise Failure("构建时没找到 4B 整理模型，--tidy 不可用；准备好模型后重新构建")
-            if variant == "lora" and not value.get("adapter"):
-                raise Failure("构建时没找到 LoRA，可以改用 --tidy-model base，或准备好 LoRA 后重新构建")
             from pipeline import Cleaner
             self.cleaners[variant] = Cleaner(path=value["model"], adapter=value["adapter"] if variant == "lora" else None)
+            hold()
         return self.cleaners[variant]
 
     def fixer(self, variant):
@@ -88,6 +113,12 @@ class Tidy:
             cleaner = self.cleaner(variant)
             self.fixers[variant] = ScreenFix(cleaner.model, cleaner.tokenizer, cleaner.sampler)
         return self.fixers[variant]
+
+    def settle(self):
+        """答复发出去以后清掉生成用的临时缓存，只让模型本身占着锁住的内存"""
+        if self.cleaners:
+            import mlx.core as mx
+            mx.clear_cache()
 
     def warmup(self, variant):
         started = time.perf_counter()

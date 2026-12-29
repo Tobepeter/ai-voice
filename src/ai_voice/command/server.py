@@ -12,8 +12,8 @@ from datetime import datetime, timezone
 
 from .engine import Engines
 from .rest import open_rest
-from .runtime import (Failure, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
-                      config, encode, file_lock, initialize, install, paths)
+from .runtime import (Failure, GROUPS, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
+                      config, encode, file_lock, initialize, install, paths, targets)
 
 # 预估剩余时间用的倍速：还没有实测时按 SPEED，几十秒以上的任务完成后换成它的实测值；
 # 没人声的长文件会快得离谱，MAX_SPEED 防止把后面的预估带偏
@@ -29,9 +29,13 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.busy = threading.Lock()
         self.stopping = threading.Event()
         self.started = time.monotonic()
-        self.last_used = self.started
+        # 识别和整理各自计时；idle_timeout 是共用的保留秒数，idle_overrides 是单独设过的
+        self.used = dict.fromkeys(GROUPS, self.started)
         self.idle_timeout = IDLE_TIMEOUT
+        self.idle_overrides = {}
         self.pending_idle_timeout = None
+        self.pending_overrides = {}
+        self.pending_release = set()
         self.stop_after_task = False
         self.state_lock = threading.Lock()
         self.task = None
@@ -73,6 +77,24 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                     task=dict(action=self.task["action"], stage=self.task["stage"], audio_seconds=self.task.get("audio_seconds"),
                               elapsed_seconds=round(now - self.task["clock"], 3)))
 
+    def timeout_of(self, group):
+        return self.idle_overrides.get(group, self.idle_timeout)
+
+    def idle_left(self, group, now):
+        """这一组还能闲几秒，None 是不自动释放"""
+        seconds = self.timeout_of(group)
+        return None if seconds == -1 else max(0, seconds - (now - self.used[group]))
+
+    def set_pending(self, only, seconds):
+        """预热成功后才生效；不指定哪一组就是两组一起设，之前单独设的作废"""
+        if seconds is None:
+            return
+        if only:
+            self.pending_overrides[only] = seconds
+        else:
+            self.pending_idle_timeout = seconds
+            self.pending_overrides = {}
+
     def snapshot(self):
         with self.state_lock:
             now = time.monotonic()
@@ -87,13 +109,18 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                        "idle": "后台空闲"}[state]
             if task and self.stop_after_task:
                 message += "，当前任务完成后将退出"
+            loaded = self.engines.loaded()
+            left = {group: self.idle_left(group, now) for group in GROUPS}
+            on = dict(asr=any(name != "tidy" for name in loaded), tidy="tidy" in loaded)
+            idle = {group: dict(loaded=on[group], idle_timeout_seconds=self.timeout_of(group),
+                                idle_remaining_seconds=None if task or not on[group] or left[group] is None else round(left[group], 3),
+                                release_pending=group in self.pending_release) for group in GROUPS}
             return dict(schema_version=1, service="stt", http=dict(self.http), state=state, message=message,
-                pid=os.getpid(), busy=self.busy.locked(), models=self.engines.loaded(),
+                pid=os.getpid(), busy=self.busy.locked(), models=loaded, groups=idle,
                 stop_after_task=self.stop_after_task, pending_idle_timeout_seconds=self.pending_idle_timeout,
                 build=config()["build"], version=config().get("version"), install=install(), protocol=PROTOCOL,
                 included_models=config().get("models"), idle_timeout_seconds=self.idle_timeout,
-                idle_remaining_seconds=None if task or self.idle_timeout == -1 else
-                    round(max(0, self.idle_timeout - (now - self.last_used)), 3),
+                idle_remaining_seconds=None if task or None in left.values() else round(max(left.values()), 3),
                 uptime_seconds=round(now - self.started, 3), task=task,
                 last_task=dict(self.last_task) if self.last_task else None,
                 log_path=str(paths()[1] / "daemon.log"))
@@ -104,12 +131,15 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         action = payload.get("action")
         if action == "status":
             return self.snapshot()
-        if action not in ("stop", "warmup", "transcribe", "tidy"):
+        if action not in ("stop", "release", "warmup", "transcribe", "tidy"):
             raise Failure("未知命令")
         idle_timeout = payload.get("idle_timeout_seconds")
         if "idle_timeout_seconds" in payload:
             if action != "warmup" or type(idle_timeout) is not int or (idle_timeout != -1 and idle_timeout <= 0):
                 raise Failure("仅 warmup 支持 idle_timeout_seconds，必须是正整数或 -1", 2)
+        if action == "release":
+            return self.release(targets(payload) if payload.get("only") is not None else set(GROUPS))
+        only, wants, variant = payload.get("only"), targets(payload), payload.get("tidy_model", "lora")
         with self.state_lock:
             if action == "stop":
                 if self.task and not self.stopping.is_set():
@@ -123,23 +153,28 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 return dict(accepted=True, stopped=False, deferred=False, state="stopping", message="后台正在退出")
             if self.stopping.is_set():
                 raise Failure("后台正在退出，请稍后重试", 3)
-            if (action == "warmup" and self.task and self.task["action"] == "warmup"
-                    and payload.get("model") == self.task["model"]):
+            # 正在预热的已经包含这次要的，才并进去；还要多加载别的就按繁忙处理，不能假装会加载
+            if (action == "warmup" and self.task and self.task["action"] == "warmup" and wants <= set(self.task["targets"])
+                    and ("asr" not in wants or payload.get("model") == self.task["model"])
+                    and ("tidy" not in wants or variant == self.task["tidy_model"])):
                 cancelled = self.stop_after_task
                 self.stop_after_task = False
-                if idle_timeout is not None:
-                    self.pending_idle_timeout = idle_timeout
+                self.set_pending(only, idle_timeout)
+                self.pending_release -= wants
                 self.event("warmup_updated", task_id=self.task["id"], stop_cancelled=cancelled,
                            pending_idle_timeout_seconds=self.pending_idle_timeout)
                 return dict(accepted=True, ready=False, state="warming", task_id=self.task["id"],
                             stop_after_task=False, stop_cancelled=cancelled,
-                            idle_timeout_seconds=self.idle_timeout,
+                            idle_timeout_seconds=self.timeout_of(only) if only else self.idle_timeout,
                             pending_idle_timeout_seconds=self.pending_idle_timeout,
                             message="仍在预热，已更新保留请求；完成后重新计时")
             if not self.busy.acquire(blocking=False):
                 raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3, **self.running())
-            self.pending_idle_timeout = idle_timeout
+            self.set_pending(only, idle_timeout)
+            if action == "warmup":
+                self.pending_release -= wants
             self.task = dict(id=uuid.uuid4().hex[:12], action=action, model=payload.get("model"),
+                             targets=sorted(wants), tidy_model=variant if "tidy" in wants else None, only=only,
                              stage="preparing", started_at=datetime.now(timezone.utc).isoformat(), clock=time.monotonic())
             identity = self.task["id"]
         try:
@@ -157,8 +192,32 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 return result
         finally:
             with self.state_lock:
-                self.last_used = time.monotonic()
+                self.used.update(dict.fromkeys(wants, time.monotonic()))
             self.busy.release()
+
+    def release(self, groups):
+        """释放模型、后台不退出；忙时先记下，当前任务结束后由 expire_if_idle 释放"""
+        with self.state_lock:
+            if self.stopping.is_set():
+                raise Failure("后台正在退出，请稍后重试", 3)
+            if self.task or not self.busy.acquire(blocking=False):
+                self.pending_release |= groups
+                return dict(accepted=True, deferred=True, released=[], models=self.engines.loaded(),
+                            message="已请求释放，当前任务完成后执行")
+            self.pending_release -= groups
+        try:
+            processes = self.engines.detach(groups)
+        finally:
+            self.busy.release()
+        self.reap(processes, "request")
+        return dict(accepted=True, deferred=False, released=sorted(processes), models=self.engines.loaded(),
+                    message=f"已释放 {'、'.join(sorted(processes))}" if processes else "没有要释放的模型")
+
+    def reap(self, processes, reason):
+        for process in processes.values():
+            self.engines.reap(process)
+        if processes:
+            self.event("models_released", models=sorted(processes), reason=reason)
 
     def expire_if_idle(self):
         # 与接单共用锁，避免在任务刚完成、计时已重置后使用旧的到期判断
@@ -166,10 +225,18 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             return
         try:
             with self.state_lock:
-                if self.idle_timeout != -1 and time.monotonic() - self.last_used >= self.idle_timeout:
+                now = time.monotonic()
+                expired = {group for group in GROUPS if self.idle_left(group, now) == 0}
+                if len(expired) == len(GROUPS):
                     self.stopping.set()
+                    return
+                requested, self.pending_release = self.pending_release, set()
+            released = self.engines.detach(requested)
+            idle = self.engines.detach(expired)
         finally:
             self.busy.release()
+        self.reap(released, "request")
+        self.reap(idle, "idle")
 
     def finish(self, ok, message, code):
         with self.state_lock:
@@ -180,8 +247,10 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             if ok and task.get("audio_seconds", 0) >= SAMPLE_SECONDS:
                 self.speed = min(MAX_SPEED, task["audio_seconds"] / max(task["elapsed_seconds"], 0.001))
             if ok and self.pending_idle_timeout is not None:
-                self.idle_timeout = self.pending_idle_timeout
-            self.pending_idle_timeout = None
+                self.idle_timeout, self.idle_overrides = self.pending_idle_timeout, {}
+            if ok:
+                self.idle_overrides.update(self.pending_overrides)
+            self.pending_idle_timeout, self.pending_overrides = None, {}
             self.task = None
             if self.stop_after_task:
                 self.stopping.set()
@@ -189,7 +258,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                           stop_after_task=self.stop_after_task)
             if task["action"] == "warmup":
                 result.update(accepted=True, ready=ok and not self.stopping.is_set(),
-                              idle_timeout_seconds=self.idle_timeout)
+                              idle_timeout_seconds=self.timeout_of(task["only"]) if task["only"] else self.idle_timeout)
         self.event("task_succeeded" if ok else "task_failed", task_id=task["id"],
                    elapsed_seconds=task["elapsed_seconds"], exit_code=code, message=message)
         return result
