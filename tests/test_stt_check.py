@@ -37,7 +37,7 @@ class CheckTest(unittest.TestCase):
 
     def test_wrong_size_counts_as_missing_and_partial_download_is_preferred(self):
         with tempfile.TemporaryDirectory() as folder, self.caches(folder):
-            ms = Path(folder) / 'ms/models/mlx-community/Qwen3-ASR-0___6B-8bit'
+            ms = Path(folder) / 'ms/models/mlx-community/Qwen3-ASR-1___7B-8bit'
             ms.mkdir(parents=True)
             (ms / 'preprocessor_config.json').write_bytes(b'x' * 330)
             (ms / 'config.json').write_bytes(b'short')
@@ -55,7 +55,7 @@ class CheckTest(unittest.TestCase):
 
     def test_complete_huggingface_cache_is_ready(self):
         with tempfile.TemporaryDirectory() as folder, self.caches(folder):
-            hf = Path(folder) / 'hf/hub/models--mlx-community--Qwen3-ASR-0.6B-8bit/snapshots/89e96d92ba34aca20b3e29fb10cc284097d1219f'
+            hf = Path(folder) / 'hf/hub/models--mlx-community--Qwen3-ASR-1.7B-8bit/snapshots/a8379a2e2f9e313c9292cdf1af4055ab56d50d55'
             hf.mkdir(parents=True)
             for name, size, _ in catalog.FILES['qwen']:
                 with open(hf / name, 'wb') as file:
@@ -123,7 +123,7 @@ class CheckTest(unittest.TestCase):
         self.assertIn('brew install ffmpeg', hints['ffmpeg'])
         self.assertEqual({item['kind'] for item in failed}, {'platform', 'dependency', 'ffmpeg', 'model'})
         # 魔搭在前；环境里没有 modelscope 命令时借 uvx 临时跑，不给一个不存在的路径
-        self.assertEqual(hints['model.qwen'], f"{base / 'mlx/bin/modelscope'} download --model mlx-community/Qwen3-ASR-0.6B-8bit "
+        self.assertEqual(hints['model.qwen'], f"{base / 'mlx/bin/modelscope'} download --model mlx-community/Qwen3-ASR-1.7B-8bit "
                                               'model.safetensors config.json vocab.json merges.txt preprocessor_config.json tokenizer_config.json')
         self.assertEqual(hints['model.vad'], 'uvx modelscope download --model iic/speech_fsmn_vad_zh-cn-16k-common-onnx '
                                              'model_quant.onnx config.yaml am.mvn')

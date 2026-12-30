@@ -14,8 +14,8 @@ DEFAULT = 'qwen'
 # 文件名、字节数、sha256；本机能跑通的那份算出来的
 FILES = {
     'qwen': [
-        ('model.safetensors', 1006229426, 'b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8'),
-        ('config.json', 7187, '5d104a945fed08728ab010f12bf3ce5ab4d0794bba276d81bff5bd83ae9d2be0'),
+        ('model.safetensors', 2463307541, 'bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c'),
+        ('config.json', 7188, '1b76b3b6c655fc54595da025f7a96474ad9fa86363303fbdd61a7d8483ccfaf7'),
         ('vocab.json', 2776833, 'ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910'),
         ('merges.txt', 1671853, '8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5'),
         ('preprocessor_config.json', 330, '45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d'),
@@ -46,11 +46,11 @@ FILES = {
 }
 
 # 来源按推荐顺序排，魔搭在前；同一个模型任何一个来源的目录齐了就能用
-# 魔搭的分支不是固定版本，靠上面的 sha256 核对；Qwen 在魔搭 master（54e4c71）和 HF 这个提交的文件逐字节一致
+# 魔搭的分支不是固定版本，靠上面的 sha256 核对；Qwen 在魔搭 master 和 HF 这个提交的文件逐字节一致
 MODELS = {
-    'qwen': dict(name='Qwen3-ASR 0.6B 8bit（MLX）', sources=[
-        dict(hub='modelscope', repo_id='mlx-community/Qwen3-ASR-0.6B-8bit', revision='master'),
-        dict(hub='huggingface', repo_id='mlx-community/Qwen3-ASR-0.6B-8bit', revision='89e96d92ba34aca20b3e29fb10cc284097d1219f'),
+    'qwen': dict(name='Qwen3-ASR 1.7B 8bit（MLX）', sources=[
+        dict(hub='modelscope', repo_id='mlx-community/Qwen3-ASR-1.7B-8bit', revision='master'),
+        dict(hub='huggingface', repo_id='mlx-community/Qwen3-ASR-1.7B-8bit', revision='a8379a2e2f9e313c9292cdf1af4055ab56d50d55'),
     ]),
     'vad': dict(name='FSMN-VAD（onnx 量化版）', sources=[
         dict(hub='modelscope', repo_id='iic/speech_fsmn_vad_zh-cn-16k-common-onnx', revision='master'),

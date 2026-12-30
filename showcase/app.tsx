@@ -29,7 +29,7 @@ import { VadPage } from '@/pages/vad'
 // 先看总览的结论，再进各页；每页只说一件事，claim 就是那件事，页内先「结论」后明细
 const pages = [
   { id: 'overview', label: '总览', icon: LayoutDashboard, claim: '全在本机跑，每件事用哪个看这张表', page: OverviewPage },
-  { id: 'stt', label: '语音识别', icon: AudioLines, claim: '现在用 Qwen3-ASR 0.6B，建议换 1.7B：中文更准，其他不变', page: SttPage },
+  { id: 'stt', label: '语音识别', icon: AudioLines, claim: '用 Qwen3-ASR 1.7B，比之前的 0.6B 错字少约 15%', page: SttPage },
   { id: 'media', label: '视频转写', icon: Clapperboard, claim: '视频也用本机 Qwen：不漏句、不编字幕', page: MediaPage },
   { id: 'vad', label: '长音频切段', icon: Scissors, claim: '换 onnx 版以后，不会越往后切得越碎', page: VadPage },
   { id: 'tidy', label: '口语整理', icon: MessageSquareText, claim: '继续用 4B + LoRA，五个新模型都没超过它', page: TidyPage },

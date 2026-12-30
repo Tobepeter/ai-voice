@@ -77,7 +77,7 @@ def stt():
     cases = [c for c in manifest if c["case_id"] not in excluded]
     fair = ROOT / "data/outputs/fair-stt"
     sources = [
-        ("qwen", "Qwen3-ASR 0.6B", "本机 MLX，日常首选", lambda: json.loads((ROOT / "data/outputs/priority-stt/qwen.json").read_text())["rows"]),
+        ("qwen", "Qwen3-ASR 0.6B", "本机 MLX，之前用的", lambda: json.loads((ROOT / "data/outputs/priority-stt/qwen.json").read_text())["rows"]),
         ("qwen17", "Qwen3-ASR 1.7B", "本机 MLX", lambda: [r for r in json.loads((ROOT / "data/outputs/qwen-size/result.json").read_text())["fixed"] if r["model"] == "1.7B"]),
         ("nano", "Fun-ASR-Nano", "本机 CPU，中文质量备用", lambda: rows(fair / "fun-asr-nano--fun-asr-nano-2512--cpu/rows.jsonl")),
         ("sherpa", "SenseVoice INT8", "本机 CPU，极速备用", lambda: rows(fair / "sherpa-onnx--sensevoice-int8-2024-07-17--cpu/rows.jsonl")),
@@ -124,10 +124,11 @@ def media():
     result = json.loads((MEDIA / "result.json").read_text())["rows"]
     auto = json.loads((MEDIA / "extra.json").read_text())["fl_auto"]
     samples = yaml.safe_load((ROOT / "configs/media/samples.yaml").read_text())["samples"]
-    names = {"qwen": "Qwen3-ASR 0.6B", "whisper-large-v3": "Whisper large-v3", "whisper-large-v3-turbo": "Whisper large-v3-turbo"}
+    large = json.loads((ROOT / "data/outputs/media-1.7B/result.json").read_text())
+    names = {"qwen-1.7B": "Qwen3-ASR 1.7B", "qwen": "Qwen3-ASR 0.6B", "whisper-large-v3": "Whisper large-v3", "whisper-large-v3-turbo": "Whisper large-v3-turbo"}
     items = []
     for sample in samples:
-        row = result[sample["name"]]
+        row = dict(result[sample["name"]], **{"qwen-1.7B": large[sample["name"]]})
         outputs = []
         for key, name in names.items():
             # bili-fl 是英文视频，Whisper 给了 zh 提示会翻成中文，这里换成自动判断语言的结果

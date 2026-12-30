@@ -4,14 +4,14 @@ import type { Verdict } from '@/data/verdict'
 export type Pick = { role: string; name: string; why: string; speed: string; memory: string }
 
 export const sttPicks: Pick[] = [
-  { role: '现在用', name: 'Qwen3-ASR 0.6B', why: '中英夹杂最准，静音不编字', speed: '100 条 19 秒', memory: '1.4 GB' },
-  { role: '建议换成', name: 'Qwen3-ASR 1.7B', why: '中文错字少四成（2.3% → 1.4%），其他一样好', speed: '100 条 25 秒', memory: '2.7 GB' },
+  { role: '现在用', name: 'Qwen3-ASR 1.7B', why: '真人录音每千字错 23 个，0.6B 错 27 个；静音不编字', speed: '100 条 25 秒', memory: '2.7 GB' },
+  { role: '内存紧', name: 'Qwen3-ASR 0.6B', why: '之前用的，英文和中英夹杂一样准，中文同音字错得多些', speed: '100 条 19 秒', memory: '1.4 GB' },
   { role: '不用', name: 'FormalASR 1.7B', why: '听完直接出书面稿，省掉整理，但更容易改错意思', speed: '—', memory: '—' },
   { role: '不用', name: 'Whisper', why: '会把英文翻成中文，静音时编出「请点赞订阅」', speed: '—', memory: '—' },
 ]
 
 export const mediaPicks: Pick[] = [
-  { role: '现在用', name: 'Qwen3-ASR 0.6B', why: '8 条视频没有漏句、没有编字幕，只有同音错字', speed: '7 分钟音频 9 秒', memory: '1.4 GB' },
+  { role: '现在用', name: 'Qwen3-ASR 1.7B', why: '8 条视频没有漏句、没有编字幕，只有同音错字', speed: '7 分钟音频约 19 秒（机器忙时）', memory: '2.7 GB' },
   { role: '不用', name: 'Whisper large-v3', why: '8 条里 3 条出大问题：漏步骤、漏快捷键、变成瑞典语', speed: '7 分钟音频 59 秒', memory: '托管' },
   { role: '不用', name: 'Whisper turbo', why: '1 条漏了后面 7 个快捷键', speed: '7 分钟音频 76 秒', memory: '托管' },
 ]
@@ -30,8 +30,8 @@ export const ttsPicks: Pick[] = [
 
 // 总览：一件事一行，点了进那一页
 export const overview: { page: string; task: string; name: string; why: string; next?: string }[] = [
-  { page: 'stt', task: '语音识别', name: 'Qwen3-ASR 0.6B', why: '中英夹杂最准，静音不编字', next: '建议换 1.7B，中文错字少四成' },
-  { page: 'media', task: '视频转写', name: 'Qwen3-ASR 0.6B', why: '不漏句、不编字幕' },
+  { page: 'stt', task: '语音识别', name: 'Qwen3-ASR 1.7B', why: '中英夹杂最准，静音不编字' },
+  { page: 'media', task: '视频转写', name: 'Qwen3-ASR 1.7B', why: '不漏句、不编字幕' },
   { page: 'vad', task: '长音频切段', name: 'onnx 版 VAD', why: '不会越往后切得越碎' },
   { page: 'tidy', task: '口语整理', name: 'Qwen3.5 4B + LoRA', why: '收改口、去口头禅，不改意思' },
   { page: 'tts', task: '语音合成', name: 'Qwen3-TTS 1.7B', why: '错字最少，比实时快 4 倍', next: '自然度还没人工听' },

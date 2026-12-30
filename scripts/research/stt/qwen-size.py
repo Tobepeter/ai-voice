@@ -15,10 +15,8 @@ import soundfile as sf
 from huggingface_hub import snapshot_download
 from mlx_audio.stt import load
 
-from ai_voice import catalog
-
-# 0.6B 用 stt 正在用的那份，1.7B 用 Hugging Face 缓存
-MODELS = {"0.6B": lambda: catalog.locate("qwen")[1],
+# 都用 Hugging Face 缓存；测的时候 stt 用的是 0.6B，后来换成了 1.7B
+MODELS = {"0.6B": lambda: snapshot_download("mlx-community/Qwen3-ASR-0.6B-8bit", local_files_only=True),
           "1.7B": lambda: snapshot_download("mlx-community/Qwen3-ASR-1.7B-8bit", local_files_only=True)}
 OUT = Path("data/outputs/qwen-size")
 

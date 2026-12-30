@@ -30,7 +30,7 @@ uv pip install --python .temp/playground/mlx-stt/.venv/bin/python -r configs/stt
 
 | 模型 | 来源 / 版本 | 默认缓存 |
 |---|---|---|
-| Qwen | 魔搭 `mlx-community/Qwen3-ASR-0.6B-8bit`（master，文件和 HF 一致）或 HF 同名，`89e96d92ba34aca20b3e29fb10cc284097d1219f` | `~/.cache/modelscope/hub/models` 或 `~/.cache/huggingface/hub` |
+| Qwen | 魔搭 `mlx-community/Qwen3-ASR-1.7B-8bit`（master，文件和 HF 一致）或 HF 同名，`a8379a2e2f9e313c9292cdf1af4055ab56d50d55` | `~/.cache/modelscope/hub/models` 或 `~/.cache/huggingface/hub` |
 | sherpa SenseVoice INT8 | HF `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，`2365baeacb507f821a0c8120fcee3d484dba7a07` | 同上 |
 | Nano | ModelScope `FunAudioLLM/Fun-ASR-Nano-2512`，主权重 SHA256 `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499` | `~/.cache/modelscope/hub/models` |
 | stt 切段 FSMN-VAD（onnx） | ModelScope `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`，用其中的 `model_quant.onnx` | 同上 |

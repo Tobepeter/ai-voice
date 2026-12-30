@@ -65,7 +65,7 @@ function Videos() {
             <Card key={output.key}>
               <CardHeader>
                 <CardTitle>{output.name}</CardTitle>
-                <CardAction>{output.key === 'qwen' ? <Badge>本机</Badge> : <Badge variant='outline'>Groq 托管</Badge>}</CardAction>
+                <CardAction>{output.key.startsWith('qwen') ? <Badge>本机</Badge> : <Badge variant='outline'>Groq 托管</Badge>}</CardAction>
               </CardHeader>
               <CardContent>
                 <ScrollArea className='h-72'>

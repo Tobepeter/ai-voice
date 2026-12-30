@@ -15,7 +15,7 @@ from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 DATA, OUT = Path("data/input/speechio-formal/manifest.json"), Path("data/outputs/real-speech")
-REPOS = {"0.6B": "qwen", "1.7B": "mlx-community/Qwen3-ASR-1.7B-8bit", "formal": str(Path.home() / ".cache/ai-voice/trial/FormalASR-1.7B")}
+REPOS = {"0.6B": "mlx-community/Qwen3-ASR-0.6B-8bit", "1.7B": "mlx-community/Qwen3-ASR-1.7B-8bit", "formal": str(Path.home() / ".cache/ai-voice/trial/FormalASR-1.7B")}
 
 
 def recognize(name):
@@ -25,10 +25,7 @@ def recognize(name):
     from mlx_audio.stt import load
     from opencc import OpenCC
     repo = REPOS[name]
-    if repo == "qwen":
-        from ai_voice import catalog
-        repo = str(catalog.locate("qwen")[1])
-    elif not repo.startswith("/"):
+    if not repo.startswith("/"):
         repo = snapshot_download(repo, local_files_only=True)
     model, simple, rows = load(repo), OpenCC("t2s").convert, {}
     for case in json.loads(DATA.read_text()):

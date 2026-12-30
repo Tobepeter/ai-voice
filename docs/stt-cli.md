@@ -1,6 +1,6 @@
 # stt 本机命令
 
-面向 macOS Apple 芯片，默认 Qwen3-ASR 0.6B 8bit / MLX。模型不打包，从 Hugging Face / 魔搭的标准缓存读，缺了直接报错，不安装、不下载；模型进程禁止网络连接
+面向 macOS Apple 芯片，默认 Qwen3-ASR 1.7B 8bit / MLX。模型不打包，从 Hugging Face / 魔搭的标准缓存读，缺了直接报错，不安装、不下载；模型进程禁止网络连接
 
 ## 构建与安装
 
@@ -31,7 +31,7 @@ python3 scripts/build-stt.py
 - 开发版：MLX 环境 `.temp/playground/mlx-stt/.venv`，后台、Qwen、切段和整理都跑在这里，依赖见 `configs/stt-ui-requirements.txt`
 - 独立版编译 FFmpeg 要 clang 和 make（`xcode-select --install`）；开发版运行时要 PATH 里有 FFmpeg
 - 预热物料 `data/input/zh-clean-001.wav`：已有 AISHELL 4.229 秒样本，来源见 `data/reports/materials-manifest.md`；构建时复制进命令包，运行不依赖原文件
-- 模型：Qwen 0.6B 8bit（魔搭或 HF 固定 revision，哪份齐了用哪份）、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；来源、大小、sha256 和本机目录见 `stt check`，清单在 `src/ai_voice/catalog.py`
+- 模型：Qwen 1.7B 8bit（魔搭或 HF 固定 revision，哪份齐了用哪份）、FSMN-VAD 的 onnx 版（魔搭 `iic/speech_fsmn_vad_zh-cn-16k-common-onnx`）；来源、大小、sha256 和本机目录见 `stt check`，清单在 `src/ai_voice/catalog.py`
 
 同一段音频，环境里装没装 torch 结果可能差一两个字：Qwen 的特征提取有 torch 时走另一套实现。独立版没有 torch，中文固定集 16 个错，带 torch 的开发环境 15 个（共 565 字）
 

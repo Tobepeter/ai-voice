@@ -22,8 +22,8 @@ export const sttFamilies: { name: string; rows: SttRow[] }[] = [
   {
     name: '在用和候选',
     rows: [
-      { name: 'Qwen3-ASR 0.6B', where: '本机 MLX', zh: 2.3, mixed: 9.71, en: 2.06, silence: 0, seconds: 19.1, memory: 1.36, verdict: 'best', why: '中英夹杂最准，静音不编字' },
-      { name: 'Qwen3-ASR 1.7B', where: '本机 MLX', zh: 1.42, mixed: 9.84, en: 2.06, silence: 0, seconds: 24.7, memory: 2.68, verdict: 'good', why: '中文更准，其他持平，内存多一倍' },
+      { name: 'Qwen3-ASR 0.6B', where: '本机 MLX', zh: 2.3, mixed: 9.71, en: 2.06, silence: 0, seconds: 19.1, memory: 1.36, verdict: 'good', why: '之前用的，内存只要一半，中文错字多一些' },
+      { name: 'Qwen3-ASR 1.7B', where: '本机 MLX', zh: 1.42, mixed: 9.84, en: 2.06, silence: 0, seconds: 24.7, memory: 2.68, verdict: 'best', why: '现在用，中文更准，其他和 0.6B 持平' },
       { name: 'Fun-ASR-Nano', where: '本机 CPU', zh: 1.06, mixed: 10.34, en: 1.18, silence: 2, seconds: 99.7, memory: 6.07, verdict: 'good', why: '中文最准，但慢 5 倍' },
       { name: 'SenseVoice INT8', where: '本机 CPU', zh: 3.72, mixed: 12.11, en: 2.35, silence: 3, seconds: 11.3, memory: 1.08, verdict: 'ok', why: '最快最轻，中文错得多些' },
     ],

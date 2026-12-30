@@ -1,6 +1,6 @@
 # AI Voice
 
-本地语音实验与轻量 STT 命令工程。日常默认 **Qwen3-ASR 0.6B 8bit / MLX**，Nano 为质量备用，sherpa 为极速备用；保留 TTS / 声线复刻探索
+本地语音实验与轻量 STT 命令工程。日常默认 **Qwen3-ASR 1.7B 8bit / MLX**，Nano 为质量备用，sherpa 为极速备用；保留 TTS / 声线复刻探索
 
 当前使用判断、错误率与测量边界见 [STT 选型](docs/stt-research.md)。固定测试集上 Nano 的中文、英文错误率更低，Qwen 的日常优先级综合了用户朗读体验、速度与内存
 
