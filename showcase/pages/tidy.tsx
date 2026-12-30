@@ -9,7 +9,7 @@ import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
-import { tidyBases, tidyModels, tidyPicks, tidyScores, tidySkipped } from '@/data/overview'
+import { tidyModels, tidyPicks, tidyRace, tidySkipped } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 import { cn } from '@/lib/utils'
 
@@ -37,14 +37,11 @@ export function TidyPage() {
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
         <Picks picks={tidyPicks} />
-        <Section title='通过几条' tip='同一套流程：按句切块、规则、兜底都开；没过的多是改口或口头禅没收干净'>
-          <Scores />
+        <Section title='和新模型同题比' tip='公开材料 561 句，在用的训练时见过的已去掉；错误率是和参考答案差多少字。提示词是对着 Qwen 调的，在用的又训练过，所以只说明要不要换，不说明谁底子好'>
+          <Race />
         </Section>
       </TabsContent>
       <TabsContent value='all' className='grid gap-4'>
-        <Section title='4B 和 Spark，原版对原版' tip='错误率，越低越好，好的加粗；参考答案只是一种写法，差一两个点不算差别。速度和内存两边几乎一样'>
-          <Bases />
-        </Section>
         <Section title='试过的模型' tip='早期把 42 条通用短句直接交给模型，没有切块、规则和兜底，只看底子'>
           <Models />
         </Section>
@@ -65,55 +62,33 @@ export function TidyPage() {
   )
 }
 
-// 两个没训练的原版放一起比，好的加粗；在用的训练过，单独放最后一列
-function Scores() {
+// 在用方案和全部候选同题比，每列最好的加粗
+function Race() {
+  const cols = [
+    { key: 'error', name: '错误率', best: Math.min, unit: '%' },
+    { key: 'clean', name: '本来通顺的话被改', best: Math.min, unit: '%' },
+    { key: 'lost', name: '丢的英文词和数字', best: Math.min, unit: '' },
+    { key: 'own', name: '自制题 / 76', best: Math.max, unit: '' },
+  ] as const
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>用例</TableHead>
-          <TableHead>4B 原版</TableHead>
-          <TableHead>Spark 原版</TableHead>
-          <TableHead>4B + LoRA（在用）</TableHead>
+          <TableHead>模型</TableHead>
+          {cols.map(col => (
+            <TableHead key={col.key}>{col.name}</TableHead>
+          ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {tidyScores.map(row => (
+        {tidyRace.map(row => (
           <TableRow key={row.name}>
-            <TableCell>
-              {row.name} <span className='text-muted-foreground'>{row.total} 条</span>
+            <TableCell className='font-medium'>
+              {row.name} {row.trained ? <Badge variant='outline'>专门训练过</Badge> : null}
             </TableCell>
-            {[row.base, row.spark, row.lora].map((value, index) => (
-              <TableCell key={index} className={cn('tabular-nums', index < 2 && value === Math.max(row.base, row.spark) && 'font-semibold')}>
-                {value}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  )
-}
-
-function Bases() {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>场景</TableHead>
-          <TableHead>4B 原版</TableHead>
-          <TableHead>Spark 原版</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {tidyBases.map(row => (
-          <TableRow key={row.name}>
-            <TableCell>
-              {row.name} <span className='text-muted-foreground'>{row.note}</span>
-            </TableCell>
-            {[row.qwen, row.spark].map((value, index) => (
-              <TableCell key={index} className={cn('tabular-nums', value === Math.min(row.qwen, row.spark) && 'font-semibold')}>
-                {value.toFixed(1)}%
+            {cols.map(col => (
+              <TableCell key={col.key} className={cn('tabular-nums', row[col.key] === col.best(...tidyRace.map(item => item[col.key])) && 'font-semibold')}>
+                {col.unit ? row[col.key].toFixed(1) + col.unit : row[col.key]}
               </TableCell>
             ))}
           </TableRow>

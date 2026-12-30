@@ -1,0 +1,98 @@
+{
+ "0.6B": {
+  "verbatim": {
+   "error": 2.7,
+   "ci95": [
+    1.92,
+    3.64
+   ],
+   "missing": 2.3
+  },
+  "formal": {
+   "error": 20.73,
+   "ci95": [
+    17.48,
+    24.31
+   ],
+   "missing": 8.45
+  },
+  "seconds": 313.0
+ },
+ "1.7B+整理": {
+  "verbatim": {
+   "error": 6.02,
+   "ci95": [
+    4.87,
+    7.26
+   ],
+   "missing": 5.58
+  },
+  "formal": {
+   "error": 17.55,
+   "ci95": [
+    14.58,
+    20.79
+   ],
+   "missing": 8.52
+  },
+  "seconds": 428.2
+ },
+ "1.7B": {
+  "verbatim": {
+   "error": 2.28,
+   "ci95": [
+    1.58,
+    3.18
+   ],
+   "missing": 1.89
+  },
+  "formal": {
+   "error": 20.21,
+   "ci95": [
+    17.01,
+    23.81
+   ],
+   "missing": 7.89
+  },
+  "seconds": 313.1
+ },
+ "formal": {
+  "verbatim": {
+   "error": 13.07,
+   "ci95": [
+    11.36,
+    14.93
+   ],
+   "missing": 11.68
+  },
+  "formal": {
+   "error": 16.56,
+   "ci95": [
+    13.63,
+    19.69
+   ],
+   "missing": 10.13
+  },
+  "seconds": 106.9
+ },
+ "对比": {
+  "1.7B 减 0.6B": {
+   "ref": "verbatim",
+   "better": 27,
+   "worse": 11,
+   "ci95": [
+    -0.71,
+    -0.13
+   ]
+  },
+  "formal 减 1.7B+整理": {
+   "ref": "formal",
+   "better": 72,
+   "worse": 46,
+   "ci95": [
+    -2.64,
+    0.65
+   ]
+  }
+ }
+}

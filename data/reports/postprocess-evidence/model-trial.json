@@ -1,0 +1,618 @@
+{
+ "lora": {
+  "label": "在用：Qwen3.5 4B + LoRA",
+  "短口语": {
+   "error": 27.8,
+   "missing": 22.2,
+   "left": 16.2,
+   "invented": 0.3,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    0,
+    0
+   ],
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "没标点的原话": {
+   "error": 20.5,
+   "missing": 10.3,
+   "left": 16.4,
+   "invented": 0.3,
+   "lost": 0,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    0,
+    0
+   ],
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 10.3,
+   "missing": 4.2,
+   "left": 7.0,
+   "invented": 0.2,
+   "lost": 4,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    0,
+    0
+   ],
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "本来就通顺": {
+   "error": 1.8,
+   "missing": 1.6,
+   "left": 0.0,
+   "invented": 0.2,
+   "lost": 6,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    0,
+    0
+   ],
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "全部": {
+   "error": 12.7,
+   "missing": 6.8,
+   "left": 8.5,
+   "invented": 0.2,
+   "lost": 10,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    0,
+    0
+   ],
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "自制短句": {
+   "cases": 40,
+   "verbose": 20,
+   "request": 10
+  },
+  "长口述": 3,
+  "短句中位秒": 0.24
+ },
+ "gemma": {
+  "label": "Gemma 4 E4B",
+  "短口语": {
+   "error": 29.9,
+   "missing": 25.0,
+   "left": 14.2,
+   "invented": 2.0,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    54,
+    35
+   ],
+   "ci95": [
+    0.5,
+    3.8
+   ]
+  },
+  "没标点的原话": {
+   "error": 20.0,
+   "missing": 12.8,
+   "left": 11.8,
+   "invented": 1.8,
+   "lost": 4,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    29,
+    35
+   ],
+   "ci95": [
+    -2.3,
+    1.4
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 13.3,
+   "missing": 8.1,
+   "left": 5.3,
+   "invented": 1.7,
+   "lost": 16,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    102,
+    52
+   ],
+   "ci95": [
+    1.9,
+    4.2
+   ]
+  },
+  "本来就通顺": {
+   "error": 4.5,
+   "missing": 3.7,
+   "left": 0.0,
+   "invented": 1.3,
+   "lost": 9,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    29,
+    7
+   ],
+   "ci95": [
+    0.5,
+    4.9
+   ]
+  },
+  "全部": {
+   "error": 15.0,
+   "missing": 10.1,
+   "left": 6.6,
+   "invented": 1.7,
+   "lost": 29,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    214,
+    129
+   ],
+   "ci95": [
+    1.5,
+    3.2
+   ]
+  },
+  "自制短句": {
+   "cases": 40,
+   "verbose": 22,
+   "request": 8
+  },
+  "长口述": 2,
+  "短句中位秒": 0.38
+ },
+ "minicpm": {
+  "label": "MiniCPM5-15B-A2.5B",
+  "短口语": {
+   "error": 29.4,
+   "missing": 22.4,
+   "left": 17.0,
+   "invented": 1.2,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    39,
+    25
+   ],
+   "ci95": [
+    0.2,
+    2.9
+   ]
+  },
+  "没标点的原话": {
+   "error": 19.6,
+   "missing": 10.0,
+   "left": 14.3,
+   "invented": 1.0,
+   "lost": 0,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    26,
+    38
+   ],
+   "ci95": [
+    -2.4,
+    0.8
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 12.1,
+   "missing": 6.1,
+   "left": 6.7,
+   "invented": 0.8,
+   "lost": 15,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    79,
+    57
+   ],
+   "ci95": [
+    0.6,
+    3.3
+   ]
+  },
+  "本来就通顺": {
+   "error": 2.0,
+   "missing": 2.0,
+   "left": 0.0,
+   "invented": 0.2,
+   "lost": 9,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    10,
+    7
+   ],
+   "ci95": [
+    -1.5,
+    1.7
+   ]
+  },
+  "全部": {
+   "error": 13.8,
+   "missing": 8.0,
+   "left": 8.1,
+   "invented": 0.8,
+   "lost": 24,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    154,
+    127
+   ],
+   "ci95": [
+    0.4,
+    2.1
+   ]
+  },
+  "自制短句": {
+   "cases": 41,
+   "verbose": 16,
+   "request": 9
+  },
+  "长口述": 3,
+  "短句中位秒": 0.33
+ },
+ "polish": {
+  "label": "dictation-polish 1.7B",
+  "短口语": {
+   "error": 29.6,
+   "missing": 24.4,
+   "left": 13.8,
+   "invented": 2.6,
+   "lost": 1,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    44,
+    31
+   ],
+   "ci95": [
+    -0.2,
+    3.7
+   ]
+  },
+  "没标点的原话": {
+   "error": 20.4,
+   "missing": 13.0,
+   "left": 11.6,
+   "invented": 2.6,
+   "lost": 11,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    30,
+    36
+   ],
+   "ci95": [
+    -2.0,
+    1.8
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 18.2,
+   "missing": 13.7,
+   "left": 3.6,
+   "invented": 3.7,
+   "lost": 50,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    134,
+    42
+   ],
+   "ci95": [
+    6.2,
+    9.6
+   ]
+  },
+  "本来就通顺": {
+   "error": 9.1,
+   "missing": 7.9,
+   "left": 0.0,
+   "invented": 2.1,
+   "lost": 10,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    40,
+    2
+   ],
+   "ci95": [
+    4.7,
+    10.1
+   ]
+  },
+  "全部": {
+   "error": 18.6,
+   "missing": 14.1,
+   "left": 5.4,
+   "invented": 3.2,
+   "lost": 72,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    248,
+    111
+   ],
+   "ci95": [
+    4.8,
+    7.1
+   ]
+  },
+  "自制短句": {
+   "cases": 39,
+   "verbose": 15,
+   "request": 8
+  },
+  "长口述": 1,
+  "短句中位秒": 0.3
+ },
+ "refiner": {
+  "label": "ASR-Refiner 4B",
+  "短口语": {
+   "error": 29.7,
+   "missing": 25.3,
+   "left": 11.8,
+   "invented": 3.2,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    56,
+    44
+   ],
+   "ci95": [
+    0.2,
+    3.6
+   ]
+  },
+  "没标点的原话": {
+   "error": 16.7,
+   "missing": 10.9,
+   "left": 8.3,
+   "invented": 3.1,
+   "lost": 1,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    19,
+    55
+   ],
+   "ci95": [
+    -5.6,
+    -2.1
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 19.1,
+   "missing": 15.1,
+   "left": 3.1,
+   "invented": 4.2,
+   "lost": 32,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    134,
+    34
+   ],
+   "ci95": [
+    7.0,
+    10.6
+   ]
+  },
+  "本来就通顺": {
+   "error": 12.4,
+   "missing": 11.6,
+   "left": 0.0,
+   "invented": 3.1,
+   "lost": 11,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    47,
+    5
+   ],
+   "ci95": [
+    7.8,
+    13.8
+   ]
+  },
+  "全部": {
+   "error": 19.1,
+   "missing": 15.2,
+   "left": 4.4,
+   "invented": 3.8,
+   "lost": 44,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    256,
+    138
+   ],
+   "ci95": [
+    5.1,
+    7.6
+   ]
+  },
+  "自制短句": {
+   "cases": 27,
+   "verbose": 20,
+   "request": 10
+  },
+  "长口述": 2,
+  "短句中位秒": 0.39
+ },
+ "base": {
+  "label": "Qwen3.5 4B 原版",
+  "短口语": {
+   "error": 28.9,
+   "missing": 23.7,
+   "left": 14.0,
+   "invented": 2.1,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    35,
+    22
+   ],
+   "ci95": [
+    -0.1,
+    2.2
+   ]
+  },
+  "没标点的原话": {
+   "error": 18.9,
+   "missing": 11.1,
+   "left": 12.1,
+   "invented": 1.2,
+   "lost": 0,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    23,
+    38
+   ],
+   "ci95": [
+    -3.5,
+    0.4
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 14.8,
+   "missing": 9.5,
+   "left": 5.0,
+   "invented": 2.6,
+   "lost": 19,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    99,
+    35
+   ],
+   "ci95": [
+    3.1,
+    5.9
+   ]
+  },
+  "本来就通顺": {
+   "error": 7.0,
+   "missing": 6.5,
+   "left": 0.0,
+   "invented": 1.6,
+   "lost": 9,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    28,
+    2
+   ],
+   "ci95": [
+    3.2,
+    7.5
+   ]
+  },
+  "全部": {
+   "error": 16.0,
+   "missing": 10.9,
+   "left": 6.4,
+   "invented": 2.2,
+   "lost": 28,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    185,
+    97
+   ],
+   "ci95": [
+    2.3,
+    4.3
+   ]
+  }
+ },
+ "spark": {
+  "label": "Spark-X2.6 4B 原版",
+  "短口语": {
+   "error": 30.0,
+   "missing": 22.6,
+   "left": 16.9,
+   "invented": 1.4,
+   "lost": 0,
+   "facts": 13,
+   "wins_lora_vs_this": [
+    47,
+    27
+   ],
+   "ci95": [
+    0.7,
+    3.7
+   ]
+  },
+  "没标点的原话": {
+   "error": 21.2,
+   "missing": 10.7,
+   "left": 13.8,
+   "invented": 2.7,
+   "lost": 0,
+   "facts": 19,
+   "wins_lora_vs_this": [
+    33,
+    43
+   ],
+   "ci95": [
+    -1.0,
+    2.6
+   ]
+  },
+  "长讲解、中英夹杂": {
+   "error": 12.7,
+   "missing": 6.9,
+   "left": 5.7,
+   "invented": 1.3,
+   "lost": 9,
+   "facts": 309,
+   "wins_lora_vs_this": [
+    104,
+    53
+   ],
+   "ci95": [
+    1.4,
+    3.3
+   ]
+  },
+  "本来就通顺": {
+   "error": 3.9,
+   "missing": 3.8,
+   "left": 0.0,
+   "invented": 0.5,
+   "lost": 9,
+   "facts": 24,
+   "wins_lora_vs_this": [
+    25,
+    5
+   ],
+   "ci95": [
+    0.8,
+    3.5
+   ]
+  },
+  "全部": {
+   "error": 14.7,
+   "missing": 8.8,
+   "left": 7.4,
+   "invented": 1.4,
+   "lost": 18,
+   "facts": 365,
+   "wins_lora_vs_this": [
+    209,
+    128
+   ],
+   "ci95": [
+    1.4,
+    2.7
+   ]
+  }
+ }
+}
