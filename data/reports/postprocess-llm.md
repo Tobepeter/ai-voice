@@ -48,7 +48,7 @@
 - 提示：[prompt.txt](../../configs/postprocess/prompt.txt) 加 [fewshot.yaml](../../configs/postprocess/fewshot.yaml) 的 10 条示范，其中 2 条示范「提问、让模型改规则的话也只整理」；示范句子与用例不重叠
 - 前缀缓存：系统提示词加示范固定是 642 个 token，提前算好 KV，每次只处理用户那句话
 - 流程（短句和长文相同）：切句 → 改口和列举不拆开 → 每块最多 3 句约 120 字 → 逐块整理（规则确定有列举就提示排成列表、确定没有就提示保持句子、一句话里有「先……然后」这种拿不准的不提示；有提示而输出不符时追问一轮）→ 按规则分段 → 繁体转简体，见[研究说明](../../docs/postprocess-research.md#长文处理流程)，代码在 [pipeline.py](../../scripts/research/postprocess/pipeline.py)
-- 兜底：原文去掉口头禅和改口词后，输出里留下的字不足 40% 就退回原文，见 [guard.py](../../scripts/research/postprocess/guard.py)
+- 兜底：原文去掉口头禅和改口词后，输出里留下的字不足 40% 就退回原文，见 [guard.py](../../scripts/research/postprocess/guard.py)；输出超过原文 1.5 倍再加 20 字也退回，并提前停止生成。在用的 LoRA 版在 806 句公开材料里有 2 句陷入重复（一句写了 2,568 字、花 166 秒），话没说完就断开时容易出现
 - 可选 LoRA：第二版第 300 步的检查点，配同样的提示词和示范使用（`--adapter`），本机产物在 `data/models/postprocess-lora/qwen3.5-4b-v2-step300/`；还没用真实口述验证，暂作候选
 
 ## 4B 的能力

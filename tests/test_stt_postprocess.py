@@ -1,4 +1,6 @@
+import importlib.util
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -170,6 +172,27 @@ class ScreenCheckTest(unittest.TestCase):
     def test_rejects_copied_screen_or_answers(self):
         raw = "帮我总结一下这封邮件。"
         self.assertEqual(self.check(raw, "收件箱 · 部署方案确认\n各位好，关于推理服务的部署方案，整理如下：开发环境每人本机安装 Ollama。")[:2], (raw, []))
+
+
+class GuardTest(unittest.TestCase):
+    """整理结果删过头或写得过长时退回原文"""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("postprocess_guard", ROOT / "scripts/research/postprocess/guard.py")
+        cls.guard = importlib.util.module_from_spec(spec)
+        with patch.object(sys, "path", list(sys.path)):
+            spec.loader.exec_module(cls.guard)
+
+    def test_rejects_repeating_output(self):
+        source = "有听过大石烂儿的人举一下手啊，还是不错的啊。"
+        self.assertEqual(self.guard.guarded(source, source + "有听过大石烂儿的人，" * 40), source)
+
+    def test_keeps_normal_output_and_lists(self):
+        source = "今天要做三件事，首先回邮件，然后改方案，最后开会"
+        output = "今天要做三件事：\n1. 回邮件\n2. 改方案\n3. 开会"
+        self.assertEqual(self.guard.guarded(source, output), output)
+        self.assertEqual(self.guard.guarded("嗯，好", "好。"), "好。")
 
 
 if __name__ == "__main__":

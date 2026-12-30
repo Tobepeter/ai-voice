@@ -17,6 +17,8 @@ from materials import EVIDENCE, OUT, load_cases
 FILLER = re.compile(r"嗯|呃|啊|哈|哦不对|哦不|不对|我是说|应该说|说错了|等一下|那个什么|那个|就是说呢|就是说|怎么说呢|你知道吗|你懂我意思吧|然后呢")
 NONCONTENT = re.compile(r"[\s，。！？、；：“”‘’（）()《》\-—…,.!?;:'\"0-9a-zA-Z]")
 THRESHOLD = 0.4
+# 整理只会越改越短，正常输出最多比原文长几个字；明显变长是模型在重复同一句或自己加内容
+MAX_RATIO, MAX_EXTRA = 1.5, 20
 
 
 def chars(text):
@@ -28,8 +30,18 @@ def coverage(source, output):
     return sum((want & chars(output)).values()) / max(1, sum(want.values()))
 
 
+def limit(source):
+    """输出长度上限（字数，也当生成的 token 上限用）"""
+    return int(len(source) * MAX_RATIO) + MAX_EXTRA
+
+
+def rejected(source, output):
+    """整理结果不能用，要退回原文：删过头、答非所问，或者写得过长"""
+    return coverage(source, output) < THRESHOLD or len(output) > limit(source)
+
+
 def guarded(source, output):
-    return output if coverage(source, output) >= THRESHOLD else source
+    return source if rejected(source, output) else output
 
 
 if __name__ == "__main__":
