@@ -41,12 +41,12 @@ groups:
       - {id: 00004723-00000007, prompt: prompt-wavs/00004723-00000037.wav, prompt_text: 跑车的车头被撞得拱起，保险杠也凹进去一块。, text: 老太太青面獠牙，姑娘一见心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战心惊胆战，打算打算打算打算打算打算打算赶快逃走。}
       - {id: 00005377-00000071, prompt: prompt-wavs/00005377-00000114.wav, prompt_text: 多缴多得最近这一两年间，也淡出了中央文件。, text: 也将将将将将将将源自法国巴黎塞纳河畔塞纳河畔塞纳河畔塞纳河畔塞纳河畔塞纳河畔的的的的的的永恒承诺承诺承诺承诺承诺承诺，带给带给带给带给带给带给了了了了了了无数猎人。}
 
-  # 下面几组用 tobe 自己的录音当参考，看日常会遇到的写法；参考文本是之前 SenseVoice 自动转写的（tobe-voice.auto.txt），没有人工核对
+  # 下面两组看日常会遇到的写法，参考录音用 AISHELL-3 女声 SSB0005（录音棚，10 秒），文字和 configs/tts/ref-length.yaml 一致
   - key: daily
     name: 日常写法
     look: 多音字、数字日期金额、中英夹杂、问句和感叹的语气；要按中文习惯读，不能逐字念符号
-    prompt: data/input/voice-cloning/refs/user/tobe-voice.wav
-    prompt_text: 这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。
+    prompt: data/input/tts-eval/ref-length/SSB0005/ref10s.wav
+    prompt_text: 经广州日报报道后成为了社会热点，反倒会伤害国家队的长远利益。
     cases:
       - {id: polyphone, text: 银行行长说，这批行李要重新称重，长期来看，还得调整一下发货的重量。, expect: 行（háng / xíng）、长（zhǎng / cháng）、重（chóng / zhòng）都读对}
       - {id: numbers, text: 会议定在2026年11月18日下午3点半，预算12500元，比去年增长了7.5%。, expect: 年份逐位读、金额按数值读、百分号读成百分之七点五}
@@ -57,8 +57,8 @@ groups:
   - key: long
     name: 长段落
     look: 两百字左右一口气生成，不跳句、不重复、音色从头到尾一致
-    prompt: data/input/voice-cloning/refs/user/tobe-voice.wav
-    prompt_text: 这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。
+    prompt: data/input/tts-eval/ref-length/SSB0005/ref10s.wav
+    prompt_text: 经广州日报报道后成为了社会热点，反倒会伤害国家队的长远利益。
     cases:
       - id: weekly
         text: 我先同步一下这周的进度。登录页面的改版基本做完了，设计稿是上周三定的，这周一到周三在写代码，现在已经提测了。测试那边反馈了十二个问题，其中四个比较严重，主要是在 Safari 上样式会错位，还有一个是验证码收不到。这几个问题我打算明天上午全部改完。下周的安排是先把注册流程按新的设计改一遍，再配合后端把手机号登录接上，最后做一下埋点，产品那边要看转化率。
@@ -72,18 +72,6 @@ groups:
       - {id: narrator, text: 三分钟看完这部高分悬疑片。男人醒来时发现自己被困在一间陌生的房子里，而桌上的倒计时，只剩下最后十分钟。, instruct: 一位三十岁左右的男性解说员，声音低沉有磁性，语速偏快，带一点悬念感, attrs: "male, middle-aged, low pitch"}
       - {id: assistant, text: 好的，已经帮你把明天上午十点的会议提醒设好了，还有别的需要吗？, instruct: 一位二十多岁的年轻女性，声音温柔清亮，语气亲切自然，像手机里的语音助手, attrs: "female, young adult, high pitch"}
       - {id: elder, text: 孩子啊，做事情不要急，一步一步来，慢慢就都好了。, instruct: 一位七十岁左右的老奶奶，声音慈祥，语速缓慢，带一点沙哑, attrs: "female, elderly, low pitch"}
-
-  # 用 tobe 的声音换情绪说话；只有 IndexTTS 2.5 支持（按名字给情绪，emo_alpha 0.8），其他模型不跑
-  - key: emotion
-    name: 情绪
-    look: 情绪听得出来，音色还是参考录音那个人，字没说错
-    prompt: data/input/voice-cloning/refs/user/tobe-voice.wav
-    prompt_text: 这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。
-    cases:
-      - {id: happy, emotion: happy, text: 太好了！我们的方案终于通过了，今晚一定要好好庆祝一下！}
-      - {id: sad, emotion: sad, text: 我等了他一整个下午，最后还是没能见上一面。}
-      - {id: angry, emotion: angry, text: 我已经说了三遍了，为什么还是没有人按要求去做？}
-      - {id: surprised, emotion: surprised, text: 什么？你一个人就把整个项目都做完了？}
 
   # ---- 第二轮：CV3-Eval 抽样（scripts/research/tts/cv3_sample.py 生成，random.Random(20261119)）----
   # CV3-Eval：CosyVoice3 团队发布的零样本合成评测集（https://github.com/FunAudioLLM/CV3-Eval），参考录音取自

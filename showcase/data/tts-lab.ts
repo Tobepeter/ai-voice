@@ -6,7 +6,6 @@ export type TextPreset = { key: string; name: string; text: string }
 export type LabModel = { key: string; name: string; note: string }
 
 export const refPresets: RefPreset[] = [
-  { key: 'tobe', name: '你的声音', note: '13.5 秒，自动转写的文字稿', path: 'data/input/voice-cloning/refs/user/tobe-voice.wav', text: '这是一段声音克隆测试的样本，用来测试AI语音转录的一个效果。' },
   {
     key: 'female',
     name: '女声（录音棚）',

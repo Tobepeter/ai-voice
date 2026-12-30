@@ -19,7 +19,7 @@ const LINE = 'line'
 // 预设分行：常用一行，配音声音按来源每组一行
 const rows = groupBy(refPresets, item => item.group ?? '')
 
-// 现场试：选模型、参考声音（自己录放最前面，或用预设）、要读的话，点生成就听；结果按时间倒序留着方便对比
+// 现场试：选模型、参考声音（现成的，或当场录一段）、要读的话，点生成就听；结果按时间倒序留着方便对比
 // 演示页只放要操作的东西，耗时细节、内存这些在接口返回里有，不往页面上堆
 export function TtsLab() {
   const [model, setModel] = useState(labModels[0].key)
@@ -56,7 +56,7 @@ export function TtsLab() {
 
   const generate = async () => {
     const id = Date.now()
-    const refName = (ref === MINE ? '自己录的' : refPresets.find(item => item.key === ref)?.name) + (useText ? '' : '（不带文字）')
+    const refName = (ref === MINE ? '当场录的' : refPresets.find(item => item.key === ref)?.name) + (useText ? '' : '（不带文字）')
     setBusy(true)
     try {
       const response = await fetch('/api/tts/generate', {
@@ -80,10 +80,9 @@ export function TtsLab() {
       <Card>
         <CardContent className='grid gap-6'>
           <Field label='参考声音' tip={['想克隆谁的声音，就给一段谁的录音', '10 秒左右、安静环境、正常语速就够']}>
-            <MyVoice mine={mine} selected={ref === MINE} onDone={pickMine} onSelect={() => mine && pickMine(mine)} />
             <div className='grid gap-2'>
               <div className='flex items-center gap-2 text-muted-foreground'>
-                或用现成的声音
+                现成的声音
                 {preset ? <PlayButton key={preset.path} file={preset.path} /> : null}
               </div>
               {rows.map(([group, list]) => (
@@ -99,6 +98,7 @@ export function TtsLab() {
                 </div>
               ))}
             </div>
+            <MyVoice mine={mine} selected={ref === MINE} onDone={pickMine} onSelect={() => mine && pickMine(mine)} />
             {tooLong ? <p className='text-destructive'>超过 20 秒，OmniVoice 会读乱，重录短一点</p> : null}
           </Field>
 
@@ -193,7 +193,7 @@ function Field(props: { label: string; tip?: string[]; action?: React.ReactNode;
   )
 }
 
-// 自己的声音：放在参考声音最前面的大块，录音或上传；录完自动转写，选中时高亮
+// 当场录的声音：放在现成声音下面，录音或上传；录完自动转写，选中时高亮
 function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) => void; onSelect: () => void }) {
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -285,7 +285,7 @@ function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) 
         <>
           <div className='flex flex-wrap items-center gap-2'>
             <PlayButton file={props.mine.path} />
-            <Badge variant={props.selected ? 'default' : 'outline'}>自己的声音 · {props.mine.seconds.toFixed(1)} 秒</Badge>
+            <Badge variant={props.selected ? 'default' : 'outline'}>当场录的 · {props.mine.seconds.toFixed(1)} 秒</Badge>
             <div className='ml-auto flex gap-2'>
               <Button variant='outline' size='sm' onClick={start}>
                 <RotateCcw />
@@ -301,9 +301,9 @@ function MyVoice(props: { mine?: Mine; selected: boolean; onDone: (value: Mine) 
         </>
       ) : (
         <div className='flex flex-wrap items-center gap-3'>
-          <Button size='lg' onClick={start}>
+          <Button variant='outline' size='lg' onClick={start}>
             <Mic />
-            录一段自己的声音
+            录一段别的声音
           </Button>
           {upload}
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AsideCard, PickCard, PointsCard } from '@/components/conclusion'
+import { Picks, Section, Skipped } from '@/components/conclusion'
 import { VerdictIcon } from '@/components/verdict-icon'
 import { DataState } from '@/components/data-state'
 import { DiffText } from '@/components/diff-text'
@@ -9,8 +9,9 @@ import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
-import { tidyCategories, tidyModels, tidyPicks, tidyPoints, tidySkipped } from '@/data/overview'
+import { tidyModels, tidyPicks, tidyScores, tidySkipped } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
+import { cn } from '@/lib/utils'
 
 type TidyCase = { id: string; input: string; expect: string; output: string; fails: string[]; fallback: boolean }
 type TidySet = { key: string; title: string; categories: { key: string; name: string; rule: string; cases: TidyCase[] }[] }
@@ -20,15 +21,7 @@ type RuleGroup = { key: string; name: string; cases: RuleCase[] }
 
 type TidyData = { sets: TidySet[]; long: LongCase[]; rules?: RuleGroup[] }
 
-// 训练前后通过的条数，来自 postprocess 的完整流程评测
-const scores = [
-  { name: '通用短句', total: 42, base: 40, lora: 40 },
-  { name: '啰嗦口语', total: 24, base: 16, lora: 20 },
-  { name: '像请求的话', total: 10, base: 10, lora: 10 },
-  { name: '长口述', total: 6, base: 3, lora: 3 },
-]
-
-// 口语整理：结论（怎么选、训练前后、要点）在前，短句、长口述、规则层的逐条在后
+// 口语整理：结论 / 全部对比（试过的模型和做法）/ 短句、长口述、规则层逐条看
 export function TidyPage() {
   const { data, missing } = useShowcase<TidyData>('tidy')
   if (!data) return <DataState missing={missing} />
@@ -37,52 +30,22 @@ export function TidyPage() {
     <Tabs defaultValue='summary'>
       <TabsList>
         <TabsTrigger value='summary'>结论</TabsTrigger>
+        <TabsTrigger value='all'>全部对比</TabsTrigger>
         <TabsTrigger value='short'>短句</TabsTrigger>
         <TabsTrigger value='long'>长口述</TabsTrigger>
         {data.rules ? <TabsTrigger value='rules'>规则层</TabsTrigger> : null}
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
-        <PickCard title='怎么选' picks={tidyPicks} />
-        <Card>
-          <CardHeader>
-            <CardTitle>训练前后通过的条数</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>用例</TableHead>
-                  <TableHead>条数</TableHead>
-                  <TableHead>4B 原模型</TableHead>
-                  <TableHead>4B + LoRA</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scores.map(score => (
-                  <TableRow key={score.name}>
-                    <TableCell className='font-medium'>{score.name}</TableCell>
-                    <TableCell>{score.total}</TableCell>
-                    <TableCell>{score.base}</TableCell>
-                    <TableCell className={score.lora > score.base ? 'font-semibold' : ''}>{score.lora}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>有比较意义的模型</CardTitle>
-            <CardDescription>早期把 42 条通用短句直接交给模型，没有切块、规则和兜底，看底子</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Models models={tidyModels.filter(model => !model.ref)} />
-          </CardContent>
-        </Card>
-        <AsideCard description='改口只收一半、把听写当成请求去回答，或者太大没跑（「—」）；下面是试过不用的做法' items={tidySkipped}>
-          <Models models={tidyModels.filter(model => model.ref)} />
-        </AsideCard>
-        <PointsCard points={tidyPoints} />
+        <Picks picks={tidyPicks} />
+        <Section title='通过几条' tip='同一套流程：按句切块、规则、兜底都开；没过的多是改口或口头禅没收干净'>
+          <Scores />
+        </Section>
+      </TabsContent>
+      <TabsContent value='all' className='grid gap-4'>
+        <Section title='试过的模型' tip='早期把 42 条通用短句直接交给模型，没有切块、规则和兜底，只看底子'>
+          <Models />
+        </Section>
+        <Skipped title='试过不用的做法' items={tidySkipped} />
       </TabsContent>
       <TabsContent value='short'>
         <Short sets={data.sets} />
@@ -99,39 +62,56 @@ export function TidyPage() {
   )
 }
 
-// 试过的模型：42 条通用短句直接交给模型，各类对了几条
-function Models(props: { models: typeof tidyModels }) {
+// 在用的、没训练的原版、Spark 原版，每行最好的加粗
+function Scores() {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>用例</TableHead>
+          <TableHead>4B + LoRA（在用）</TableHead>
+          <TableHead>4B 原版</TableHead>
+          <TableHead>Spark 原版</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tidyScores.map(row => (
+          <TableRow key={row.name}>
+            <TableCell>
+              {row.name} <span className='text-muted-foreground'>{row.total} 条</span>
+            </TableCell>
+            {[row.lora, row.base, row.spark].map((value, index) => (
+              <TableCell key={index} className={cn('tabular-nums', value === Math.max(row.lora, row.base, row.spark) && 'font-semibold')}>
+                {value}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+function Models() {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>模型</TableHead>
-          <TableHead>提示</TableHead>
-          <TableHead>总计 / 42</TableHead>
-          {tidyCategories.map(category => (
-            <TableHead key={category.name}>
-              {category.name} / {category.total}
-            </TableHead>
-          ))}
+          <TableHead>通过 / 42</TableHead>
           <TableHead>评价</TableHead>
-          <TableHead>为什么</TableHead>
+          <TableHead>说明</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {props.models.map(model => (
+        {tidyModels.map(model => (
           <TableRow key={model.name}>
             <TableCell className='font-medium'>{model.name}</TableCell>
-            <TableCell>{model.prompt}</TableCell>
-            <TableCell className='tabular-nums'>{model.scores ? model.scores.reduce((a, b) => a + b, 0) : '—'}</TableCell>
-            {tidyCategories.map((category, index) => (
-              <TableCell key={category.name} className='tabular-nums'>
-                {model.scores ? model.scores[index] : '—'}
-              </TableCell>
-            ))}
+            <TableCell className='tabular-nums'>{model.score ?? '—'}</TableCell>
             <TableCell>
               <VerdictIcon verdict={model.verdict} />
             </TableCell>
-            <TableCell className='min-w-56 whitespace-normal'>{model.why}</TableCell>
+            <TableCell className='whitespace-normal text-muted-foreground'>{model.why}</TableCell>
           </TableRow>
         ))}
       </TableBody>

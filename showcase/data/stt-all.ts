@@ -14,22 +14,19 @@ export type SttRow = {
   memory: number | null
   verdict: Verdict
   why: string
-  // 没有比较意义：同一个模型的慢版本、明显差一截、或只跑了几条
+  // 不放进主表：同一个模型的慢版本、明显差一截、或只跑了几条
   ref?: boolean
 }
 
 export const sttFamilies: { name: string; rows: SttRow[] }[] = [
   {
-    name: '在用',
+    name: '在用和候选',
     rows: [
-      { name: 'Qwen3-ASR 0.6B 8bit', where: '本机 MLX', zh: 2.3, mixed: 9.71, en: 2.06, silence: 0, seconds: 19.1, memory: 1.36, verdict: 'best', why: '日常首选：中英夹杂最准、静音不编字' },
-      { name: 'Fun-ASR-Nano', where: '本机 CPU', zh: 1.06, mixed: 10.34, en: 1.18, silence: 2, seconds: 99.7, memory: 6.07, verdict: 'good', why: '中文备用：最准，但慢 5 倍、要 torch' },
-      { name: 'SenseVoice INT8（sherpa-onnx）', where: '本机 CPU', zh: 3.72, mixed: 12.11, en: 2.35, silence: 3, seconds: 11.3, memory: 1.08, verdict: 'ok', why: '极速备用：最快最轻，中文错得多些' },
+      { name: 'Qwen3-ASR 0.6B', where: '本机 MLX', zh: 2.3, mixed: 9.71, en: 2.06, silence: 0, seconds: 19.1, memory: 1.36, verdict: 'best', why: '中英夹杂最准，静音不编字' },
+      { name: 'Qwen3-ASR 1.7B', where: '本机 MLX', zh: 1.42, mixed: 9.84, en: 2.06, silence: 0, seconds: 24.7, memory: 2.68, verdict: 'good', why: '中文更准，其他持平，内存多一倍' },
+      { name: 'Fun-ASR-Nano', where: '本机 CPU', zh: 1.06, mixed: 10.34, en: 1.18, silence: 2, seconds: 99.7, memory: 6.07, verdict: 'good', why: '中文最准，但慢 5 倍' },
+      { name: 'SenseVoice INT8', where: '本机 CPU', zh: 3.72, mixed: 12.11, en: 2.35, silence: 3, seconds: 11.3, memory: 1.08, verdict: 'ok', why: '最快最轻，中文错得多些' },
     ],
-  },
-  {
-    name: '候选',
-    rows: [{ name: 'Qwen3-ASR 1.7B 8bit', where: '本机 MLX', zh: 1.42, mixed: 9.84, en: 2.06, silence: 0, seconds: 24.7, memory: 2.68, verdict: 'good', why: '你的录音里明显更准，内存多一倍' }],
   },
   {
     name: '阿里 FunASR 的其他模型',
@@ -82,7 +79,7 @@ export const sttFamilies: { name: string; rows: SttRow[] }[] = [
     ],
   },
   {
-    name: '托管',
+    name: '托管（Groq）',
     rows: [
       { name: 'Whisper large-v3', where: 'Groq', zh: 4.6, mixed: 24.72, en: 1.47, silence: 3, seconds: null, memory: null, verdict: 'weak', why: '把英文翻成中文，静音编「请点赞订阅」，视频漏句' },
       { name: 'Whisper large-v3-turbo', where: 'Groq', zh: 5.66, mixed: 20.81, en: 1.47, silence: 3, seconds: null, memory: null, verdict: 'weak', why: '同上' },
@@ -121,7 +118,7 @@ export const sttFamilies: { name: string; rows: SttRow[] }[] = [
   },
 ]
 
-// 看过资料、没装来测的，和没有比较意义的放在一起
+// 看过资料、没装来测的
 export const sttSkipped = [
   { name: 'FireRedASR2 / 2S', why: '只看了资料，本机跑的成本和收益都没证明' },
   { name: 'WhisperX', why: '它的长处是逐字对齐和说话人区分，现在用不上' },

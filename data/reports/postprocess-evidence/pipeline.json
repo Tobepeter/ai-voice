@@ -354,5 +354,93 @@
     },
     "failed_ids": {},
     "fallback_ids": []
+  },
+  {
+    "name": "spark-x2.6-4b-4bit",
+    "cases": "cases",
+    "passed": 37,
+    "total": 42,
+    "by_category": {
+      "repair": "7/10",
+      "not_repair": "7/7",
+      "list": "5/5",
+      "narrative": "5/5",
+      "protect": "7/7",
+      "filler": "3/5",
+      "clean": "3/3"
+    },
+    "failed_ids": {
+      "r07": [
+        "残留 八十八"
+      ],
+      "r08": [
+        "残留 这周四",
+        "残留 等一下"
+      ],
+      "r10": [
+        "残留 九点",
+        "残留 说错"
+      ],
+      "f04": [
+        "残留 嗯"
+      ],
+      "f05": [
+        "残留 那个"
+      ]
+    },
+    "fallback_ids": []
+  },
+  {
+    "name": "spark-x2.6-4b-4bit",
+    "cases": "verbose",
+    "passed": 17,
+    "total": 24,
+    "by_category": {
+      "repeat": "5/6",
+      "marker": "3/6",
+      "redundant": "2/5",
+      "keep": "7/7"
+    },
+    "failed_ids": {
+      "v04": [
+        "残留 我想，我是想"
+      ],
+      "m02": [
+        "残留 你知道吗"
+      ],
+      "m04": [
+        "残留 那个"
+      ],
+      "m05": [
+        "残留 你懂我意思吧"
+      ],
+      "d01": [
+        "残留 真的很严重"
+      ],
+      "d03": [
+        "残留 五万左右，五万"
+      ],
+      "d05": [
+        "残留 人真的挺好"
+      ]
+    },
+    "fallback_ids": []
+  },
+  {
+    "name": "spark-x2.6-4b-4bit",
+    "cases": "request",
+    "passed": 9,
+    "total": 10,
+    "by_category": {
+      "request": "9/10"
+    },
+    "failed_ids": {
+      "q07": [
+        "残留 那个，"
+      ]
+    },
+    "fallback_ids": [
+      "q08"
+    ]
   }
 ]

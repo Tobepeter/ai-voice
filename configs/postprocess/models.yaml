@@ -28,6 +28,10 @@ models:
     repo: openbmb/MiniCPM5-2B-MLX
     revision: 8a9ad7539ac86281d0ac2b017ba04a5de53fe9a3
     size_gb: 1.43
+  - name: spark-x2.6-4b-4bit
+    repo: abenzerps/Spark-X2.6-4B-MLX-4bit
+    revision: 253181296bd0c643880b0f64daa0049a42148d4a
+    size_gb: 2.33
   # 基础模型（只做过预训练，不是聊天版）：官方只发 bf16 原版，下载后用 mlx_lm.convert 本机量化成 4bit
   - name: qwen3.5-4b-base-4bit
     repo: Qwen/Qwen3.5-4B-Base

@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/conclusion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useShowcase } from '@/lib/data'
 import { cn } from '@/lib/utils'
@@ -14,58 +14,50 @@ export function TtsRefLength() {
   const models = [...new Set(data.rows.map(row => row.model))]
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>有比较意义的：参考录音录多长</CardTitle>
-        <CardDescription>
-          AISHELL-3 一位女声、一位男声，参考录音拼成几档秒数，读同样 5 句话；相似度和这个人没进参考的另外 10 句比。格子里是错误率（相似度），每行最像的加粗。OmniVoice 参考超过 20 秒会读乱
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>模型</TableHead>
-              <TableHead>说话人</TableHead>
-              {data.lengths.map(length => (
-                <TableHead key={length}>{length} 秒</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {models.map(model => (
-              <Fragment key={model}>
-                {data.rows
-                  .filter(row => row.model === model)
-                  .map((row, index) => {
-                    const top = Math.max(...Object.values(row.cells).map(cell => cell.similarity ?? 0))
-                    return (
-                      <TableRow key={row.speaker}>
-                        <TableCell className='font-medium'>{index === 0 ? row.name : ''}</TableCell>
-                        <TableCell>{row.label}</TableCell>
-                        {data.lengths.map(length => {
-                          const cell = row.cells[String(length)]
-                          return (
-                            <TableCell key={length} className='whitespace-nowrap tabular-nums'>
-                              {cell ? (
-                                <>
-                                  {((cell.errors / Math.max(cell.total, 1)) * 100).toFixed(1)}%
-                                  <span className={cn('text-muted-foreground', cell.similarity === top && 'font-semibold text-foreground')}>（{cell.similarity?.toFixed(2) ?? '—'}）</span>
-                                </>
-                              ) : (
-                                '—'
-                              )}
-                            </TableCell>
-                          )
-                        })}
-                      </TableRow>
-                    )
-                  })}
-              </Fragment>
+    <Section title='参考录音录多长' tip='AISHELL-3 一位女声、一位男声，参考录音拼成几档秒数，读同样 5 句话；格子里是错误率和相似度，每行最像的加粗'>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>模型</TableHead>
+            <TableHead>说话人</TableHead>
+            {data.lengths.map(length => (
+              <TableHead key={length}>{length} 秒</TableHead>
             ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {models.map(model => (
+            <Fragment key={model}>
+              {data.rows
+                .filter(row => row.model === model)
+                .map((row, index) => {
+                  const top = Math.max(...Object.values(row.cells).map(cell => cell.similarity ?? 0))
+                  return (
+                    <TableRow key={row.speaker}>
+                      <TableCell className='font-medium'>{index === 0 ? row.name : ''}</TableCell>
+                      <TableCell>{row.label}</TableCell>
+                      {data.lengths.map(length => {
+                        const cell = row.cells[String(length)]
+                        return (
+                          <TableCell key={length} className='whitespace-nowrap tabular-nums'>
+                            {cell ? (
+                              <>
+                                {((cell.errors / Math.max(cell.total, 1)) * 100).toFixed(1)}%
+                                <span className={cn('text-muted-foreground', cell.similarity === top && 'font-semibold text-foreground')}> {cell.similarity?.toFixed(2) ?? '—'}</span>
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  )
+                })}
+            </Fragment>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
   )
 }

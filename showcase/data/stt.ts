@@ -17,18 +17,6 @@ export type SttModel = {
   scores: Record<Group, { errors: number; total: number }>
 }
 
-// 真人录音上 0.6B 和 1.7B 写得不一样的句子，对应 stt_size()；runs 是 [0.6B 写的, 1.7B 写的, 是否不同]
-export type SizeCase = { id: string; audio: string; verdict: SizeVerdict; runs: [small: string, large: string, differs: boolean][] }
-export type SizeVerdict = 'unsure' | 'large' | 'small' | 'both' | 'same'
-
-export const sizeVerdicts: { key: SizeVerdict; label: string }[] = [
-  { key: 'unsure', label: '拿不准' },
-  { key: 'large', label: '1.7B 更好' },
-  { key: 'small', label: '0.6B 更好' },
-  { key: 'both', label: '都错' },
-  { key: 'same', label: '意思一样' },
-]
-
 export type Group = 'mixed' | 'zh' | 'en' | 'silence'
 
 export const groups: { key: Group; label: string; metric: string }[] = [

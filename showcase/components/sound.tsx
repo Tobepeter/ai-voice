@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CircleHelp } from 'lucide-react'
+import { Tip } from '@/components/conclusion'
 import { DataState } from '@/components/data-state'
 import { PlayButton } from '@/components/play-button'
 import { Badge } from '@/components/ui/badge'
@@ -47,16 +47,6 @@ export function useSound() {
   return useShowcase<Sound>('sound')
 }
 
-// 问号：说明只在悬停时出现
-function Tip(props: { children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<CircleHelp className='size-3.5 text-muted-foreground' />} />
-      <TooltipContent className='max-w-80'>{props.children}</TooltipContent>
-    </Tooltip>
-  )
-}
-
 // 结论：一行一项能力，成绩 + 评价，测法在问号里
 export function SoundSummary() {
   const { data, missing } = useSound()
@@ -88,8 +78,7 @@ export function SoundSummary() {
     rows.push({ key: 'pick', group: '听', name: '同类里挑（动物叫声）', score })
   }
   if (listen.find) rows.push({ key: 'find', group: '听', name: '长录音里找', score: `${pct(listen.find.top1)} 第一个就对` })
-  if (listen.realness)
-    rows.push({ key: 'real', group: '听', name: '真录音还是合成', score: `真的 ${pct(listen.realness.real_ok)} 判真 · 它做的 ${pct(1 - listen.realness.made_ok)} 也判真` })
+  if (listen.realness) rows.push({ key: 'real', group: '听', name: '真录音还是合成', score: `真的 ${pct(listen.realness.real_ok)} 判真 · 它做的 ${pct(1 - listen.realness.made_ok)} 也判真` })
   rows.push({ key: 'speed', group: '速度', name: '常驻后每次', score: '做 0.05–0.3 秒 · 听 0.01–0.4 秒' })
 
   return (

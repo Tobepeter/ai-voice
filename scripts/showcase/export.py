@@ -5,10 +5,8 @@
 """
 from __future__ import annotations
 
-import difflib
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -117,33 +115,6 @@ def stt():
     return dict(models=models, cases=items)
 
 
-def stt_size():
-    """真人录音：0.6B 和 1.7B 写得不一样的句子，按 judge.json 里的判断分组。录音复制到 data/outputs 下给页面播放"""
-    folder = ROOT / "data/outputs/qwen-size"
-    judge = json.loads((folder / "judge.json").read_text())
-    result = json.loads((folder / "result.json").read_text())["recordings"]
-    (folder / "audio").mkdir(exist_ok=True)
-    plain = lambda text: re.sub(r"[\W_]", "", text).lower()
-    cases = []
-    for row in result:
-        verdict = judge.get(row["id"][:8])
-        if not verdict:
-            continue
-        audio = folder / "audio" / f"{row['id']}.wav"
-        if not audio.is_file():
-            shutil.copyfile(row["audio"], audio)
-        small, large = (row["results"][f"{name}/hot"]["text"].replace("\n", " ") for name in ("0.6B", "1.7B"))
-        # 只差标点、大小写的地方不算不同
-        runs = [[left, right, plain(left) != plain(right)] for left, right in align_chars(small, large)]
-        cases.append(dict(id=row["id"], audio=rel(audio), verdict=verdict, runs=runs))
-    return dict(total=len(result), cases=cases)
-
-
-def align_chars(a, b):
-    """按字比较两段文字，返回 [左边, 右边]"""
-    return [[a[i:j], b[k:m]] for _, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()]
-
-
 def rows(path):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
@@ -214,7 +185,7 @@ def tts_eval():
     conf = yaml.safe_load((ROOT / "configs/tts/cases.yaml").read_text())
     folder = ROOT / "data/outputs/tts-eval"
     names = {"qwen3": "Qwen3-TTS 1.7B", "qwen3-design": "Qwen3-TTS 1.7B 声音设计", "omnivoice": "OmniVoice",
-             "voxcpm2": "VoxCPM2", "indextts": "IndexTTS 2.5 8bit", "indextts-fp16": "IndexTTS 2.5 fp16"}
+             "voxcpm2": "VoxCPM2"}  # IndexTTS 2.5 长句常没声音，不放进看板，成绩在 data/reports/tts-eval.md
     models, results = [], {}
     for key, name in names.items():
         path = folder / key / "scores.jsonl"
@@ -361,7 +332,7 @@ def sound():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("stt-size", stt_size), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene), ("sound", sound)]:
+    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene), ("sound", sound)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:
