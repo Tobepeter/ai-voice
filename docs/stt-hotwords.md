@@ -158,7 +158,7 @@
 ## TalkMore 里对应的位置
 
 - 内置词表：`src-tauri/src/data/builtin-words.txt`（42 个）
-- 每次传的词数：`src-tauri/src/data/mod.rs` 的 `HOTWORD_LIMIT`（50）和 `HOTWORD_LIMIT_WITH_SCREEN`（30），总数建议控制在 200 个以内个
+- 每次传的词数：`src-tauri/src/data/mod.rs` 的 `HOTWORD_LIMIT`（50）和 `HOTWORD_LIMIT_WITH_SCREEN`（30），总数建议控制在 200 个以内
 - 学词判断：`src-tauri/src/learn.rs` 的 `judge()`
 - 屏幕文字：`src-tauri/src/native/macos/context.rs`，`SCREEN_CHARS`（200）和 `nearby()` 按离光标的远近取字
 - 调用 `stt`：`src-tauri/src/transcribe/engine.rs`，逐个传 `--hotword` 照旧能用，词多了改成写临时文件传 `--hotword-file`
