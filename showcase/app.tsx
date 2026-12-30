@@ -32,7 +32,7 @@ const pages = [
   { id: 'stt', label: '语音识别', icon: AudioLines, claim: '现在用 Qwen3-ASR 0.6B，建议换 1.7B：中文更准，其他不变', page: SttPage },
   { id: 'media', label: '视频转写', icon: Clapperboard, claim: '视频也用本机 Qwen：不漏句、不编字幕', page: MediaPage },
   { id: 'vad', label: '长音频切段', icon: Scissors, claim: '换 onnx 版以后，不会越往后切得越碎', page: VadPage },
-  { id: 'tidy', label: '口语整理', icon: MessageSquareText, claim: '继续用 4B + LoRA，新模型没赢', page: TidyPage },
+  { id: 'tidy', label: '口语整理', icon: MessageSquareText, claim: '继续用 4B + LoRA，新模型和它打平', page: TidyPage },
   { id: 'tts', label: '语音合成', icon: Speech, claim: '日常用 Qwen3-TTS 1.7B，参考录音有底噪就换 VoxCPM2', page: TtsPage },
   { id: 'sound', label: '音效', icon: Ear, claim: '用英文描述就能做音效；中文不行，易混的声音也分不清', page: SoundPage },
 ]

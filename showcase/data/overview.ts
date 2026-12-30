@@ -18,7 +18,7 @@ export const mediaPicks: Pick[] = [
 export const tidyPicks: Pick[] = [
   { role: '现在用', name: 'Qwen3.5 4B + LoRA', why: '收改口、排列举、去口头禅，不改意思', speed: '一句 1 秒内', memory: '3.5 GB' },
   { role: '一起用', name: '规则层', why: '英文写法、数字、标点这类答案固定的，不过模型', speed: '不占时间', memory: '—' },
-  { role: '不换', name: 'Spark-X2.6 4B', why: '同样大小的新模型，原版对原版没赢，速度也一样', speed: '一句 1 秒内', memory: '3.4 GB' },
+  { role: '不换', name: 'Spark-X2.6 4B', why: '同样大小的新模型，原版对原版打平：漏字少一点，口头禅留得多一点', speed: '一句 1 秒内', memory: '3.4 GB' },
 ]
 
 export const ttsPicks: Pick[] = [
@@ -43,6 +43,14 @@ export const tidyScores = [
   { name: '啰嗦口语', total: 24, lora: 20, base: 16, spark: 17 },
   { name: '像请求的话', total: 10, lora: 10, base: 10, spark: 9 },
   { name: '长口述', total: 6, lora: 3, base: 3, spark: 2 },
+]
+
+// 两个没训练的原版分场景比，591 句公开材料；错误率是和参考答案差多少字，来自 model_groups.py，汇总见 data/reports/postprocess-llm.md
+export const tidyBases = [
+  { name: '短口语', note: '208 句', qwen: 28.2, spark: 28.7 },
+  { name: '没标点的原话', note: '123 句', qwen: 18.9, spark: 21.2 },
+  { name: '长讲解、中英夹杂', note: '200 句', qwen: 14.8, spark: 12.6 },
+  { name: '本来就通顺', note: '60 句', qwen: 7.0, spark: 3.9 },
 ]
 
 // 口语整理试过的模型：早期把 42 条通用短句直接交给模型（没有切块、规则、兜底），数字抄自 data/reports/postprocess-llm.md

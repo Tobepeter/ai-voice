@@ -9,7 +9,7 @@ import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Run } from '@/data/stt'
-import { tidyModels, tidyPicks, tidyScores, tidySkipped } from '@/data/overview'
+import { tidyBases, tidyModels, tidyPicks, tidyScores, tidySkipped } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +42,9 @@ export function TidyPage() {
         </Section>
       </TabsContent>
       <TabsContent value='all' className='grid gap-4'>
+        <Section title='4B 和 Spark，原版对原版' tip='错误率，越低越好，好的加粗；参考答案只是一种写法，差一两个点不算差别。速度和内存两边几乎一样'>
+          <Bases />
+        </Section>
         <Section title='试过的模型' tip='早期把 42 条通用短句直接交给模型，没有切块、规则和兜底，只看底子'>
           <Models />
         </Section>
@@ -83,6 +86,34 @@ function Scores() {
             {[row.base, row.spark, row.lora].map((value, index) => (
               <TableCell key={index} className={cn('tabular-nums', index < 2 && value === Math.max(row.base, row.spark) && 'font-semibold')}>
                 {value}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+function Bases() {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>场景</TableHead>
+          <TableHead>4B 原版</TableHead>
+          <TableHead>Spark 原版</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tidyBases.map(row => (
+          <TableRow key={row.name}>
+            <TableCell>
+              {row.name} <span className='text-muted-foreground'>{row.note}</span>
+            </TableCell>
+            {[row.qwen, row.spark].map((value, index) => (
+              <TableCell key={index} className={cn('tabular-nums', value === Math.min(row.qwen, row.spark) && 'font-semibold')}>
+                {value.toFixed(1)}%
               </TableCell>
             ))}
           </TableRow>
