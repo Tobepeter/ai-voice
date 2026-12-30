@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { VerdictIcon } from '@/components/verdict-icon'
-import { groups, type Group, type SttCase, type SttModel } from '@/data/stt'
+import { groups, sizeVerdicts, type Group, type SizeCase, type SizeVerdict, type SttCase, type SttModel } from '@/data/stt'
 import { sttFamilies, sttSkipped, type SttRow } from '@/data/stt-all'
 import { sttPoints } from '@/data/overview'
 import { useShowcase } from '@/lib/data'
@@ -25,11 +25,15 @@ export function SttPage() {
     <Tabs defaultValue='summary'>
       <TabsList>
         <TabsTrigger value='summary'>结论</TabsTrigger>
+        <TabsTrigger value='size'>0.6B 和 1.7B</TabsTrigger>
         <TabsTrigger value='cases'>逐条听</TabsTrigger>
       </TabsList>
       <TabsContent value='summary' className='grid gap-4'>
         <Summary />
         <PointsCard points={sttPoints} />
+      </TabsContent>
+      <TabsContent value='size'>
+        <SizeCases />
       </TabsContent>
       <TabsContent value='cases'>
         <Cases models={data.models} cases={data.cases} />
@@ -120,6 +124,54 @@ function SttTable(props: { families: typeof sttFamilies; tops?: Record<Key, numb
           ))}
       </TableBody>
     </Table>
+  )
+}
+
+// 真人录音：只列两个模型写得不一样的句子，先看 AI 拿不准的
+function SizeCases() {
+  const { data, missing } = useShowcase<{ total: number; cases: SizeCase[] }>('stt-size')
+  const [verdict, setVerdict] = useState<SizeVerdict>('unsure')
+  if (!data) return <DataState missing={missing} />
+
+  return (
+    <div className='grid gap-4'>
+      <ToggleGroup value={[verdict]} onValueChange={value => value[0] && setVerdict(value[0] as SizeVerdict)} variant='outline'>
+        {sizeVerdicts.map(item => (
+          <ToggleGroupItem key={item.key} value={item.key}>
+            {item.label} {data.cases.filter(row => row.verdict === item.key).length}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Card>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className='w-12' />
+                <TableHead className='w-1/2'>0.6B</TableHead>
+                <TableHead className='w-1/2'>1.7B</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.cases
+                .filter(row => row.verdict === verdict)
+                .map(row => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <PlayButton file={row.audio} />
+                    </TableCell>
+                    {[0, 1].map(side => (
+                      <TableCell key={side} className='whitespace-normal'>
+                        {row.runs.map((run, index) => (run[2] ? <mark key={index}>{run[side]}</mark> : <span key={index}>{run[side]}</span>))}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
 

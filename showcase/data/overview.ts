@@ -45,6 +45,7 @@ export const mediaPicks: Pick[] = [
 ]
 
 export const sttPoints: Point[] = [
+  { lead: '建议换 1.7B', text: '你的 101 条录音里 17 句更好、7 句更差；多占 1.4 GB，慢两到五成' },
   { lead: '日常用 Qwen', text: '中英夹杂最准、静音不编字，比 Nano 快 5 倍；你朗读体验下来也觉得它最好' },
   { lead: '中文要更准才换 Nano', text: '565 个字少错 7 个，但慢、占 6 GB、独立版没带' },
   { lead: 'Whisper 不用', text: '给了中文提示会把英文翻成中文，纯静音全部编出「请不吝点赞订阅」' },

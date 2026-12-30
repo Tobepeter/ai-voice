@@ -5,8 +5,10 @@
 """
 from __future__ import annotations
 
+import difflib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -78,6 +80,7 @@ def stt():
     fair = ROOT / "data/outputs/fair-stt"
     sources = [
         ("qwen", "Qwen3-ASR 0.6B", "本机 MLX，日常首选", lambda: json.loads((ROOT / "data/outputs/priority-stt/qwen.json").read_text())["rows"]),
+        ("qwen17", "Qwen3-ASR 1.7B", "本机 MLX", lambda: [r for r in json.loads((ROOT / "data/outputs/qwen-size/result.json").read_text())["fixed"] if r["model"] == "1.7B"]),
         ("nano", "Fun-ASR-Nano", "本机 CPU，中文质量备用", lambda: rows(fair / "fun-asr-nano--fun-asr-nano-2512--cpu/rows.jsonl")),
         ("sherpa", "SenseVoice INT8", "本机 CPU，极速备用", lambda: rows(fair / "sherpa-onnx--sensevoice-int8-2024-07-17--cpu/rows.jsonl")),
         ("whisper", "Whisper large-v3", "Groq 托管", lambda: rows(ROOT / "data/outputs/groq-fair/whisper-large-v3.jsonl")),
@@ -112,6 +115,33 @@ def stt():
     for model in models:
         model["scores"] = {g: dict(errors=e, total=t) for g, (e, t) in totals[model["key"]].items()}
     return dict(models=models, cases=items)
+
+
+def stt_size():
+    """真人录音：0.6B 和 1.7B 写得不一样的句子，按 judge.json 里的判断分组。录音复制到 data/outputs 下给页面播放"""
+    folder = ROOT / "data/outputs/qwen-size"
+    judge = json.loads((folder / "judge.json").read_text())
+    result = json.loads((folder / "result.json").read_text())["recordings"]
+    (folder / "audio").mkdir(exist_ok=True)
+    plain = lambda text: re.sub(r"[\W_]", "", text).lower()
+    cases = []
+    for row in result:
+        verdict = judge.get(row["id"][:8])
+        if not verdict:
+            continue
+        audio = folder / "audio" / f"{row['id']}.wav"
+        if not audio.is_file():
+            shutil.copyfile(row["audio"], audio)
+        small, large = (row["results"][f"{name}/hot"]["text"].replace("\n", " ") for name in ("0.6B", "1.7B"))
+        # 只差标点、大小写的地方不算不同
+        runs = [[left, right, plain(left) != plain(right)] for left, right in align_chars(small, large)]
+        cases.append(dict(id=row["id"], audio=rel(audio), verdict=verdict, runs=runs))
+    return dict(total=len(result), cases=cases)
+
+
+def align_chars(a, b):
+    """按字比较两段文字，返回 [左边, 右边]"""
+    return [[a[i:j], b[k:m]] for _, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()]
 
 
 def rows(path):
@@ -331,7 +361,7 @@ def sound():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, build in [("stt", stt), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene), ("sound", sound)]:
+    for name, build in [("stt", stt), ("stt-size", stt_size), ("media", media), ("vad", vad), ("tidy", tidy), ("tts-eval", tts_eval), ("tts-ref-length", tts_ref_length), ("tts-gsv", tts_gsv), ("tts-scene", tts_scene), ("sound", sound)]:
         try:
             data = build()
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:

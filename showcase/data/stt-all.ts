@@ -1,7 +1,7 @@
 import type { Verdict } from '@/data/verdict'
 
 // 识别测过的全部配置，同一批 96 条有参考的录音 + 3 条纯静音
-// 数字抄自 data/reports/fair-stt.md（CPU、Metal 两张表和静音出字）、priority-stt.md（Qwen、Apple）、groq-fair（托管 Whisper）
+// 数字抄自 data/reports/fair-stt.md（CPU、Metal 两张表和静音出字）、priority-stt.md（Qwen、Apple）、qwen-size（1.7B）、groq-fair（托管 Whisper）
 // 没测的项写 null，表格里显示「—」
 export type SttRow = {
   name: string
@@ -26,6 +26,10 @@ export const sttFamilies: { name: string; rows: SttRow[] }[] = [
       { name: 'Fun-ASR-Nano', where: '本机 CPU', zh: 1.06, mixed: 10.34, en: 1.18, silence: 2, seconds: 99.7, memory: 6.07, verdict: 'good', why: '中文备用：最准，但慢 5 倍、要 torch' },
       { name: 'SenseVoice INT8（sherpa-onnx）', where: '本机 CPU', zh: 3.72, mixed: 12.11, en: 2.35, silence: 3, seconds: 11.3, memory: 1.08, verdict: 'ok', why: '极速备用：最快最轻，中文错得多些' },
     ],
+  },
+  {
+    name: '候选',
+    rows: [{ name: 'Qwen3-ASR 1.7B 8bit', where: '本机 MLX', zh: 1.42, mixed: 9.84, en: 2.06, silence: 0, seconds: 24.7, memory: 2.68, verdict: 'good', why: '你的录音里明显更准，内存多一倍' }],
   },
   {
     name: '阿里 FunASR 的其他模型',
@@ -119,7 +123,6 @@ export const sttFamilies: { name: string; rows: SttRow[] }[] = [
 
 // 看过资料、没装来测的，和没有比较意义的放在一起
 export const sttSkipped = [
-  { name: 'Qwen3-ASR 1.7B', why: '0.6B 已经够准够快，没必要换大的' },
   { name: 'FireRedASR2 / 2S', why: '只看了资料，本机跑的成本和收益都没证明' },
   { name: 'WhisperX', why: '它的长处是逐字对齐和说话人区分，现在用不上' },
   { name: 'Qwen ForcedAligner', why: '做精确字幕才需要，等有这个需求再说' },
