@@ -62,16 +62,16 @@ export function TidyPage() {
   )
 }
 
-// 在用的、没训练的原版、Spark 原版，每行最好的加粗
+// 两个没训练的原版放一起比，好的加粗；在用的训练过，单独放最后一列
 function Scores() {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>用例</TableHead>
-          <TableHead>4B + LoRA（在用）</TableHead>
           <TableHead>4B 原版</TableHead>
           <TableHead>Spark 原版</TableHead>
+          <TableHead>4B + LoRA（在用）</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -80,8 +80,8 @@ function Scores() {
             <TableCell>
               {row.name} <span className='text-muted-foreground'>{row.total} 条</span>
             </TableCell>
-            {[row.lora, row.base, row.spark].map((value, index) => (
-              <TableCell key={index} className={cn('tabular-nums', value === Math.max(row.lora, row.base, row.spark) && 'font-semibold')}>
+            {[row.base, row.spark, row.lora].map((value, index) => (
+              <TableCell key={index} className={cn('tabular-nums', index < 2 && value === Math.max(row.base, row.spark) && 'font-semibold')}>
                 {value}
               </TableCell>
             ))}

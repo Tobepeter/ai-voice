@@ -1,0 +1,53 @@
+{
+ "qwen3.5-4b-4bit/full": {
+  "cs2w_error": 22.75,
+  "cs2w_exact": 56,
+  "cs2w_total": 300,
+  "cases": 40,
+  "verbose": 16,
+  "request": 10
+ },
+ "spark-x2.6-4b-4bit/full": {
+  "cs2w_error": 24.71,
+  "cs2w_exact": 55,
+  "cs2w_total": 300,
+  "cases": 37,
+  "verbose": 17,
+  "request": 9
+ },
+ "compare/full": {
+  "first_better": 97,
+  "second_better": 66,
+  "same": 137,
+  "diff_ci95": [
+   0.21,
+   4.15
+  ]
+ },
+ "qwen3.5-4b-4bit/neutral": {
+  "cs2w_error": 43.27,
+  "cs2w_exact": 18,
+  "cs2w_total": 300,
+  "cases": 25,
+  "verbose": 8,
+  "request": 2
+ },
+ "spark-x2.6-4b-4bit/neutral": {
+  "cs2w_error": 37.79,
+  "cs2w_exact": 22,
+  "cs2w_total": 300,
+  "cases": 25,
+  "verbose": 10,
+  "request": 3
+ },
+ "compare/neutral": {
+  "first_better": 84,
+  "second_better": 161,
+  "same": 55,
+  "diff_ci95": [
+   -9.82,
+   0.25
+  ]
+ },
+ "untouched": 30.87
+}
