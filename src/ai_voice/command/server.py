@@ -7,11 +7,12 @@ import signal
 import socketserver
 import threading
 import time
-import uuid
 from collections import deque
 from datetime import datetime, timezone
 
 from .engine import Engines
+from .events import EventLog
+from .identifiers import Collision, RecentIDs
 from .rest import open_rest
 from .runtime import (Failure, GROUPS, IDLE_TIMEOUT, MAX_MESSAGE, PORT, PROTOCOL, TASK_TIMEOUT,
                       config, encode, file_lock, initialize, install, paths, targets)
@@ -27,7 +28,9 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = False
     request_queue_size = 16
 
-    def __init__(self, address):
+    def __init__(self, address, events=None):
+        self.ids = RecentIDs()
+        self.events = events
         self.engines = Engines()
         self.busy = threading.Lock()
         self.stopping = threading.Event()
@@ -51,17 +54,13 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.timeout = 0.5
 
     def event(self, name, **fields):
-        print(json.dumps(dict(timestamp=datetime.now(timezone.utc).isoformat(), event=name,
-                              **fields), ensure_ascii=False), flush=True)
+        if self.events:
+            self.events.emit(name, **fields)
 
     def stage(self, stage):
         with self.state_lock:
             if self.task:
                 self.task["stage"] = stage
-                identity = self.task["id"]
-            else:
-                return
-        self.event("task_stage", task_id=identity, stage=stage)
 
     def measure(self, seconds):
         with self.state_lock:
@@ -147,7 +146,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             idle = {group: dict(loaded=on[group], idle_timeout_seconds=self.timeout_of(group),
                                 idle_remaining_seconds=None if task or not on[group] or left[group] is None else round(left[group], 3),
                                 release_pending=group in self.pending_release) for group in GROUPS}
-            return dict(schema_version=1, service="stt", http=dict(self.http), state=state, message=message,
+            return dict(schema_version=1, service="stt", capabilities=dict(verbose=True), http=dict(self.http), state=state, message=message,
                 pid=os.getpid(), busy=self.busy.locked(), waiting=len(self.waiting), models=loaded, groups=idle,
                 stop_after_task=self.stop_after_task, pending_idle_timeout_seconds=self.pending_idle_timeout,
                 build=config()["build"], version=config().get("version"), install=install(), protocol=PROTOCOL,
@@ -165,6 +164,10 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             return self.snapshot()
         if action not in ("stop", "release", "warmup", "transcribe", "tidy"):
             raise Failure("未知命令")
+        if "task_id" in payload:
+            raise Failure("任务编号由后台分配", 2)
+        if "verbose" in payload and (action not in ("transcribe", "tidy") or type(payload["verbose"]) is not bool):
+            raise Failure("仅转写和整理支持布尔值 verbose", 2)
         idle_timeout = payload.get("idle_timeout_seconds")
         if "idle_timeout_seconds" in payload:
             if action != "warmup" or type(idle_timeout) is not int or (idle_timeout != -1 and idle_timeout <= 0):
@@ -205,28 +208,44 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                             idle_timeout_seconds=self.timeout_of(only) if only else self.idle_timeout,
                             pending_idle_timeout_seconds=self.pending_idle_timeout,
                             message="仍在预热，已更新保留请求；完成后重新计时")
-            if not self.enter(wait):
-                raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3, **self.running())
+            start = time.monotonic()
+            try:
+                if not self.enter(wait):
+                    raise Failure("繁忙：已有识别或预热任务，请稍后重试", 3, **self.running())
+            except Failure as error:
+                error.details["queue_seconds"] = round(time.monotonic() - start, 6)
+                self.event("task_rejected", action=action, exit_code=error.code,
+                           queue_seconds=error.details["queue_seconds"])
+                raise
+            queued = round(time.monotonic() - start, 6)
+            try:
+                identity = self.ids.allocate()
+            except Exception as error:
+                self.busy.release()
+                self.turn.notify_all()
+                self.event("task_rejected", action=action, exit_code=1, queue_seconds=queued)
+                message = str(error) if isinstance(error, Collision) else "任务编号生成失败"
+                raise Failure(message, queue_seconds=queued) from error
             self.set_pending(only, idle_timeout)
             if action == "warmup":
                 self.pending_release -= wants
-            self.task = dict(id=uuid.uuid4().hex[:12], action=action, model=payload.get("model"),
+            self.task = dict(id=identity, queue_seconds=queued, action=action, model=payload.get("model"),
                              targets=sorted(wants), tidy_model=variant if "tidy" in wants else None, only=only,
                              stage="preparing", started_at=datetime.now(timezone.utc).isoformat(), clock=time.monotonic())
-            identity = self.task["id"]
+        meta = dict(task_id=identity, queue_seconds=queued)
         try:
-            self.event("task_started", task_id=identity, action=action, model=payload.get("model"))
+            self.engines.progress = self.stage
+            self.engines.measure = self.measure
             try:
-                self.engines.progress = self.stage
-                self.engines.measure = self.measure
                 result = self.engines.execute(payload, time.monotonic() + TASK_TIMEOUT)
-                result["task_id"] = identity
             except Exception as error:
-                self.finish(False, str(error), getattr(error, "code", 1))
-                raise
-            else:
-                result.update(self.finish(True, "任务完成", 0))
-                return result
+                failure = error if isinstance(error, Failure) else Failure("后台任务执行失败")
+                failure.details.update(meta)
+                self.finish(False, "任务执行失败", failure.code, failure.details)
+                raise failure from None
+            result.update(meta)
+            result.update(self.finish(True, "任务完成", 0, result))
+            return result
         finally:
             with self.state_lock:
                 self.used.update(dict.fromkeys(wants, time.monotonic()))
@@ -275,10 +294,12 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.reap(released, "request")
         self.reap(idle, "idle")
 
-    def finish(self, ok, message, code):
+    def finish(self, ok, message, code, data):
         with self.state_lock:
             task = dict(self.task)
             task["elapsed_seconds"] = round(time.monotonic() - task.pop("clock"), 3)
+            if not ok:
+                data.update(stage=task["stage"], elapsed_seconds=task["elapsed_seconds"])
             task.update(ok=ok, message=message, exit_code=code, finished_at=datetime.now(timezone.utc).isoformat())
             self.last_task = task
             if ok and task.get("audio_seconds", 0) >= SAMPLE_SECONDS:
@@ -296,8 +317,15 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             if task["action"] == "warmup":
                 result.update(accepted=True, ready=ok and not self.stopping.is_set(),
                               idle_timeout_seconds=self.timeout_of(task["only"]) if task["only"] else self.idle_timeout)
+        # 只记录内部阶段、计时和数值诊断，绝不展开请求、识别结果、路径或异常原文
+        timing = {k: data[k] for k in ("queue_seconds", "server_seconds", "seconds", "decode_seconds") if k in data}
+        if "tidy" in data:
+            timing["tidy_seconds"] = data["tidy"].get("seconds")
+        if "diagnostics" in data:
+            timing["diagnostics"] = data["diagnostics"]
         self.event("task_succeeded" if ok else "task_failed", task_id=task["id"],
-                   elapsed_seconds=task["elapsed_seconds"], exit_code=code, message=message)
+                   action=task["action"], stage=task["stage"], elapsed_seconds=task["elapsed_seconds"],
+                   exit_code=code, **timing)
         return result
 
 
@@ -326,13 +354,13 @@ def main(port=PORT, idle_timeout=None):
     initialize()
     address = paths()[1] / "daemon.sock"
     # Held only by the daemon; a stale pathname can never replace a live owner.
-    with file_lock(paths()[1] / "owner.lock"):
+    with file_lock(paths()[1] / "owner.lock"), EventLog(paths()[1] / "daemon.log") as events:
         address.unlink(missing_ok=True)
-        server = Server(str(address))
+        server = Server(str(address), events)
         if idle_timeout is not None:
             server.idle_timeout = idle_timeout
         rest = open_rest(server, port)
-        server.event("daemon_started", pid=os.getpid(), build=config()["build"], http=server.http)
+        server.event("daemon_started", pid=os.getpid(), build=config()["build"], port=server.http["port"])
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: server.stopping.set())
         try:

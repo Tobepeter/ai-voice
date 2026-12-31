@@ -138,7 +138,7 @@ def chosen(value):
     return list(dict.fromkeys(names))
 
 
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 BUNDLE_ENV = ".temp/build/stt-env"
 BUNDLE_NAME = f"stt-{VERSION}-macos-arm64"
 INSTALL = Path.home() / ".local/share/stt"

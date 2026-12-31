@@ -7,6 +7,8 @@ import os
 import sys
 import time
 
+from .performance import measure
+
 
 @contextlib.contextmanager
 def quiet_output(enabled):
@@ -35,18 +37,19 @@ def tidy_loop():
     from .postprocess import Tidy
     tidy = Tidy()
     for line in sys.stdin:
+        response = {}
         try:
             request = json.loads(line)
-            with contextlib.redirect_stdout(sys.stderr):
+            with measure(request, response) as options, contextlib.redirect_stdout(sys.stderr):
                 if request["action"] == "warmup":
                     result = tidy.warmup(request.get("variant", "lora"))
                 elif request["action"] == "screen_fix":
                     result = tidy.screen_fix(request["text"], request["screen"], request.get("variant", "lora"))
                 else:
-                    result = tidy.tidy(request["text"], request.get("variant", "lora"))
-            response = dict(ok=True, result=result)
+                    result = tidy.tidy(request["text"], request.get("variant", "lora"), **options)
+            response.update(ok=True, result=result)
         except Exception as error:
-            response = dict(ok=False, error=f"{type(error).__name__}: {error}")
+            response.update(ok=False, error=f"整理失败（{type(error).__name__}）")
         print(json.dumps(response, ensure_ascii=False), flush=True)
         tidy.settle()
 
@@ -66,9 +69,11 @@ def main(name):
     ready = False
     for line in sys.stdin:
         request = None
+        response = {}
         try:
             request = json.loads(line)
-            with quiet_output(bool(request.get('system_prompt'))), contextlib.redirect_stdout(sys.stderr):
+            with measure(request, response) as options, quiet_output(bool(request.get('system_prompt'))), \
+                    contextlib.redirect_stdout(sys.stderr):
                 action = request["action"]
                 if action == "prepare":
                     result = worker.prepare(request["audio"], request.get("start", 0), request.get("final", True))
@@ -82,7 +87,7 @@ def main(name):
                     result["already_ready"] = False
                 else:
                     result = worker.recognize(request["audio"], request["bounds"], request.get("hotwords"),
-                                              request.get('system_prompt'), hotword_mode="bias")
+                                              request.get('system_prompt'), hotword_mode="bias", **options)
                     if not result.get("skipped"):
                         ready = True
                     started = time.perf_counter()
@@ -91,16 +96,12 @@ def main(name):
                         result["text_raw"] = result["text"]
                         result["text"] = OpenCC("t2s").convert(result["text"])
                     result["simplification_seconds"] = time.perf_counter() - started
-            response = dict(ok=True, result=result)
+            response.update(ok=True, result=result)
         except Exception as error:
             private = isinstance(request, dict) and request.get('system_prompt')
-            if not private:
-                # 调用栈写进后台日志（stderr），排查时看 stt logs；带提示词的不写，免得内容进日志
-                import traceback
-                traceback.print_exc(file=sys.stderr)
             message = ('带提示词的转写失败；异常详情已隐藏，请检查环境或尝试不带提示词转写'
-                       if private else f"{type(error).__name__}: {error}")
-            response = dict(ok=False, error=message)
+                       if private else f"识别失败（{type(error).__name__}）")
+            response.update(ok=False, error=message)
         finally:
             request = None
             line = None

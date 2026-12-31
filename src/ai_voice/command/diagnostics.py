@@ -13,7 +13,7 @@ def info():
     settings = config()
     return dict(schema_version=1, version=settings.get('version', '0.1.0'), build=settings['build'],
         packaging='pyinstaller' if bundled() else 'zipapp', default_model=catalog.DEFAULT, models=models(),
-        capabilities=dict(context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
+        capabilities=dict(verbose=True, context_stdin=dict(schema_version=1, local_only=True, models=['qwen']),
                           system_prompt=dict(local_only=True, models=['qwen']),
                           screen_fix=dict(local_only=True, requires=['tidy', 'context_stdin'],
                                           available=bool((config().get('postprocess') or {}).get('screen')))),

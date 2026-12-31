@@ -99,7 +99,7 @@ class DiagnosticsTest(unittest.TestCase):
                 self.assertIsNone(value['task'])
                 self.assertEqual(value['last_task']['id'], identity)
                 self.assertFalse(value['last_task']['ok'])
-                self.assertEqual(value['last_task']['message'], 'missing dependency')
+                self.assertEqual(value['last_task']['message'], '任务执行失败')
                 daemon.engines.execute = lambda *args: {'text': 'hello'}
                 result = daemon.dispatch(dict(action='transcribe', model='qwen', protocol=1))
                 self.assertEqual(daemon.snapshot()['last_task']['id'], result['task_id'])

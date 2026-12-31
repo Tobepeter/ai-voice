@@ -36,8 +36,9 @@ class Bias:
         self.head_ids = None
         self.reset()
 
-    def reset(self):
+    def reset(self, changes=None):
         """每段识别前清空：forced 记每个输出位置是不是被加分改了选择，found 记写完的热词"""
+        self.changes = changes
         self.top = None
         self.forced = []
         self.found = []
@@ -63,6 +64,7 @@ class Bias:
         if not follow and not heads:
             return logits
         self.top = int(mx.argmax(logits, axis=-1).item())
+        original = logits
         if heads:
             if self.head_ids is None:
                 self.head_ids = mx.array(sorted(self.heads))
@@ -70,6 +72,15 @@ class Bias:
         if follow:
             extra = [self.cont - self.start if heads and t in self.heads else self.cont for t in follow]
             logits = logits.at[:, mx.array(list(follow))].add(mx.array(extra, dtype=logits.dtype))
+        if self.changes is not None and len(self.changes) < 8:
+            # 只观察加分使第一名变化的步，不保留词或 token 编号
+            winner = int(mx.argmax(logits, axis=-1).item())
+            if winner != self.top:
+                before, after = original[0], logits[0]
+                self.changes.append(dict(position=len(gen),
+                    rank_before=int(mx.sum(before > before[winner]).item()) + 1, rank_after=1,
+                    probability_before=float(mx.softmax(before)[winner].item()),
+                    probability_after=float(mx.softmax(after)[winner].item())))
         return logits
 
     def words(self):

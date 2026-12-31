@@ -22,18 +22,18 @@ def ensure_server(port=None, idle_timeout=None):
         # Only a built archive is a supported launch entry.
         if not bundled() and not str(Path(sys.argv[0]).resolve()).endswith("/stt"):
             raise Failure("请使用构建后的 stt 命令")
-        with (paths()[1] / "daemon.log").open("wb") as log:
-            process = subprocess.Popen(
-                [*launcher(), "_daemon", str(port or PORT), *([] if idle_timeout is None else [str(idle_timeout)])],
-                start_new_session=True,
-                stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=paths()[1],
-            )
+        # 业务日志由后台独占写入，第三方原始输出只在前台运行时留在终端
+        process = subprocess.Popen(
+            [*launcher(), "_daemon", str(port or PORT), *([] if idle_timeout is None else [str(idle_timeout)])],
+            start_new_session=True, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=paths()[1],
+        )
         end = time.monotonic() + 8
         while time.monotonic() < end:
             if probe():
                 return
             if process.poll() is not None:
-                raise Failure(f"后台启动失败，见 {paths()[1] / 'daemon.log'}")
+                raise Failure("后台启动失败，可用 stt serve --foreground 查看启动错误")
             time.sleep(0.05)
         process.terminate()
         try:
@@ -104,6 +104,7 @@ def parser():
             sub.add_argument("--from", dest="start", type=float, metavar="SECONDS",
                              help="边录边转：从第几秒接着看（上次返回的 done_until，第一次传 0），只识别已经说完的段；仅 WAV")
             sub.add_argument("--final", action="store_true", help="边录边转的最后一次：录音已结束，剩下的全部识别；要和 --from 一起用")
+            sub.add_argument("--verbose", action="store_true", help="采集额外的性能诊断，配合 --json 查看")
             add_rules(sub)
         else:
             sub.add_argument("--idle-timeout", type=int, metavar="SECONDS",
@@ -124,6 +125,7 @@ def parser():
     tidy.add_argument("--tidy-model", choices=["lora", "base"], default="lora", help="整理模型：lora（默认）或 base")
     tidy.add_argument("--context-stdin", action="store_true", help="从 stdin 读取屏幕上下文 JSON（v1），整理前先借屏幕纠正听错的词；此时 TEXT 必须写在参数里")
     tidy.add_argument("--hotword", action="append", default=[], help="英文词表，规则层按它统一写法，可重复指定")
+    tidy.add_argument("--verbose", action="store_true", help="采集额外的性能诊断，配合 --json 查看")
     add_rules(tidy)
     tidy.add_argument("--json", action="store_true", help="输出 JSON，包含分项耗时")
     rule = commands.add_parser("rules", help="只套用规则层（不启动后台）", description="对一段文字套用规则层；省略 TEXT 时从 stdin 读取")
@@ -262,6 +264,8 @@ def main():
             if args.context_stdin and args.text is None:
                 raise Failure("--context-stdin 占用了 stdin，要整理的文字请写在参数里", 2)
             payload = dict(action="tidy", text=read_text(args.text), tidy_model=args.tidy_model)
+            if args.verbose:
+                payload["verbose"] = True
             add_rules_payload(args, payload, list(dict.fromkeys(args.hotword)))
             if args.context_stdin:
                 from .prompts import read_context
@@ -288,6 +292,8 @@ def main():
             if args.model == "sherpa" and words:
                 raise Failure("sherpa 不支持热词")
             payload.update(audio=str(audio), hotwords=words, raw=args.raw)
+            if args.verbose:
+                payload["verbose"] = True
             add_rules_payload(args, payload, words)
             stream = stream_options(args.start, args.final)
             if stream:
@@ -319,8 +325,13 @@ def main():
             ready = [payload["model"]] * (args.only != "tidy") + ["整理模型"] * ("tidy" in result and not skipped)
             print(f"{' 和'.join(ready)} 已就绪 · 本次 {result['total_seconds']:.2f} 秒" + (f"；整理模型跳过：{result['tidy']['reason']}" if skipped else ""))
     except (Failure, OSError, ValueError) as error:
-        wait = getattr(error, "details", {}).get("retry_after_seconds")
-        print(f"stt: {error}" + (f"，预计约 {wait} 秒后空闲" if wait else ""), file=sys.stderr)
+        details = getattr(error, "details", {})
+        wait = details.get("retry_after_seconds")
+        if getattr(args, "json", False) and args.command in ("transcribe", "tidy"):
+            print(json.dumps(dict(error=str(error), code=getattr(error, "code", 1), **details), ensure_ascii=False), file=sys.stderr)
+        else:
+            suffix = f"，任务 {details['task_id']}" if "task_id" in details else ""
+            print(f"stt: {error}" + suffix + (f"，预计约 {wait} 秒后空闲" if wait else ""), file=sys.stderr)
         sys.exit(getattr(error, "code", 1))
     except KeyboardInterrupt:
         print("stt: 已断开等待；后台任务会完成或超时", file=sys.stderr)

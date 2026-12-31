@@ -116,6 +116,14 @@ class RestTest(unittest.TestCase):
             result = self.call("POST", "/v1/transcribe", dict(audio="/a.wav"))
             self.assertEqual((result[0], result[1]["code"]), (status, code))
 
+    def test_verbose_and_error_task_metadata(self):
+        self.owner.error = Failure("任务失败", 4, task_id="abc12345", queue_seconds=0.2, stage="tidy",
+                                   elapsed_seconds=1.5, diagnostics=dict(calls=[]))
+        status, body = self.call("POST", "/v1/tidy", dict(text="test", verbose=True))
+        self.assertIs(self.owner.payloads[-1]["verbose"], True)
+        self.assertEqual(status, 504)
+        self.assertEqual(body, dict(error="任务失败", code=4, **self.owner.error.details))
+
     def test_busy_reply_says_how_long(self):
         self.owner.error = Failure("繁忙", 3, retry_after_seconds=65, task=dict(action="transcribe", audio_seconds=3713))
         status, body = self.call("POST", "/v1/transcribe", dict(audio="/a.wav"))[:2]

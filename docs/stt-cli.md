@@ -213,8 +213,8 @@ stt serve --idle-timeout 900   # 新启动后台的空闲保留秒数，默认 -
 | 接口 | 字段 |
 |---|---|
 | `GET /v1/status` | 同 `stt status`，多 `service: "stt"`、`http` |
-| `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名）、`wait_seconds` |
-| `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model`、`wait_seconds` |
+| `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名）、`wait_seconds`、`verbose` |
+| `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model`、`wait_seconds`、`verbose` |
 | `POST /v1/warmup` | `only`、`model`、`tidy`、`tidy_model`、`idle_timeout_seconds` |
 | `POST /v1/release` | `only` |
 
@@ -224,7 +224,8 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 ```
 
 - 请求都是 JSON，`Content-Type: application/json`，最大 8 MB，未知字段返回 400
-- 成功时返回内容和 CLI 的 `--json` 一样；`from` / `final` 的用法见上面的「边录边转」
+- 成功时返回和 CLI 相同的服务端字段，CLI 另算 `total_seconds`。边录边转见上文
+- 发送 `verbose` 前检查 `GET /v1/status` 的 `capabilities.verbose` 是否为 `true`。旧后台不认识这个字段，即使值为 `false` 也会拒绝，未启用时建议省略
 - URL 不走代理，最大 200 MB，下载到任务临时目录，任务结束删除
 - HTTP 来的音频只放行 wav、mp3、m4a、flac、ogg、aac，不让 FFmpeg 按播放列表读别的文件
 - 错误返回 `{"error": "原因", "code": 数字}`：参数错 400，Host / Origin 不对 403，繁忙或正在退出 503，超时 504，其他 500
@@ -233,6 +234,22 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 - 有人在等时，不带 `wait_seconds` 的新请求会被拒绝，不能插队。循环发请求的脚本要自己带上 `wait_seconds` 或处理繁忙
 - 共用一个后台，`stt stop`、空闲退出时间、重新构建都对两边生效；重新构建后要 `stt stop`，否则 HTTP 继续跑旧代码
 - `--rules` 现在在后台执行，CLI 的结果不变
+
+### 任务编号与性能采样（0.1.5 起）
+
+后台独立分配 8 位随机小写 Base36 编号，拒绝外部指定 `task_id`。只检查本进程最近 1 万个编号，仅冲突时换号，含首次最多 3 次。重启后不保留，查历史时结合时间。一次录音可以有多次识别、重试和独立整理，调用方自行关联每次返回的编号
+
+- 已分配编号的任务成功、失败均返回 `task_id` 和 `queue_seconds`。执行失败另有 `stage` 和 `elapsed_seconds`。入队前校验失败、繁忙拒绝、排队超时没有任务号，排队超时仍有等待时间
+- `queue_seconds` 只算服务端等执行权的时间，`server_seconds` 是执行耗时，识别的 `seconds` 和整理的 `seconds` 分别为各自模型阶段耗时。客户端自行记录请求往返时间
+- `stt transcribe audio.wav --verbose --json` 和 `stt tidy "测试文字" --verbose --json` 可查看采样明细。单用 `--verbose` 仍只输出文字，单用 `--json` 不增加采集。转写和整理的 JSON 模式出错时，错误对象写到 stderr，退出码不变
+- HTTP 可选布尔字段 `verbose`，默认关闭。调用方可在录音开始时抽一次，后续分段、结束、重试和独立整理沿用，不传录音编号。后台不再抽样，不为失败补跑。原有切段、热词 `forced`、规则、整理统计和内存峰值字段不受影响
+
+采样时返回 `diagnostics.calls`，按进程调用顺序排列。失败时保留已获得的部分，字段可能缺失
+
+- 每次调用包含阶段 `action`、进程是否复用、请求和响应字节数、编码、发送、等待读取、解析、进程内处理耗时。`wait_read_seconds` 包含模型处理和等待回包，不能当纯通信耗时，也不要与 `work_seconds` 相加
+- `before` 和 `after` 是进程累计 CPU 时间、进程历史内存峰值和可读到的 MLX 活跃及缓存内存快照，不测 GPU 利用率
+- `action=recognize` 的 `segments` 按顺序最多统计 128 段。Qwen 的 `generations` 分次列出首个生成 token 耗时、总耗时、token 数和平均速度。热词加分使第一名变化时，`bias_changes` 每段最多记录 8 个位置的排名和概率变化，不记词和 token 编号
+- `tidy` 的 `chunks` 最多列 128 块的耗时、重试和回退标记，`generations` 最多列 256 次生成。详细采样可能增加耗时
 
 ### 几份 stt 共用一个后台
 
@@ -364,9 +381,9 @@ warmup 的 JSON 返回这次设置对应的 `idle_timeout_seconds`。status 顶�
 
 `stt info` 输出版本、构建标识、包装形式（`pyinstaller` 独立版 / `zipapp` 开发版）、默认模型、这个构建带的模型及 Python、FFmpeg、Socket、缓存、日志路径和模型缓存目录（`paths.model_caches`）；不进行依赖检查，检查请用 check
 
-`stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。日志文本混有第三方库输出和本程序 JSON 事件，不能把每行都当 JSON 解析
+`stt logs` 默认文本，`--tail N` 限制 1～1000 行，`--json` 返回 schema_version、ok、exists、path、message、lines、truncated，`--path` 只输出日志路径。读取最多末尾 256 KiB，不自动持续跟随；日志不存在是正常状态（exists=false），读取失败退出 1。升级前保留的旧行可能混有第三方输出
 
-后台增加 daemon_started、daemon_stopped、stop_requested、models_released（`reason` 是 `request` 或 `idle`）、warmup_updated、task_started、task_stage、task_succeeded、task_failed 事件，带 UTC 时间和适用的 task_id。正常转写文本和热词不写入事件日志，错误信息可能含本地路径。日志仍是每次后台启动覆盖，不是永久任务历史；读取有大小上限不代表文件有自动轮转
+0.1.5 起，后台通过有界队列交给单个写线程追加 JSON 行。单文件 5 MiB，保留上一份 `daemon.log.1`。正常退出排空队列，积压满 2048 条时丢弃新事件。后台模式不持久化第三方标准输出和错误流，前台模式可在终端排查。每个执行任务只写一条 `task_succeeded` 或 `task_failed`，包含任务号、阶段、耗时、退出码及可选的采样明细。排队拒绝写 `task_rejected`。保留启动、停止、释放和预热更新事件。业务事件不记录录音路径、正文、热词或原始异常信息
 
 ## 托管目录
 
@@ -377,7 +394,7 @@ warmup 的 JSON 返回这次设置对应的 `idle_timeout_seconds`。status 顶�
 
 没有 `--work-dir`，没有 `temp-new`。应用自行命名和写音频，CLI 不处理重名，也不登记文件的录音/使用生命周期。`stt clean` 无条件清空 `tmp/` 内容，可能影响同时正在使用这些文件的请求，由应用协调；清理不跟随符号链接删除外部目标，不碰 run、模型缓存或外部传入文件
 
-普通转写不持久保存录音或结果。内部转码文件放 run 下独立临时目录，正常完成或异常返回时删除；强制杀死后台可能留下内部临时文件。后台日志 `run/daemon.log` 每次启动覆盖，不包含正常识别的文字输出
+普通转写不持久保存录音或结果。内部转码文件放 run 下独立临时目录，正常完成或异常返回时删除；强制杀死后台可能留下内部临时文件。后台日志 `run/daemon.log` 按大小轮转，不包含正常识别的文字输出
 
 ## 本机验证（2026-10-30）
 

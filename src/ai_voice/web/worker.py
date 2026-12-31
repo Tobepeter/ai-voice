@@ -31,6 +31,37 @@ def split(samples, begin, end, rate):
     return list(zip(cuts, cuts[1:] + [end]))
 
 
+def generate(model, chunk, metrics, **kwargs):
+    """只在采样时观察 Qwen 原生成器首次产出的 token，保持原解码路径。"""
+    if metrics is None:
+        return model.generate(chunk, **kwargs).text
+    run = {}
+    metrics["generations"].append(run)
+    stream = getattr(model, "stream_generate", None)
+    started = time.perf_counter()
+
+    def measured(*args, **options):
+        for pair in stream(*args, **options):
+            if "first_token_seconds" not in run:
+                run["first_token_seconds"] = time.perf_counter() - started
+            yield pair
+
+    # 模型进程串行工作，只覆盖这个实例，异常时也还原
+    owner = getattr(stream, "__self__", model)  # mlx_audio.Model 把方法转给内部 ASR 实例
+    observe = stream is not None and "stream_generate" not in vars(owner)
+    if observe:
+        vars(owner)["stream_generate"] = measured
+    try:
+        output = model.generate(chunk, **kwargs)
+    finally:
+        if observe:
+            del vars(owner)["stream_generate"]
+    elapsed = time.perf_counter() - started
+    count = getattr(output, "generation_tokens", None)
+    run.update(seconds=elapsed, tokens=count, tokens_per_second=count / elapsed if count and elapsed else None)
+    return output.text
+
+
 class Worker:
     def __init__(self, name, local_only=False):
         self.name = name
@@ -95,13 +126,15 @@ class Worker:
         return dict(bounds=bounds, duration=len(samples) / rate, done_until=done / rate,
                     vad_seconds=time.perf_counter() - started, load_seconds=loaded)
 
-    def recognize(self, audio, bounds, hotwords=None, system_prompt=None, hotword_mode="prompt"):
+    def recognize(self, audio, bounds, hotwords=None, system_prompt=None, hotword_mode="prompt", metrics=None):
         """hotword_mode 为 bias 时，Qwen 的热词走解码时加分（stt 用），否则拼进提示词（对比页用）"""
         hotwords = list(hotwords or []) if self.name in ("qwen", "nano") else []
         bias_words = hotwords if self.name == "qwen" and hotword_mode == "bias" else []
         if bias_words:
             hotwords = []
         import soundfile as sf
+        if metrics is not None:
+            metrics["segments"] = []
         if not bounds:
             return dict(text="", seconds=0, load_seconds=0, segments=[], skipped=True, applied_hotwords=[])
         started = time.perf_counter()
@@ -135,24 +168,30 @@ class Worker:
         written, fallback = [], []
         started = time.perf_counter()
         for index, (begin, end) in enumerate(bounds):
+            detail = None
+            if metrics is not None and index < 128:
+                detail = dict(index=index, generations=[])
+                metrics["segments"].append(detail)
+                segment_start = time.perf_counter()
             chunk = samples[begin:end]
             if self.name == "qwen":
                 import mlx.core as mx
                 text = None
                 if bias:
                     from .bias import installed, runaway
-                    bias.reset()
+                    changes = None if detail is None else detail.setdefault("bias_changes", [])
+                    bias.reset(changes)
                     seconds = (end - begin) / rate
                     with installed(bias):
-                        text = self.model.generate(chunk, max_tokens=min(512, int(seconds * 15) + 40), temperature=0,
-                                                   repetition_penalty=1.0, **prompt_args).text
+                        text = generate(self.model, chunk, detail, max_tokens=min(512, int(seconds * 15) + 40), temperature=0,
+                                                   repetition_penalty=1.0, **prompt_args)
                     if runaway(text, seconds):
                         fallback.append(index)
                         text = None
                     else:
                         written += [dict(w, segment=index) for w in bias.words()]
                 if text is None:
-                    text = self.model.generate(chunk, max_tokens=512, temperature=0, hotwords=hotwords, **prompt_args).text
+                    text = generate(self.model, chunk, detail, max_tokens=512, temperature=0, hotwords=hotwords, **prompt_args)
                 mx.synchronize()
             elif self.name == "nano":
                 import torch
@@ -165,6 +204,8 @@ class Worker:
                 stream.accept_waveform(rate, chunk)
                 self.model.decode_stream(stream)
                 text = stream.result.text
+            if detail is not None:
+                detail["seconds"] = time.perf_counter() - segment_start
             segments.append(dict(start=begin / rate, end=end / rate, text=text.strip()))
         result = dict(text="\n".join(x["text"] for x in segments), segments=segments, applied_hotwords=hotwords,
                       prompt_used=bool(prompt_args),

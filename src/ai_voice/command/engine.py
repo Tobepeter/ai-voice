@@ -53,6 +53,7 @@ def check_model(model):
 class Engines:
     def __init__(self):
         self.workers = {}
+        self.diagnostics = None
         self.ready = set()
         self.progress = lambda stage: None
         self.measure = lambda seconds: None
@@ -87,7 +88,15 @@ class Engines:
             self.discard(name)
 
     def call(self, name, payload, deadline):
+        entry = None
+        if self.diagnostics is not None:
+            started = time.perf_counter()
+            entry = dict(action=payload["action"], worker=name, reused=name in self.workers)
+            self.diagnostics["calls"].append(entry)
+            payload = dict(payload, verbose=True)
         data = encode(payload)
+        if entry is not None:
+            entry.update(request_bytes=len(data), encode_seconds=time.perf_counter() - started)
         if len(data) > MAX_MESSAGE:
             raise Failure("模型请求过大")
         if name not in self.workers:
@@ -97,7 +106,7 @@ class Engines:
             if name == "tidy" and env.get("STT_TIDY_WIRED") != "0":
                 # GPU 闲 2 秒左右，macOS 就会放掉锁住的内存，要 MLX 定时续锁，见 postprocess.py 的 hold
                 env["MLX_METAL_RESIDENCY_REFRESH_INTERVAL_MS"] = "1000"
-            # Worker stderr follows the daemon log, never the CLI text output.
+            # 第三方 stderr 沿用后台的输出设置，不进入业务事件。
             self.workers[name] = subprocess.Popen(
                 [*command, "_worker", name],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, env=env,
@@ -108,6 +117,8 @@ class Engines:
             # Nonblocking writes share the response deadline and retry partial writes.
             fd = process.stdin.fileno()
             os.set_blocking(fd, False)
+            if entry is not None:
+                sending = time.perf_counter()
             pending = memoryview(data)
             while pending:
                 remaining = deadline - time.monotonic()
@@ -120,6 +131,9 @@ class Engines:
                 if written <= 0:
                     raise Failure("模型请求管道已关闭")
                 pending = pending[written:]
+            if entry is not None:
+                sent = time.perf_counter()
+                entry["send_seconds"] = sent - sending
             result = bytearray()
             while b"\n" not in result:
                 remaining = deadline - time.monotonic()
@@ -127,11 +141,16 @@ class Engines:
                     raise Failure("识别/预热超时，模型进程已回收", 4)
                 part = os.read(process.stdout.fileno(), 65536)
                 if not part:
-                    raise Failure(f"{name} 进程退出；请检查依赖，见 {paths()[1] / 'daemon.log'}")
+                    raise Failure(f"{name} 进程退出，请用 stt check 检查依赖")
                 result.extend(part)
                 if len(result) > MAX_MESSAGE:
                     raise Failure("模型响应过大")
+            if entry is not None:
+                received = time.perf_counter()
+                entry.update(response_bytes=len(result), wait_read_seconds=received - sent)
             response = json.loads(result.split(b"\n", 1)[0])
+            if entry is not None:
+                entry.update(parse_seconds=time.perf_counter() - received, **response.get("metrics", {}))
             if not response["ok"]:
                 raise Failure(response["error"])
             if payload["action"] != "prepare" and not response["result"].get("skipped"):
@@ -186,6 +205,23 @@ class Engines:
         return result
 
     def execute(self, payload, deadline):
+        # 后台一次只有一个任务。复用 worker 时不跨任务保留诊断开关或明细。
+        if not payload.get("verbose"):
+            return self.run(payload, deadline)
+        self.diagnostics = dict(calls=[])
+        try:
+            result = self.run(payload, deadline)
+            result["diagnostics"] = self.diagnostics
+            return result
+        except Failure as error:
+            error.details["diagnostics"] = self.diagnostics
+            raise
+        except Exception as error:
+            raise Failure("后台任务执行失败", diagnostics=self.diagnostics) from error
+        finally:
+            self.diagnostics = None
+
+    def run(self, payload, deadline):
         variant = payload.get("tidy_model", "lora")
         if payload.get("action") == "warmup":
             return self.warmup(payload, variant, deadline)

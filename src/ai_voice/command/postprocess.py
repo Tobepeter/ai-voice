@@ -133,7 +133,7 @@ class Tidy:
             return dict(text=text, used=False, reason="unavailable", changes=[], rejected=0, seconds=0)
         return dict(fixer.fix(screen, text), used=True, reason=None)
 
-    def tidy(self, text, variant):
+    def tidy(self, text, variant, metrics=None):
         started = time.perf_counter()
         load = 0 if variant in self.cleaners else None
         cleaner = self.cleaner(variant)
@@ -141,6 +141,12 @@ class Tidy:
             load = time.perf_counter() - started
         if not text.strip():
             return dict(text=text, variant=variant, chunks=0, retried=0, fallback=0, load_seconds=load, seconds=0)
-        result = cleaner.clean(text.strip())
+        if metrics is None:
+            result = cleaner.clean(text.strip())
+        else:
+            metrics["generations"] = []
+            result = cleaner.clean(text.strip(), generations=metrics["generations"])
+            metrics["chunks"] = [dict(seconds=t, retried=r, fallback=f) for t, r, f in
+                                 zip(result["chunk_seconds"][:128], result["retried"], result["fallback"])]
         return dict(text=result["output"], variant=variant, chunks=len(result["chunks"]), retried=sum(result["retried"]),
                     fallback=sum(result["fallback"]), load_seconds=load, seconds=result["total"])

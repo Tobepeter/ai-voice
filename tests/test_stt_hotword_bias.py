@@ -70,6 +70,18 @@ class BiasTest(unittest.TestCase):
         step(self.bias, [5, 6])
         self.assertEqual(self.bias.words(), [dict(word="REPL", forced=False)])
 
+    def test_verbose_scores_keep_logits_and_forced_markers(self):
+        def run(changes):
+            self.bias.reset(changes)
+            scores = [step(self.bias, [], top=1), step(self.bias, [1], top=4), step(self.bias, [1, 2])]
+            return scores, self.bias.words()
+        changes = []
+        self.assertEqual(run(changes), run(None))
+        self.assertTrue(changes)
+        self.assertGreater(changes[0]["rank_before"], changes[0]["rank_after"])
+        self.assertGreater(changes[0]["probability_after"], changes[0]["probability_before"])
+        self.assertNotIn("Claude", str(changes))
+
     def test_ignores_prompt_before_transcript(self):
         logits = mx.zeros((1, 16))
         self.assertIs(self.bias(mx.array([0, 1, 2]), logits), logits)

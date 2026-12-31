@@ -177,7 +177,7 @@ def request(payload, timeout=TASK_TIMEOUT + 10):
         response = receive(sock)
     if not response.get("ok"):
         raise Failure(response.get("error", "后台错误"), response.get("code", 1),
-                      **{key: response[key] for key in ("retry_after_seconds", "task") if key in response})
+                      **{key: response[key] for key in ("retry_after_seconds", "task", "task_id", "queue_seconds", "stage", "elapsed_seconds", "diagnostics") if key in response})
     return response["result"]
 
 
