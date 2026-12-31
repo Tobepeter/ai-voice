@@ -26,8 +26,8 @@ def rules(value):
 
 FIELDS = {
     "/v1/transcribe": dict(audio=str, **{"from": number}, final=bool, hotwords=words, system_prompt=str, context=dict,
-                           raw=bool, model=str, tidy=bool, tidy_model=str, rules=rules),
-    "/v1/tidy": dict(text=str, context=dict, hotwords=words, rules=rules, tidy_model=str),
+                           raw=bool, model=str, tidy=bool, tidy_model=str, rules=rules, wait_seconds=number),
+    "/v1/tidy": dict(text=str, context=dict, hotwords=words, rules=rules, tidy_model=str, wait_seconds=number),
     "/v1/warmup": dict(only=str, model=str, tidy=bool, tidy_model=str, idle_timeout_seconds=int),
     "/v1/release": dict(only=str),
 }
@@ -85,6 +85,8 @@ def build(path, body):
         payload["context"] = body["context"]
         if path == "/v1/transcribe":
             payload["context_requested"] = True
+    if "wait_seconds" in body:
+        payload["wait_seconds"] = body["wait_seconds"]
     add_rules(payload, body)
     return payload
 

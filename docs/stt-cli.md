@@ -192,7 +192,7 @@ stt warmup                            # 默认识别和整理一起预热
 - `--json` 时，`text` 是最终结果，`text_asr` 是识别原文；`tidy` 里有整理模型、块数、追问重来和退回原文的块数、耗时；`rules` 里有开启和实际生效的规则组；做了屏幕纠错时多一个 `screen_fix`：`used`、`reason`（MLX 环境缺 pypinyin 时为 `unavailable`，跳过纠错、照常整理）、`changes`（改了哪些词，`from` / `to`）、`rejected`（读音对不上被退回的处数）、`seconds`，不含屏幕原文
 - 整理模型在后台单独的 `tidy` 子进程里运行，用 MLX 环境，按需加载，单独计时、单独释放；`stt status` 的 `models` 里能看到 `tidy`
 - 整理模型加载着就一直锁在内存里（约 3 GB），免得闲久了被系统换出去、下次第一句要等 10 秒左右；释放后马上归还。怀疑它有问题时，用环境变量 `STT_TIDY_WIRED=0` 启动后台可以关掉
-- 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」
+- 后台同一时间只做一件事：别的程序正在用 stt 转写时，整理请求会和识别一样返回「繁忙」；HTTP 可以用 `wait_seconds` 等一会儿，见下面的「本机 HTTP」
 - 构建时会把整理流程的代码、提示词、规则配置和 LoRA 快照到 `dist/stt-postprocess/`，4B 模型只记路径；研究代码之后再改，不影响已构建的 `stt`，要更新就重新构建。缺少 4B 模型、LoRA 或 MLX 环境里的 mlx-lm 时构建照常完成，只是 `--tidy` 会报错；规则层不依赖它们。屏幕纠错的读音校验要用 MLX 环境里的 pypinyin，缺了构建时会提示，之后只跳过屏幕纠错。`stt info` 的 `capabilities.screen_fix.available` 说明这个构建能不能做屏幕纠错
 
 ## 本机 HTTP
@@ -213,8 +213,8 @@ stt serve --idle-timeout 900   # 新启动后台的空闲保留秒数，默认 -
 | 接口 | 字段 |
 |---|---|
 | `GET /v1/status` | 同 `stt status`，多 `service: "stt"`、`http` |
-| `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名） |
-| `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model` |
+| `POST /v1/transcribe` | `audio`（必填，绝对路径或 http(s) URL）、`from`、`final`、`hotwords`、`system_prompt`、`context`、`raw`、`model`、`tidy`、`tidy_model`、`rules`（`true` 或逗号分隔的组名）、`wait_seconds` |
+| `POST /v1/tidy` | `text`（必填）、`context`、`hotwords`、`rules`、`tidy_model`、`wait_seconds` |
 | `POST /v1/warmup` | `only`、`model`、`tidy`、`tidy_model`、`idle_timeout_seconds` |
 | `POST /v1/release` | `only` |
 
@@ -228,7 +228,9 @@ curl http://127.0.0.1:29556/v1/transcribe -H 'Content-Type: application/json' \
 - URL 不走代理，最大 200 MB，下载到任务临时目录，任务结束删除
 - HTTP 来的音频只放行 wav、mp3、m4a、flac、ogg、aac，不让 FFmpeg 按播放列表读别的文件
 - 错误返回 `{"error": "原因", "code": 数字}`：参数错 400，Host / Origin 不对 403，繁忙或正在退出 503，超时 504，其他 500
-- 繁忙的 503 额外带 `retry_after_seconds` 和 `task`（`action`、`stage`、`audio_seconds`、`elapsed_seconds`），仍然立刻拒绝，不排队。`retry_after_seconds` 是按音频长度和上一个长任务的实测倍速算的大概时间，机器突然变忙时可能差几倍；还不知道音频多长、在整理或预热时为 `null`。`GET /v1/status` 的 `task` 里同样有 `audio_seconds` 和 `estimated_remaining_seconds`
+- 繁忙的 503 额外带 `retry_after_seconds` 和 `task`（`action`、`stage`、`audio_seconds`、`elapsed_seconds`），默认立刻拒绝，不排队。`retry_after_seconds` 是按音频长度和上一个长任务的实测倍速算的大概时间，机器突然变忙时可能差几倍；还不知道音频多长、在整理或预热时为 `null`。`GET /v1/status` 的 `task` 里同样有 `audio_seconds` 和 `estimated_remaining_seconds`
+- `wait_seconds`（0.1.4 起）：忙时最多等几秒，0 到 10，不传或 0 就是不等，超出范围返回 400。先来先到，最多 3 个在等；等到时间还没轮到、或者已经有 3 个在等，都返回和上面一样的繁忙 503。只算等的时间，轮到以后照常做完。等待时后台收到停止，返回「后台正在退出」的 503。调用方中途断开不会取消，轮到后可能白跑一次。`status` 的 `waiting` 是正在等的个数；CLI 没有对应参数
+- 有人在等时，不带 `wait_seconds` 的新请求会被拒绝，不能插队。循环发请求的脚本要自己带上 `wait_seconds` 或处理繁忙
 - 共用一个后台，`stt stop`、空闲退出时间、重新构建都对两边生效；重新构建后要 `stt stop`，否则 HTTP 继续跑旧代码
 - `--rules` 现在在后台执行，CLI 的结果不变
 
@@ -325,7 +327,7 @@ warmup 的 JSON 返回这次设置对应的 `idle_timeout_seconds`。status 顶�
 
 主动 warmup 会预热共享 VAD 与选定模型；重复 warmup 复用模型。直接 transcribe 也可以自动加载，第一次真实推理承担预热。Qwen 默认按需加载；Nano 进程可仅持有共享 VAD，只有选择 Nano 时才加载 Nano 识别权重。用过的模型在后台内保留，到时间、`release` 或 `stop` 才释放
 
-启动竞争最多等 3 秒；启动就绪最多等 8 秒。后台一次只执行一个预热/转写；同模型重复预热合并为控制请求，其他并发推理返回繁忙，不排队。stop 忙时登记当前任务结束后退出，空闲时立即开始退出。每任务 600 秒上限，转码阶段另有 120 秒上限。模型请求写入和响应读取共用任务 deadline；发送使用非阻塞完整写入，请求不得超过 8 MiB。模型超时会终止并回收对应 worker；若有待停止标记则退出，否则恢复接单
+启动竞争最多等 3 秒；启动就绪最多等 8 秒。后台一次只执行一个预热/转写；同模型重复预热合并为控制请求，其他并发推理返回繁忙，除非 HTTP 请求带了 `wait_seconds`。stop 忙时登记当前任务结束后退出，空闲时立即开始退出。每任务 600 秒上限，转码阶段另有 120 秒上限。模型请求写入和响应读取共用任务 deadline；发送使用非阻塞完整写入，请求不得超过 8 MiB。模型超时会终止并回收对应 worker；若有待停止标记则退出，否则恢复接单
 
 ### 可撤销的延迟停止
 
@@ -335,7 +337,7 @@ warmup 的 JSON 返回这次设置对应的 `idle_timeout_seconds`。status 顶�
 - 要多加载别的模型的 warmup（比如正在只预热识别时又要整理）、转写期间的 warmup，以及并发 transcribe 仍返回繁忙，不撤销停止标记。进入 stopping 后无法撤销，须等后台退出再启动
 - stop --json 返回 `accepted`、`stopped`、`deferred`、`state`、`message`，忙时还有 `task_id` 与 `stop_after_task=true`。`stopped=false` 表示接受请求但进程尚未退出；空闲停止最多等 3 秒，只在 Socket 消失后报告已停止
 
-设置变更与任务完成在同一状态锁下处理，以后台实际接受顺序为准。不是取消推理，也不增加后台守护或额外任务队列。预热最终失败时不会应用待生效时长；撤销过的停止意图仍保持撤销
+设置变更与任务完成在同一状态锁下处理，以后台实际接受顺序为准。不是取消推理，也不增加后台守护。预热最终失败时不会应用待生效时长；撤销过的停止意图仍保持撤销
 
 退出码：0 成功；1 依赖/模型/输入或运行错误；2 命令用法错误；3 繁忙；4 任务超时；130 用户中断等待。Ctrl+C 断开 CLI 等待，后台已接收任务仍会完成或超时
 
